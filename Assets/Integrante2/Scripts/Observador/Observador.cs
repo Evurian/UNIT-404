@@ -18,6 +18,8 @@ public class Observador : MonoBehaviour
     [Header("Anomalia")]
     [Tooltip("Puntos de anomalia (de 100) por segundo mientras ve al jugador.")]
     public float anomaliaPorSegundo = 25f;
+    [Tooltip("Sonido 'Alerta de anomalia' (GDD 5.9) cuando empieza a ver al jugador. Opcional.")]
+    public AudioClip sonidoAlerta;
 
     [Header("Cono visible")]
     [Tooltip("Dibuja el cono en el juego (los niveles 1 y 2 lo muestran).")]
@@ -33,7 +35,7 @@ public class Observador : MonoBehaviour
     Transform CuerpoPropio => transform.parent != null ? transform.parent : transform;
 
     float ultimaVezVisto = -10f;
-    float ultimoTick = -1f;
+    Transform jugadorCerca;
     Material materialCono;
 
     void Reset()
@@ -53,14 +55,29 @@ public class Observador : MonoBehaviour
         if (mostrarCono) CrearCono();
     }
 
-    void OnTriggerStay(Collider otro)
+    // El trigger solo dice si el jugador esta cerca. La comprobacion se hace en FixedUpdate
+    // porque OnTriggerStay deja de llamarse cuando el Rigidbody del jugador se "duerme"
+    // (por ejemplo, si aterriza y se queda quieto delante del guardia).
+    void OnTriggerEnter(Collider otro)
     {
-        GameObject jugador = DanoJugador.JugadorDe(otro);
-        if (jugador == null) return;
-        if (Time.fixedTime == ultimoTick) return;   // el jugador puede tener varios colliders
-        if (!PuedeVer(jugador.transform)) return;
+        GameObject g = DanoJugador.JugadorDe(otro);
+        if (g != null) jugadorCerca = g.transform;
+    }
 
-        ultimoTick = Time.fixedTime;
+    void OnTriggerExit(Collider otro)
+    {
+        GameObject g = DanoJugador.JugadorDe(otro);
+        if (g != null && g.transform == jugadorCerca) jugadorCerca = null;
+    }
+
+    void FixedUpdate()
+    {
+        if (jugadorCerca == null || !jugadorCerca.gameObject.activeInHierarchy) return;
+        if (!PuedeVer(jugadorCerca)) return;
+
+        if (!ViendoAlJugador && sonidoAlerta != null)
+            AudioSource.PlayClipAtPoint(sonidoAlerta, transform.position);
+
         ultimaVezVisto = Time.time;
         Anomalia.Sumar(anomaliaPorSegundo * Time.fixedDeltaTime);
     }

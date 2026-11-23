@@ -83,6 +83,7 @@ public class JefeBase : MonoBehaviour, IDanable
     Coroutine combate;
     Coroutine destello;
     AtaqueBase ataqueEnCurso;
+    AtaqueBase ultimoAtaque;
     int indiceAtaque;
     int faseSiguiente = -1;
 
@@ -101,6 +102,15 @@ public class JefeBase : MonoBehaviour, IDanable
         rotacionInicial = transform.rotation;
         Vida = vidaMaxima;
         Estado = EstadoJefe.Inactivo;
+    }
+
+    // Limpia los eventos estaticos al dar Play (por si el proyecto desactiva el "Domain Reload").
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void LimpiarEventos()
+    {
+        OnJefeActivado = null;
+        OnVidaJefeCambiada = null;
+        OnFaseCambiada = null;
     }
 
     void OnEnable()  { GameEvents.OnPlayerDied += Reiniciar; }
@@ -132,8 +142,10 @@ public class JefeBase : MonoBehaviour, IDanable
         Objetivo = jugador.transform;
         FaseActual = 0;
         indiceAtaque = 0;
+        ultimoAtaque = null;
         faseSiguiente = -1;
         Estado = EstadoJefe.Esperando;
+        Debug.Log("[JefeBase] " + nombreJefe + " activado: empieza la pelea.");
 
         OnJefeActivado?.Invoke(this);
         OnVidaJefeCambiada?.Invoke(this, VidaNormalizada);
@@ -243,11 +255,21 @@ public class JefeBase : MonoBehaviour, IDanable
             if (a != null && a.enabled) validos.Add(a);
         if (validos.Count == 0) return null;
 
+        AtaqueBase elegido;
         if (fase.ordenAleatorio)
-            return validos[UnityEngine.Random.Range(0, validos.Count)];
+        {
+            // Aleatorio, pero sin repetir el mismo ataque dos veces seguidas.
+            elegido = validos[UnityEngine.Random.Range(0, validos.Count)];
+            if (validos.Count > 1 && elegido == ultimoAtaque)
+                elegido = validos[(validos.IndexOf(elegido) + UnityEngine.Random.Range(1, validos.Count)) % validos.Count];
+        }
+        else
+        {
+            elegido = validos[indiceAtaque % validos.Count];
+            indiceAtaque++;
+        }
 
-        AtaqueBase elegido = validos[indiceAtaque % validos.Count];
-        indiceAtaque++;
+        ultimoAtaque = elegido;
         return elegido;
     }
 

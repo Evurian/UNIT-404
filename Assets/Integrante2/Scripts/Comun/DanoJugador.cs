@@ -33,9 +33,15 @@ public static class DanoJugador
         {
             // PlayerHealth ya lanza OnPlayerHit / OnLivesChanged / OnScoreChanged
             // y tiene 0.5 s de invulnerabilidad, asi que no hay golpes dobles.
+            int vidasAntes = salud.lives;
             salud.TakeHit();
-            SfxPlayer sfx = jugador.GetComponentInParent<SfxPlayer>();
-            if (sfx != null) sfx.Play(sfx.dano);
+
+            // Sonar solo si de verdad perdio una vida (si estaba invulnerable, no suena).
+            if (salud.lives < vidasAntes)
+            {
+                SfxPlayer sfx = jugador.GetComponentInParent<SfxPlayer>();
+                if (sfx != null) sfx.Play(sfx.dano);
+            }
         }
         else
         {
