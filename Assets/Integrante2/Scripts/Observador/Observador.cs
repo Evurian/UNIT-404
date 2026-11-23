@@ -1,0 +1,137 @@
+using UnityEngine;
+
+// Campo de vision de un Observador (humano, guardia o sacerdote).
+// Va en un objeto con tag "Observador" y un SphereCollider en modo Trigger.
+// El forward (eje Z azul) del objeto es hacia donde mira.
+// Mientras UNIT-404 este dentro del cono y sin nada en medio, sube la barra de anomalia.
+// Ser visto NO quita vida (GDD 5.4).
+[RequireComponent(typeof(SphereCollider))]
+public class Observador : MonoBehaviour
+{
+    [Header("Vision")]
+    public float alcance = 7f;
+    [Tooltip("Apertura total del cono en grados.")]
+    [Range(1f, 180f)] public float anguloVision = 70f;
+    [Tooltip("Capas que tapan la vision (paredes, columnas...).")]
+    public LayerMask capasQueTapan = ~0;
+
+    [Header("Anomalia")]
+    [Tooltip("Puntos de anomalia (de 100) por segundo mientras ve al jugador.")]
+    public float anomaliaPorSegundo = 25f;
+
+    [Header("Cono visible")]
+    [Tooltip("Dibuja el cono en el juego (los niveles 1 y 2 lo muestran).")]
+    public bool mostrarCono = true;
+    [Tooltip("Activado: el cono se abre en vertical (2.5D, vista de lado). Desactivado: en horizontal (3D).")]
+    public bool conoVertical = true;
+    public Color colorNormal = new Color(1f, 1f, 0.4f, 0.18f);
+    public Color colorViendo = new Color(1f, 0.2f, 0.2f, 0.35f);
+
+    public bool ViendoAlJugador => Time.time - ultimaVezVisto < 0.15f;
+
+    // El cuerpo del guardia (padre del objeto de vision): no tapa su propia vista.
+    Transform CuerpoPropio => transform.parent != null ? transform.parent : transform;
+
+    float ultimaVezVisto = -10f;
+    float ultimoTick = -1f;
+    Material materialCono;
+
+    void Reset()
+    {
+        var esfera = GetComponent<SphereCollider>();
+        esfera.isTrigger = true;
+        esfera.radius = alcance;
+    }
+
+    void Awake()
+    {
+        var esfera = GetComponent<SphereCollider>();
+        esfera.isTrigger = true;
+        float escala = Mathf.Max(0.0001f, transform.lossyScale.x);
+        esfera.radius = alcance / escala;
+
+        if (mostrarCono) CrearCono();
+    }
+
+    void OnTriggerStay(Collider otro)
+    {
+        GameObject jugador = DanoJugador.JugadorDe(otro);
+        if (jugador == null) return;
+        if (Time.fixedTime == ultimoTick) return;   // el jugador puede tener varios colliders
+        if (!PuedeVer(jugador.transform)) return;
+
+        ultimoTick = Time.fixedTime;
+        ultimaVezVisto = Time.time;
+        Anomalia.Sumar(anomaliaPorSegundo * Time.fixedDeltaTime);
+    }
+
+    void Update()
+    {
+        if (materialCono != null)
+            materialCono.color = ViendoAlJugador ? colorViendo : colorNormal;
+    }
+
+    public bool PuedeVer(Transform jugador)
+    {
+        Vector3 haciaJugador = jugador.position - transform.position;
+        if (haciaJugador.magnitude > alcance) return false;
+        if (Vector3.Angle(transform.forward, haciaJugador) > anguloVision * 0.5f) return false;
+
+        // Linea de vision: algo que no sea el jugador ni el propio observador la tapa.
+        RaycastHit[] golpes = Physics.RaycastAll(transform.position, haciaJugador.normalized, haciaJugador.magnitude, capasQueTapan, QueryTriggerInteraction.Ignore);
+        foreach (RaycastHit h in golpes)
+        {
+            if (DanoJugador.EsJugador(h.collider)) continue;
+            if (h.transform.IsChildOf(CuerpoPropio)) continue;
+            return false;
+        }
+        return true;
+    }
+
+    // Abanico plano semitransparente que muestra el campo de vision.
+    void CrearCono()
+    {
+        const int segmentos = 24;
+        Vector3 eje = conoVertical ? Vector3.right : Vector3.up;
+        float escala = Mathf.Max(0.0001f, transform.lossyScale.x);
+        float largo = alcance / escala;
+
+        var vertices = new Vector3[segmentos + 2];
+        var triangulos = new int[segmentos * 3];
+        vertices[0] = Vector3.zero;
+        for (int i = 0; i <= segmentos; i++)
+        {
+            float a = -anguloVision * 0.5f + anguloVision * i / segmentos;
+            vertices[i + 1] = Quaternion.AngleAxis(a, eje) * Vector3.forward * largo;
+        }
+        for (int i = 0; i < segmentos; i++)
+        {
+            triangulos[i * 3] = 0;
+            triangulos[i * 3 + 1] = i + 1;
+            triangulos[i * 3 + 2] = i + 2;
+        }
+
+        var malla = new Mesh { name = "ConoVision" };
+        malla.vertices = vertices;
+        malla.triangles = triangulos;
+        malla.RecalculateNormals();
+        malla.RecalculateBounds();
+
+        var cono = new GameObject("ConoVision");
+        cono.transform.SetParent(transform, false);
+        cono.AddComponent<MeshFilter>().sharedMesh = malla;
+        materialCono = MaterialPrueba.Transparente(colorNormal);
+        cono.AddComponent<MeshRenderer>().sharedMaterial = materialCono;
+    }
+
+    void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.yellow;
+        Vector3 eje = conoVertical ? transform.right : transform.up;
+        Vector3 izq = Quaternion.AngleAxis(-anguloVision * 0.5f, eje) * transform.forward;
+        Vector3 der = Quaternion.AngleAxis(anguloVision * 0.5f, eje) * transform.forward;
+        Gizmos.DrawLine(transform.position, transform.position + izq * alcance);
+        Gizmos.DrawLine(transform.position, transform.position + der * alcance);
+        Gizmos.DrawLine(transform.position, transform.position + transform.forward * alcance);
+    }
+}

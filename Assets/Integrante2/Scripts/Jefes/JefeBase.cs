@@ -1,0 +1,332 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+public enum EstadoJefe
+{
+    Inactivo,       // esperando a que el jugador entre a la arena
+    Esperando,      // pausa entre ataques
+    Atacando,       // anunciando o ejecutando un ataque
+    Castigo,        // ventana de castigo: el jefe queda expuesto
+    CambioDeFase,   // transicion entre fases (no recibe dano)
+    Derrotado
+}
+
+[Serializable]
+public class FaseJefe
+{
+    public string nombre = "Fase 1";
+
+    [Tooltip("La fase empieza cuando la vida baja a esta fraccion. 1 = desde el inicio, 0.5 = a mitad de vida.")]
+    [Range(0f, 1f)] public float empiezaConVida = 1f;
+
+    [Tooltip("Ataques (componentes AtaqueCarga, AtaqueProyectil, AtaqueArea...) que usa en esta fase.")]
+    public AtaqueBase[] ataques;
+
+    public float pausaEntreAtaques = 1f;
+    public bool ordenAleatorio = false;
+}
+
+// Maquina de estados comun a todos los jefes (Tiamat, Apofis, Cronos, Chiyou
+// y tambien los del Integrante 3). Cada jefe concreto solo cambia sus fases,
+// sus ataques, su modelo y sus sonidos.
+//
+// Ciclo:  Inactivo -> [Esperando -> Atacando -> Castigo] -> ... -> Derrotado
+// Si el jugador muere, el jefe recupera toda su vida y vuelve a la fase 1.
+[RequireComponent(typeof(Rigidbody))]
+public class JefeBase : MonoBehaviour, IDanable
+{
+    // Eventos propios para el HUD (Integrante 4). Son estaticos:
+    // quien se suscriba debe desuscribirse en OnDisable.
+    public static event Action<JefeBase> OnJefeActivado;
+    public static event Action<JefeBase, float> OnVidaJefeCambiada;   // vida de 0 a 1
+    public static event Action<JefeBase, int> OnFaseCambiada;         // indice de fase (0 = fase 1)
+
+    [Header("Datos")]
+    public string nombreJefe = "Jefe";
+    public float vidaMaxima = 100f;
+    public FaseJefe[] fases;
+
+    [Header("Combate")]
+    [Tooltip("Para pruebas: empieza a pelear al dar Play, sin esperar la puerta de la arena.")]
+    public bool empezarAlIniciar = false;
+    [Tooltip("Si esta activo, solo recibe dano durante la ventana de castigo.")]
+    public bool soloRecibeDanoEnCastigo = false;
+    public float pausaAlActivarse = 1f;
+    public float tiempoCambioDeFase = 1.5f;
+
+    [Header("Aspecto (sustituto hasta tener el modelo)")]
+    public Renderer cuerpo;
+    public Color colorExpuesto = new Color(0.3f, 0.6f, 1f);
+    public Color colorDano = Color.white;
+    public AudioClip sonidoGolpeRecibido;
+    public AudioClip sonidoDerrota;
+
+    public float Vida { get; private set; }
+    public int FaseActual { get; private set; }
+    public EstadoJefe Estado { get; private set; }
+    public Transform Objetivo { get; private set; }
+    public bool Expuesto => Estado == EstadoJefe.Castigo;
+    public float VidaNormalizada => vidaMaxima > 0f ? Vida / vidaMaxima : 0f;
+    public string NombreFase => fases != null && FaseActual < fases.Length ? fases[FaseActual].nombre : "";
+
+    // En 2.5D todo se mueve en el plano Z del jefe.
+    public bool Es2_5D => LevelSettings.Instance != null && LevelSettings.Instance.mode == FlightMode.Mode2_5D;
+    public Vector3 Posicion => rb.position;
+
+    Rigidbody rb;
+    AudioSource fuenteAudio;
+    Vector3 posicionInicial;
+    Quaternion rotacionInicial;
+    Color colorBase = Color.gray;
+    Coroutine combate;
+    Coroutine destello;
+    AtaqueBase ataqueEnCurso;
+    int indiceAtaque;
+    int faseSiguiente = -1;
+
+    void Awake()
+    {
+        rb = GetComponent<Rigidbody>();
+        rb.isKinematic = true;      // el jefe se mueve por script, no lo empuja la fisica
+        rb.useGravity = false;
+        rb.interpolation = RigidbodyInterpolation.Interpolate;
+
+        fuenteAudio = GetComponent<AudioSource>();
+        if (cuerpo == null) cuerpo = GetComponentInChildren<Renderer>();
+        if (cuerpo != null) colorBase = cuerpo.material.color;
+
+        posicionInicial = transform.position;
+        rotacionInicial = transform.rotation;
+        Vida = vidaMaxima;
+        Estado = EstadoJefe.Inactivo;
+    }
+
+    void OnEnable()  { GameEvents.OnPlayerDied += Reiniciar; }
+    void OnDisable() { GameEvents.OnPlayerDied -= Reiniciar; }
+
+    void Start()
+    {
+        if (empezarAlIniciar) Activar();
+    }
+
+    // ---------------------------------------------------------------- control
+
+    public void Activar()
+    {
+        if (Estado != EstadoJefe.Inactivo) return;
+        if (fases == null || fases.Length == 0)
+        {
+            Debug.LogWarning("[JefeBase] " + nombreJefe + " no tiene fases configuradas.");
+            return;
+        }
+
+        GameObject jugador = GameObject.FindGameObjectWithTag(Tags.Player);
+        if (jugador == null)
+        {
+            Debug.LogWarning("[JefeBase] No hay ningun objeto con tag Player en la escena.");
+            return;
+        }
+
+        Objetivo = jugador.transform;
+        FaseActual = 0;
+        indiceAtaque = 0;
+        faseSiguiente = -1;
+        Estado = EstadoJefe.Esperando;
+
+        OnJefeActivado?.Invoke(this);
+        OnVidaJefeCambiada?.Invoke(this, VidaNormalizada);
+        OnFaseCambiada?.Invoke(this, FaseActual);
+        combate = StartCoroutine(Combate());
+    }
+
+    // El jefe recupera toda su vida y vuelve a la fase 1 (GDD 5.6).
+    public void Reiniciar()
+    {
+        if (Estado == EstadoJefe.Derrotado) return;
+
+        DetenerCombate();
+        Vida = vidaMaxima;
+        FaseActual = 0;
+        faseSiguiente = -1;
+        Estado = EstadoJefe.Inactivo;
+        rb.position = posicionInicial;
+        rb.rotation = rotacionInicial;
+        transform.SetPositionAndRotation(posicionInicial, rotacionInicial);
+        PonerColor(colorBase);
+        OnVidaJefeCambiada?.Invoke(this, VidaNormalizada);
+    }
+
+    public void RecibirDano(float cantidad)
+    {
+        if (cantidad <= 0f) return;
+        if (Estado == EstadoJefe.Inactivo || Estado == EstadoJefe.Derrotado || Estado == EstadoJefe.CambioDeFase) return;
+        if (soloRecibeDanoEnCastigo && !Expuesto) return;
+
+        Vida = Mathf.Max(0f, Vida - cantidad);
+        OnVidaJefeCambiada?.Invoke(this, VidaNormalizada);
+        ReproducirSonido(sonidoGolpeRecibido);
+        Destello(colorDano, 0.1f);
+
+        if (Vida <= 0f)
+        {
+            Derrotar();
+            return;
+        }
+
+        // El cambio de fase se aplica al terminar el ataque en curso.
+        for (int i = fases.Length - 1; i > FaseActual; i--)
+        {
+            if (VidaNormalizada <= fases[i].empiezaConVida)
+            {
+                faseSiguiente = i;
+                break;
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- ciclo
+
+    IEnumerator Combate()
+    {
+        yield return new WaitForSeconds(pausaAlActivarse);
+
+        while (Estado != EstadoJefe.Derrotado)
+        {
+            if (faseSiguiente > FaseActual)
+                yield return CambiarDeFase();
+
+            FaseJefe fase = fases[FaseActual];
+            AtaqueBase ataque = ElegirAtaque(fase);
+            if (ataque == null)
+            {
+                yield return null;
+                continue;
+            }
+
+            Estado = EstadoJefe.Atacando;
+            ataqueEnCurso = ataque;
+            yield return ataque.Ejecutar(this, Objetivo);
+            ataqueEnCurso = null;
+
+            Estado = EstadoJefe.Castigo;
+            PonerColor(ColorDeEstado());
+            yield return new WaitForSeconds(ataque.ventanaCastigo);
+
+            Estado = EstadoJefe.Esperando;
+            PonerColor(ColorDeEstado());
+            yield return new WaitForSeconds(fase.pausaEntreAtaques);
+        }
+    }
+
+    IEnumerator CambiarDeFase()
+    {
+        Estado = EstadoJefe.CambioDeFase;
+        FaseActual = faseSiguiente;
+        faseSiguiente = -1;
+        indiceAtaque = 0;
+        OnFaseCambiada?.Invoke(this, FaseActual);
+        Debug.Log("[JefeBase] " + nombreJefe + " pasa a " + fases[FaseActual].nombre);
+
+        Destello(colorDano, tiempoCambioDeFase);
+        yield return new WaitForSeconds(tiempoCambioDeFase);
+        Estado = EstadoJefe.Esperando;
+    }
+
+    AtaqueBase ElegirAtaque(FaseJefe fase)
+    {
+        if (fase.ataques == null) return null;
+
+        var validos = new List<AtaqueBase>();
+        foreach (AtaqueBase a in fase.ataques)
+            if (a != null && a.enabled) validos.Add(a);
+        if (validos.Count == 0) return null;
+
+        if (fase.ordenAleatorio)
+            return validos[UnityEngine.Random.Range(0, validos.Count)];
+
+        AtaqueBase elegido = validos[indiceAtaque % validos.Count];
+        indiceAtaque++;
+        return elegido;
+    }
+
+    void Derrotar()
+    {
+        DetenerCombate();
+        Estado = EstadoJefe.Derrotado;
+        PonerColor(colorBase);
+        ReproducirSonido(sonidoDerrota);
+        Debug.Log("[JefeBase] " + nombreJefe + " derrotado (OnBossDefeated).");
+        GameEvents.RaiseBossDefeated();
+        Invoke(nameof(Ocultar), 1f);
+    }
+
+    void Ocultar()
+    {
+        gameObject.SetActive(false);
+    }
+
+    void DetenerCombate()
+    {
+        // Parar la corrutina principal tambien para el ataque que esta dentro de ella.
+        if (combate != null) StopCoroutine(combate);
+        combate = null;
+        if (ataqueEnCurso != null) ataqueEnCurso.Detener();
+        ataqueEnCurso = null;
+        if (destello != null) StopCoroutine(destello);
+        destello = null;
+    }
+
+    // ---------------------------------------------------------------- ayudas para los ataques
+
+    // Quita la componente Z en 2.5D.
+    public Vector3 Plano(Vector3 v)
+    {
+        if (Es2_5D) v.z = 0f;
+        return v;
+    }
+
+    // Mueve el jefe (Rigidbody cinematico). Llamar desde FixedUpdate o tras WaitForFixedUpdate.
+    public void MoverA(Vector3 posicion)
+    {
+        if (Es2_5D) posicion.z = posicionInicial.z;
+        rb.MovePosition(posicion);
+    }
+
+    public bool JugadorDentroDe(float radio)
+    {
+        return Objetivo != null && Vector3.Distance(Objetivo.position, rb.position) <= radio;
+    }
+
+    public void ReproducirSonido(AudioClip clip)
+    {
+        if (clip != null && fuenteAudio != null) fuenteAudio.PlayOneShot(clip);
+    }
+
+    // Cambia el color del cuerpo un momento (anuncio de ataque, golpe recibido...).
+    public void Destello(Color color, float segundos)
+    {
+        if (cuerpo == null) return;
+        if (destello != null) StopCoroutine(destello);
+        destello = StartCoroutine(DestelloRutina(color, segundos));
+    }
+
+    IEnumerator DestelloRutina(Color color, float segundos)
+    {
+        PonerColor(color);
+        yield return new WaitForSeconds(segundos);
+        PonerColor(ColorDeEstado());
+        destello = null;
+    }
+
+    Color ColorDeEstado()
+    {
+        return Expuesto ? colorExpuesto : colorBase;
+    }
+
+    void PonerColor(Color c)
+    {
+        if (cuerpo != null) cuerpo.material.color = c;
+    }
+}

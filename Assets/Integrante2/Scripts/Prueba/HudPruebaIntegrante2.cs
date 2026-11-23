@@ -1,0 +1,53 @@
+using UnityEngine;
+
+// HUD temporal del Integrante 2 para probar jefes y anomalia
+// (el HUD real lo hace el Integrante 4).
+//   P = hacer dano al jefe (simula los chips, que aun no existen)
+//   R = vaciar la barra de anomalia
+public class HudPruebaIntegrante2 : MonoBehaviour
+{
+    public float danoPorTecla = 10f;
+
+    JefeBase jefe;
+
+    void OnEnable()  { JefeBase.OnJefeActivado += AlActivarseJefe; }
+    void OnDisable() { JefeBase.OnJefeActivado -= AlActivarseJefe; }
+
+    void AlActivarseJefe(JefeBase j) { jefe = j; }
+
+    void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.P))
+        {
+            if (jefe == null) jefe = FindFirstObjectByType<JefeBase>();
+            if (jefe != null) jefe.RecibirDano(danoPorTecla);
+        }
+        if (Input.GetKeyDown(KeyCode.R)) Anomalia.Reiniciar();
+    }
+
+    void OnGUI()
+    {
+        float x = Screen.width - 320f;
+        GUI.Box(new Rect(x - 10f, 5f, 320f, 120f), "Integrante 2 (prueba)");
+
+        GUI.Label(new Rect(x, 30f, 300f, 22f), "Anomalia: " + Anomalia.Valor.ToString("0") + " / 100" + (Anomalia.EnRitual ? "  (RITUAL)" : ""));
+        Barra(new Rect(x, 50f, 290f, 10f), Anomalia.Valor / Anomalia.Maximo, new Color(0.9f, 0.6f, 0.1f));
+
+        if (jefe != null)
+        {
+            GUI.Label(new Rect(x, 65f, 300f, 22f), jefe.nombreJefe + "  |  " + jefe.NombreFase + "  |  " + jefe.Estado);
+            Barra(new Rect(x, 87f, 290f, 10f), jefe.VidaNormalizada, new Color(0.85f, 0.15f, 0.15f));
+        }
+        GUI.Label(new Rect(x, 100f, 300f, 22f), "P: danar jefe   R: vaciar anomalia");
+    }
+
+    static void Barra(Rect r, float fraccion, Color color)
+    {
+        Color antes = GUI.color;
+        GUI.color = Color.black;
+        GUI.DrawTexture(r, Texture2D.whiteTexture);
+        GUI.color = color;
+        GUI.DrawTexture(new Rect(r.x, r.y, r.width * Mathf.Clamp01(fraccion), r.height), Texture2D.whiteTexture);
+        GUI.color = antes;
+    }
+}
