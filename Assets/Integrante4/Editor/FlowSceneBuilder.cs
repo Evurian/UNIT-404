@@ -87,9 +87,11 @@ public static class FlowSceneBuilder
         Plain(Rect("Linea", canvas.transform, AtLeft(360f, 138f), new Vector2(360f, 4f)).gameObject, Amber);
         Tmp(canvas.transform, "Subtitulo", "El robot que cruzó las eras", 40, AtLeft(900f, 92f), new Vector2(900f, 56f),
             new Color(Parchment.r, Parchment.g, Parchment.b, 0.88f), TextAlignmentOptions.Left, false, body: true);
-        MenuButton(canvas.transform, "BotonJugar", "Jugar", AtLeft(440f, -40f), menu.Play);
-        MenuButton(canvas.transform, "BotonCreditos", "Créditos", AtLeft(440f, -145f), menu.ShowCredits);
-        MenuButton(canvas.transform, "BotonSalir", "Salir", AtLeft(440f, -250f), menu.Quit);
+        // "Continuar" first, shown by StartMenu only when there is saved progress (ODD integracion S5d)
+        menu.continueButton = MenuButton(canvas.transform, "BotonContinuar", "Continuar", AtLeft(440f, -20f), menu.Continue).gameObject;
+        MenuButton(canvas.transform, "BotonJugar", "Jugar", AtLeft(440f, -112f), menu.Play);
+        MenuButton(canvas.transform, "BotonCreditos", "Créditos", AtLeft(440f, -204f), menu.ShowCredits);
+        MenuButton(canvas.transform, "BotonSalir", "Salir", AtLeft(440f, -296f), menu.Quit);
 
         // culture now on screen + one dot per culture, both driven by BackgroundCycle
         var caption = Tmp(canvas.transform, "CulturaActual", CultureArt[0].ToUpperInvariant(), 30, AtLeft(600f, -415f), new Vector2(600f, 44f),
@@ -233,7 +235,7 @@ public static class FlowSceneBuilder
         return mat;
     }
 
-    static void MenuButton(Transform parent, string name, string label, Vector2 pos, UnityEngine.Events.UnityAction onClick)
+    static RectTransform MenuButton(Transform parent, string name, string label, Vector2 pos, UnityEngine.Events.UnityAction onClick)
     {
         RectTransform rt = Rect(name, parent, pos, new Vector2(440f, 84f));
         var img = rt.gameObject.AddComponent<Image>();
@@ -248,6 +250,7 @@ public static class FlowSceneBuilder
         UnityEventTools.AddPersistentListener(button.onClick, onClick);
         var t = Tmp(rt, "Texto", label, 44, Vector2.zero, rt.sizeDelta, Ink, TextAlignmentOptions.Center, false);
         t.raycastTarget = false;
+        return rt;
     }
 
     // Adds Ada's narrator, the summary card and the achievement toast to a level scene.

@@ -37,7 +37,7 @@ namespace Unit404.Integrante4.Tests
         public void Inicio_MenuSharesOneLeftEdgeWithAMargin()
         {
             EditorSceneManager.OpenScene("Assets/Integrante4/Scenes/Inicio.unity");
-            string[] names = { "Titulo", "Linea", "Subtitulo", "BotonJugar", "BotonCreditos", "BotonSalir" };
+            string[] names = { "Titulo", "Linea", "Subtitulo", "BotonContinuar", "BotonJugar", "BotonCreditos", "BotonSalir" };
             float[] lefts = names.Select(n => Left((RectTransform)GameObject.Find(n).transform)).ToArray();
             foreach (float left in lefts) Assert.AreEqual(lefts[0], left, 0.5f, "left edges differ: " + string.Join(", ", lefts));
             Assert.GreaterOrEqual(lefts[0], -960f + 100f, "margin from the screen edge");

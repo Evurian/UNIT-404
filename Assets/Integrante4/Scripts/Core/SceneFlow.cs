@@ -29,6 +29,20 @@ namespace Unit404.Integrante4.Core
             return i < 0 ? Start : Story[(i + 1) % Story.Length];
         }
 
+        // "Continuar" (ODD integracion S5d): the scene of SaveSystem.NextLevel. A level that is not in the story
+        // yet (5-8 until Integrante 3 joins) goes on to whatever follows the last level there is.
+        public static string ContinueScene(int level)
+        {
+            string prefix = "Nivel" + level + "_";
+            string last = null;
+            foreach (string scene in Story)
+            {
+                if (scene.StartsWith(prefix)) return scene;
+                if (scene.StartsWith("Nivel")) last = scene;
+            }
+            return last == null ? Start : Next(last);
+        }
+
         static string[] BuildList()
         {
             var list = new string[Story.Length + 1];
