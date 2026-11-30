@@ -32,6 +32,7 @@ namespace Unit404.Integrante3.Herramientas
             Nivel5();
             Nivel6();
             Nivel7();
+            Nivel8();
             AssetDatabase.SaveAssets();
         }
 
@@ -209,6 +210,69 @@ namespace Unit404.Integrante3.Herramientas
             Glifos(r, new[] { new Vector3(4f, 2.5f, 3f), new Vector3(20f, 4.5f, -11f), new Vector3(36f, 7f, -3f), new Vector3(58f, 9f, 0f),
                               new Vector3(100f, 3f, 0f), new Vector3(116f, 9f, 3f), new Vector3(128f, 9f, 3f), new Vector3(176f, 10.5f, -3f) });
             Terminar(escena, new Vector3(2f, 2.5f, 0f), "Nivel7_Incas");
+        }
+
+        // ---------------- Nivel 8: el Archivo de El Olvido ----------------
+        public static void Nivel8()
+        {
+            var escena = NuevoNivel(new Color(0.08f, 0.07f, 0.11f), new Color(0.75f, 0.7f, 1f), 0.7f);
+            var r = new GameObject("Nivel").transform;
+            var estante = new Color(0.3f, 0.22f, 0.16f);
+            var tinta = new Color(0.02f, 0.02f, 0.03f);
+            var papel = new Color(0.88f, 0.82f, 0.68f);
+
+            // 1. Entrada del Archivo (x 0-40): vuelo entre estanterías que se desplazan
+            Suelo(r, "Suelo_Entrada", 0f, 40f, 0f);
+            for (int i = 0; i < 4; i++)
+                Movil(r, "Estanteria_Movil_" + (i + 1), PrimitiveType.Cube, new Vector3(10f + i * 8f, 3.5f, i % 2 == 0 ? -2.5f : 2.5f), new Vector3(1.5f, 7f, 3f), new Vector3(0f, 0f, i % 2 == 0 ? 5f : -5f), 1.5f, i * 0.3f);
+            Anillo(r, 14f, 8.5f); Anillo(r, 30f, 8.5f);
+            Fragmentos(r, 4f, 36f, 5, 1.5f, 0f);
+            SenderoLateral(r, "Archivo", 22f, 0f, 11f);
+
+            // 2. Sala de las páginas (x 40-80): páginas que vuelan en corrientes de aire; primer punto de control
+            Suelo(r, "Suelo_Sala_Paginas", 40f, 80f, 0f);
+            for (int i = 0; i < 5; i++)
+                Movil(r, "Pagina_Voladora_" + (i + 1), PrimitiveType.Cube, new Vector3(44f + i * 7f, 2f + (i % 3) * 2f, -3f), new Vector3(1f, 1.4f, 0.05f), new Vector3(2f, 2f, 6f), 2.5f, i * 0.2f);
+            Viento(r, "Corriente_1", new Vector3(52f, 4f, 0f), new Vector3(6f, 8f, Fondo), new Vector3(0f, 8f, 0f));
+            Viento(r, "Corriente_2", new Vector3(68f, 4f, 0f), new Vector3(6f, 8f, Fondo), new Vector3(0f, -6f, 0f));
+            Anillo(r, 60f, 5f);
+            Fragmentos(r, 42f, 76f, 4, 1.5f, 2f);
+            Etiquetado(r, "Checkpoint_1", "Checkpoint", PrimitiveType.Cube, new Vector3(78f, 2f, 0f), new Vector3(1f, 4f, Fondo), true);
+
+            // 3. Pasillo de tinta (x 80-120): charcos de tinta (Contaminacion) y ojos de tinta en las estanterías
+            Suelo(r, "Suelo_Pasillo", 80f, 120f, 0f);
+            Solido(r, "Estanteria_N", 100f, 4f, 40f, 8f, estante, -4.5f, 1f);
+            Solido(r, "Estanteria_S", 100f, 4f, 40f, 8f, estante, 4.5f, 1f);
+            for (int i = 0; i < 3; i++)
+            {
+                float x = 86f + i * 12f;
+                Decorado(r, "Charco_Tinta_" + (i + 1), new Vector3(x, 0.02f, i % 2 == 0 ? -1.5f : 1.5f), new Vector3(5f, 0.04f, 3f), tinta);
+                Contaminacion(r, "Charco_Tinta_Zona_" + (i + 1), new Vector3(x, 0.75f, i % 2 == 0 ? -1.5f : 1.5f), new Vector3(5f, 1.5f, 3f));
+                Guardia(r, "Ojo_Tinta_" + (i + 1), new Vector3(x + 4f, 5f, i % 2 == 0 ? 3.6f : -3.6f));
+            }
+            Movil(r, "Pagina_Voladora_6", PrimitiveType.Cube, new Vector3(94f, 3f, -2f), new Vector3(1f, 1.4f, 0.05f), new Vector3(0f, 2f, 4f), 2.5f);
+            Movil(r, "Pagina_Voladora_7", PrimitiveType.Cube, new Vector3(110f, 4f, 2f), new Vector3(1f, 1.4f, 0.05f), new Vector3(0f, -2f, -4f), 2.8f);
+            Anillo(r, 92f, 4f); Anillo(r, 108f, 5f);
+            Fragmentos(r, 82f, 118f, 4, 3.5f, 0f);
+
+            // 4. Centro del Archivo (x 120-160): el Libro gigante abierto como suelo y la arena de El Olvido
+            Solido(r, "Libro_Tapa", 140f, 0.25f, 44f, 0.5f, new Color(0.35f, 0.18f, 0.12f), 0f, 18f);
+            Solido(r, "Libro_Pagina_Izq", 140f, 0.75f, 40f, 0.5f, papel, -4.2f, 8f);
+            Solido(r, "Libro_Pagina_Der", 140f, 0.75f, 40f, 0.5f, papel, 4.2f, 8f);
+            Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(122f, 2.5f, 0f), new Vector3(1f, 4f, Fondo), true);
+            Jefe(r, "El_Olvido", "El_Olvido/Modelos/OLV_Masa.fbx", new Vector3(148f, 1f, 0f), 3f);
+            Fragmentos(r, 128f, 156f, 3, 2.5f, -5f);
+
+            // 5. Libro restaurado (x 160-190): portal de llegada y final del juego
+            Suelo(r, "Suelo_Final", 162f, 190f, 0f);
+            Solido(r, "Atril_Libro_Restaurado", 178f, 0.75f, 2f, 1.5f, estante, 3f, 2f);
+            Portal(r, 185f, 0f);
+            Anillo(r, 170f, 4f);
+            Fragmentos(r, 164f, 182f, 3, 1.5f, 0f);
+
+            Glifos(r, new[] { new Vector3(6f, 2f, 3f), new Vector3(22f, 1.5f, 11f), new Vector3(48f, 7f, 0f), new Vector3(72f, 2f, -3f),
+                              new Vector3(100f, 6.5f, 0f), new Vector3(116f, 2f, 0f), new Vector3(140f, 6f, 0f), new Vector3(178f, 2.2f, 3f) });
+            Terminar(escena, new Vector3(2f, 1.5f, 0f), "Nivel8_Archivo");
         }
 
         // ======================= Escena, jugador, límites =======================
