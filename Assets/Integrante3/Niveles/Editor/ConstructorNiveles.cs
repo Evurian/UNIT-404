@@ -1,0 +1,346 @@
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Unit404.Integrante3.Herramientas
+{
+    /// <summary>
+    /// Genera las escenas en bloques grises de los niveles 5 a 8 con la misma receta que los niveles 1-4
+    /// del Integrante 4 (skill unit404-generar-niveles): recorrido de ~190 m en +X con cinco zonas,
+    /// 8 glifos, 2 puntos de control, arena del jefe, portal de llegada, límites y zona de caída.
+    /// Las escenas se GENERAN: no se editan a mano, se cambia este script y se vuelve a construir.
+    /// Vuelo 3D libre (camino de 8 m de fondo) en los cuatro niveles.
+    /// </summary>
+    public static class ConstructorNiveles
+    {
+        const string Carpeta = "Assets/Integrante3/Niveles/Escenas/";
+        const string Jefes = "Assets/Integrante3/Jefes/";
+        public const float ArenaInicioX = 120f, ArenaFinX = 160f;
+        const float Fondo = 8f;                               // ancho del camino principal en Z
+
+        static readonly Color Piedra = new Color(0.45f, 0.45f, 0.47f);
+        static readonly Color Muro = new Color(0.56f, 0.53f, 0.48f);
+        static readonly Color Madera = new Color(0.42f, 0.3f, 0.2f);
+        static readonly Color Verde = new Color(0.25f, 0.45f, 0.25f);
+        static readonly Color Agua = new Color(0.15f, 0.3f, 0.4f);
+
+        [MenuItem("UNIT-404/Integrante 3/Crear niveles 5 a 8 (bloques grises)")]
+        public static void ConstruirTodo()
+        {
+            Nivel5();
+            AssetDatabase.SaveAssets();
+        }
+
+        // ---------------- Nivel 5: Mayas (la ciudad en la selva) ----------------
+        public static void Nivel5()
+        {
+            var escena = NuevoNivel(new Color(0.42f, 0.6f, 0.55f), new Color(1f, 0.93f, 0.78f), 1.2f);
+            var r = new GameObject("Nivel").transform;
+
+            // 1. Selva (x 0-40): vuelo entre lianas y copas de árboles
+            Suelo(r, "Suelo_Selva", 0f, 40f, 0f);
+            for (int i = 0; i < 4; i++)
+            {
+                float x = 8f + i * 9f, z = i % 2 == 0 ? -2.5f : 2.5f, alto = 5f + (i % 2) * 2f;
+                Solido(r, "Tronco_" + (i + 1), x, alto / 2f, 1f, alto, Madera, z, 1f);
+                Solido(r, "Copa_" + (i + 1), x, alto + 0.4f, 4f, 0.8f, Verde, z, 4f);
+            }
+            Pendulo(r, "Liana_1", new Vector3(13f, 10f, 0f), 6f, 30f, 3.2f, 0f);
+            Pendulo(r, "Liana_2", new Vector3(22f, 10f, 1.5f), 6f, 35f, 2.8f, 0.3f);
+            Pendulo(r, "Liana_3", new Vector3(31f, 10f, -1.5f), 6f, 30f, 3.5f, 0.6f);
+            Fragmentos(r, 4f, 36f, 5, 1.5f, 0f);
+            Anillo(r, 18f, 6f); Anillo(r, 27f, 7.5f); Anillo(r, 37f, 6f);
+            SenderoLateral(r, "Selva", 26f, 1f, 11f);
+
+            // 2. Plaza central (x 40-80): primer punto de control, guerreros con átlatl en lo alto
+            Suelo(r, "Suelo_Plaza", 40f, 80f, 0f);
+            for (int i = 0; i < 3; i++) Solido(r, "Terraza_Plaza_" + (i + 1), 62f, 1f + i * 2f, 10f - i * 3f, 2f, Muro, 2.5f, 3f);
+            Guardia(r, "Guerrero_Atlatl_1", new Vector3(62f, 7.5f, 2.5f));
+            Guardia(r, "Guerrero_Atlatl_2", new Vector3(50f, 1.5f, -3f));
+            Solido(r, "Estela_Plaza", 46f, 1.5f, 1f, 3f, Muro, -3f, 1f);
+            Fragmentos(r, 42f, 76f, 4, 1.5f, -2f);
+            Etiquetado(r, "Checkpoint_1", "Checkpoint", PrimitiveType.Cube, new Vector3(78f, 2f, 0f), new Vector3(1f, 4f, Fondo), true);
+
+            // 3. Cancha del juego de pelota (x 80-120): tramo de impulso con los anillos de piedra; un cenote
+            Suelo(r, "Suelo_Cancha", 80f, 100f, 0f);
+            Suelo(r, "Suelo_Cancha_2", 108f, 120f, 0f);
+            Solido(r, "Cenote_Fondo", 104f, -6.5f, 8f, 1f, Agua, 0f, Fondo);
+            Solido(r, "Muro_Cancha_N", 100f, 2f, 40f, 4f, Muro, -4.5f, 1f);
+            Solido(r, "Muro_Cancha_S", 100f, 2f, 40f, 4f, Muro, 4.5f, 1f);
+            Anillo(r, 88f, 3f); Anillo(r, 96f, 4f); Anillo(r, 112f, 3f);
+            Movil(r, "Pelota_1", PrimitiveType.Sphere, new Vector3(92f, 0.6f, -3f), Vector3.one * 1.2f, new Vector3(0f, 0f, 6f), 3f);
+            Movil(r, "Pelota_2", PrimitiveType.Sphere, new Vector3(115f, 0.6f, 3f), Vector3.one * 1.2f, new Vector3(0f, 0f, -6f), 3.5f);
+            Fragmentos(r, 82f, 118f, 4, 1.5f, 0f);
+
+            // 4. Casa de los Murciélagos, bajo la pirámide (x 120-160): segundo punto de control y arena de Camazotz
+            Suelo(r, "Suelo_Casa_Murcielagos", 120f, 160f, 0f);
+            Solido(r, "Techo_Caverna", 140f, 12.5f, 40f, 1f, Piedra, 0f, Fondo + 4f);
+            for (int i = 0; i < 5; i++)
+                Etiquetado(r, "Estalactita_" + (i + 1), "Obstaculo", PrimitiveType.Cube, new Vector3(126f + i * 7f, 10.5f, i % 2 == 0 ? -2f : 2.5f), new Vector3(0.8f, 3f, 0.8f), false, Piedra);
+            Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(124f, 2f, 0f), new Vector3(1f, 4f, Fondo), true);
+            Jefe(r, "Camazotz", "Camazotz/Modelos/Camazotz.fbx", new Vector3(148f, 0f, 0f), 3f);
+            Fragmentos(r, 126f, 156f, 3, 1.5f, -3f);
+
+            // 5. Cima de la pirámide (x 160-190): portal de llegada
+            Suelo(r, "Suelo_Base_Piramide", 160f, 166f, 0f);
+            for (int i = 0; i < 4; i++) Solido(r, "Terraza_Piramide_" + (i + 1), 166f + i * 2f + 12f, (i + 1), 26f - i * 4f, 2f, Muro, 0f, Fondo);
+            Portal(r, 185f, 5f);
+            Fragmentos(r, 162f, 182f, 3, 6.5f, 0f);
+
+            Glifos(r, new[] { new Vector3(8f, 6.6f, -2.5f), new Vector3(24f, 2f, 3f), new Vector3(46f, 4f, -3f), new Vector3(62f, 7f, 1.5f),
+                              new Vector3(90f, 6f, 0f), new Vector3(104f, -5f, 0f), new Vector3(136f, 2f, 3f), new Vector3(170f, 4f, -3f) });
+            Terminar(escena, new Vector3(2f, 2f, 0f), "Nivel5_Mayas");
+        }
+
+        // ======================= Escena, jugador, límites =======================
+
+        static Scene NuevoNivel(Color cielo, Color sol, float intensidad)
+        {
+            var escena = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            var cam = Camera.main;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = cielo;
+            cam.transform.position = new Vector3(-6f, 4f, -9f);
+            cam.gameObject.AddComponent<CamaraTerceraPersona>();
+            var luz = Object.FindFirstObjectByType<Light>();
+            luz.color = sol;
+            luz.intensity = intensidad;
+            luz.transform.rotation = Quaternion.Euler(45f, -35f, 0f);
+            RenderSettings.fog = true;
+            RenderSettings.fogColor = cielo;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogStartDistance = 40f;
+            RenderSettings.fogEndDistance = 140f;
+            return escena;
+        }
+
+        static void Terminar(Scene escena, Vector3 inicio, string nombre)
+        {
+            var start = new GameObject("PlayerStart").transform;
+            start.position = inicio;
+
+            var jugador = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            jugador.name = "JugadorTemporal";
+            jugador.tag = "Player";
+            jugador.layer = Capa("Player");
+            jugador.transform.position = inicio;
+            jugador.AddComponent<Rigidbody>();
+            jugador.AddComponent<JugadorProvisional>();
+            jugador.GetComponent<Renderer>().sharedMaterial = Mat(new Color(0.2f, 0.7f, 0.9f));
+
+            Limites(start);
+            System.IO.Directory.CreateDirectory(Carpeta);
+            EditorSceneManager.SaveScene(escena, Carpeta + nombre + ".unity");
+            Debug.Log("Integrante 3: escena " + nombre + " generada");
+        }
+
+        // Seis cajas sólidas invisibles alrededor de todo el nivel y una zona de caída bajo la superficie más baja.
+        const float Techo = 12f, Grosor = 2f, Hueco = 6f;
+
+        static void Limites(Transform inicio)
+        {
+            Physics.SyncTransforms();
+            var raiz = GameObject.Find("Nivel").transform;
+            Bounds b = default; bool hay = false; float techo = float.MinValue;
+            foreach (var c in raiz.GetComponentsInChildren<Collider>())
+            {
+                if (!hay) { b = c.bounds; hay = true; } else b.Encapsulate(c.bounds);
+                if (!c.isTrigger && c.gameObject.layer == Capa("Entorno")) techo = Mathf.Max(techo, c.bounds.max.y);
+            }
+            float zMedio = Mathf.Max(-b.min.z, b.max.z) + 1f, x0 = b.min.x, x1 = b.max.x, arriba = techo + Techo, suelo = b.min.y - Hueco, t = Grosor;
+            var padre = new GameObject("Limites").transform;
+            Caja(padre, "Inicio", new Vector3(x0 - t, suelo - t, -zMedio - t), new Vector3(x0, arriba + t, zMedio + t));
+            Caja(padre, "Fin", new Vector3(x1, suelo - t, -zMedio - t), new Vector3(x1 + t, arriba + t, zMedio + t));
+            Caja(padre, "Izquierda", new Vector3(x0 - t, suelo - t, -zMedio - t), new Vector3(x1 + t, arriba + t, -zMedio));
+            Caja(padre, "Derecha", new Vector3(x0 - t, suelo - t, zMedio), new Vector3(x1 + t, arriba + t, zMedio + t));
+            Caja(padre, "Techo", new Vector3(x0 - t, arriba, -zMedio - t), new Vector3(x1 + t, arriba + t, zMedio + t));
+            Caja(padre, "Suelo", new Vector3(x0 - t, suelo - t, -zMedio - t), new Vector3(x1 + t, suelo, zMedio + t));
+
+            var zona = new GameObject("ZonaCaida");
+            zona.transform.SetParent(padre, false);
+            Vector3 a = new Vector3(x0, suelo, -zMedio), z = new Vector3(x1, b.min.y - 0.5f, zMedio);
+            zona.transform.position = (a + z) / 2f;
+            var trig = zona.AddComponent<BoxCollider>();
+            trig.size = z - a;
+            trig.isTrigger = true;
+            var caida = zona.AddComponent<ZonaCaida>();
+            caida.inicio = inicio;
+            caida.puntosControl = GameObject.FindGameObjectsWithTag("Checkpoint").Select(c => c.transform).OrderBy(c => c.position.x).ToArray();
+        }
+
+        static void Caja(Transform padre, string nombre, Vector3 min, Vector3 max)
+        {
+            var go = new GameObject("Limites_" + nombre);
+            go.transform.SetParent(padre, false);
+            go.transform.position = (min + max) / 2f;
+            go.layer = Capa("Entorno");
+            go.AddComponent<BoxCollider>().size = max - min;
+        }
+
+        // ======================= Vocabulario del constructor =======================
+
+        static int Capa(string nombre)
+        {
+            int i = LayerMask.NameToLayer(nombre);
+            if (i < 0) { Debug.LogWarning("Capa '" + nombre + "' no existe, uso Default"); return 0; }
+            return i;
+        }
+
+        static void PonerTag(GameObject go, string tag)
+        {
+            if (System.Array.IndexOf(UnityEditorInternal.InternalEditorUtility.tags, tag) < 0) { Debug.LogWarning("Tag '" + tag + "' no existe"); return; }
+            go.tag = tag;
+        }
+
+        static Material Mat(Color c)
+        {
+            var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            m.color = c;
+            return m;
+        }
+
+        static GameObject Hacer(Transform padre, string nombre, PrimitiveType tipo, Vector3 pos, Vector3 escala, Color color, string capa)
+        {
+            var go = GameObject.CreatePrimitive(tipo);
+            go.name = nombre;
+            go.transform.SetParent(padre, false);
+            go.transform.position = pos;
+            go.transform.localScale = escala;
+            go.layer = Capa(capa);
+            go.GetComponent<Renderer>().sharedMaterial = Mat(color);
+            return go;
+        }
+
+        // Bloque sólido centrado en (x, y, z) de ancho w, alto h y fondo d.
+        static GameObject Solido(Transform p, string nombre, float x, float y, float w, float h, Color? color = null, float z = 0f, float d = Fondo)
+            => Hacer(p, nombre, PrimitiveType.Cube, new Vector3(x, y, z), new Vector3(w, h, d), color ?? Piedra, "Entorno");
+
+        // Suelo del camino principal de x0 a x1 con la cara de arriba a la altura y.
+        static void Suelo(Transform p, string nombre, float x0, float x1, float y)
+            => Solido(p, nombre, (x0 + x1) / 2f, y - 0.5f, x1 - x0, 1f);
+
+        static GameObject Etiquetado(Transform p, string nombre, string tag, PrimitiveType tipo, Vector3 pos, Vector3 escala, bool trigger, Color? color = null)
+        {
+            var go = Hacer(p, nombre, tipo, pos, escala, color ?? new Color(0.9f, 0.85f, 0.4f), "Entorno");
+            PonerTag(go, tag);
+            go.GetComponent<Collider>().isTrigger = trigger;
+            return go;
+        }
+
+        static void Fragmentos(Transform p, float x0, float x1, int n, float y, float z)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                float x = n == 1 ? x0 : Mathf.Lerp(x0, x1, i / (float)(n - 1));
+                var go = Hacer(p, "Fragmento_" + x.ToString("0"), PrimitiveType.Sphere, new Vector3(x, y, z), Vector3.one * 0.6f, new Color(0.3f, 0.9f, 0.5f), "Coleccionable");
+                PonerTag(go, "Fragmento");
+                go.GetComponent<Collider>().isTrigger = true;
+            }
+        }
+
+        // Anillo Propulsor de cara al recorrido (+X), para atravesarlo volando.
+        static void Anillo(Transform p, float x, float y, float z = 0f)
+        {
+            var go = Hacer(p, "AnilloPropulsor_" + x.ToString("0"), PrimitiveType.Cylinder, new Vector3(x, y, z), new Vector3(2.5f, 0.15f, 2.5f), new Color(1f, 0.6f, 0.1f), "Coleccionable");
+            go.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+            PonerTag(go, "Propulsor");
+            go.GetComponent<Collider>().isTrigger = true;
+        }
+
+        static void Glifos(Transform p, Vector3[] pos)
+        {
+            for (int i = 0; i < pos.Length; i++)
+            {
+                var go = Hacer(p, "Glifo_" + (i + 1), PrimitiveType.Cube, pos[i], new Vector3(0.7f, 1f, 0.2f), new Color(0.95f, 0.9f, 0.6f), "Coleccionable");
+                PonerTag(go, "Glifo");
+                go.GetComponent<Collider>().isTrigger = true;
+            }
+        }
+
+        static void Guardia(Transform p, string nombre, Vector3 pos)
+            => Etiquetado(p, nombre, "Observador", PrimitiveType.Capsule, pos, new Vector3(1f, 1.5f, 1f), false, new Color(0.8f, 0.2f, 0.2f)).layer = Capa("Enemigo");
+
+        static GameObject Movil(Transform p, string nombre, PrimitiveType tipo, Vector3 pos, Vector3 escala, Vector3 recorrido, float velocidad, float desfase = 0f)
+        {
+            var go = Etiquetado(p, nombre, "Obstaculo", tipo, pos, escala, false, new Color(0.7f, 0.3f, 0.3f));
+            var m = go.AddComponent<ObstaculoMovil>();
+            m.recorrido = recorrido; m.velocidad = velocidad; m.desfase = desfase;
+            return go;
+        }
+
+        // Pivote fijo arriba y un bloque colgando de largo `largo` que se balancea en el plano XY.
+        static void Pendulo(Transform p, string nombre, Vector3 pivote, float largo, float angulo, float periodo, float desfase, float grosor = 0.4f)
+        {
+            var piv = new GameObject(nombre);
+            piv.transform.SetParent(p, false);
+            piv.transform.position = pivote;
+            var pend = piv.AddComponent<ObstaculoPendulo>();
+            pend.angulo = angulo; pend.periodo = periodo; pend.desfase = desfase;
+            var cuerda = Etiquetado(piv.transform, nombre + "_Cuerpo", "Obstaculo", PrimitiveType.Cube, pivote + Vector3.down * largo / 2f, new Vector3(grosor, largo, grosor), false, Verde);
+            cuerda.transform.SetParent(piv.transform, true);
+        }
+
+        static void Viento(Transform p, string nombre, Vector3 centro, Vector3 tam, Vector3 fuerza)
+        {
+            var go = Hacer(p, nombre, PrimitiveType.Cube, centro, tam, new Color(0.6f, 0.8f, 1f), "Entorno");
+            go.GetComponent<Collider>().isTrigger = true;
+            go.GetComponent<Renderer>().enabled = false;
+            go.AddComponent<ZonaViento>().fuerza = fuerza;
+        }
+
+        // Humo de copal / ofrendas / charcos de tinta: zona de daño por permanencia (tag Contaminacion).
+        static void Contaminacion(Transform p, string nombre, Vector3 centro, Vector3 tam)
+        {
+            var go = Hacer(p, nombre, PrimitiveType.Cube, centro, tam, new Color(0.3f, 0.3f, 0.3f), "Entorno");
+            PonerTag(go, "Contaminacion");
+            go.GetComponent<Collider>().isTrigger = true;
+            go.GetComponent<Renderer>().enabled = false;
+        }
+
+        // Plataforma lateral fuera del camino principal (mundo semiabierto) con dos fragmentos.
+        static void SenderoLateral(Transform p, string nombre, float x, float y, float z)
+        {
+            Hacer(p, "SenderoLateral_" + nombre, PrimitiveType.Cube, new Vector3(x, y - 0.5f, z), new Vector3(14f, 1f, 6f), Muro, "Entorno");
+            for (int i = 0; i < 2; i++)
+            {
+                var go = Hacer(p, "Fragmento_Lateral_" + nombre + "_" + (i + 1), PrimitiveType.Sphere, new Vector3(x - 3f + i * 6f, y + 1.2f, z), Vector3.one * 0.6f, new Color(0.3f, 0.9f, 0.5f), "Coleccionable");
+                PonerTag(go, "Fragmento");
+                go.GetComponent<Collider>().isTrigger = true;
+            }
+        }
+
+        // Plataforma de llegada sólida (el Integrante 1 termina el nivel al aterrizar sobre un tag Plataforma) y un faro visible.
+        static void Portal(Transform p, float x, float sueloY)
+        {
+            Etiquetado(p, "PortalLlegada", "Plataforma", PrimitiveType.Cube, new Vector3(x, sueloY - 0.18f, 0f), new Vector3(6f, 0.4f, 6f), false);
+            var faro = Hacer(p, "PortalFaro", PrimitiveType.Cube, new Vector3(x, sueloY + 3.2f, 0f), new Vector3(0.4f, 5.6f, 0.4f), Color.white, "Default");
+            Object.DestroyImmediate(faro.GetComponent<Collider>());
+        }
+
+        // Jefe en su arena: objeto con tag Jefe y capa Jefe, collider de cápsula y el modelo real como hijo.
+        static void Jefe(Transform p, string nombre, string fbx, Vector3 pies, float alto, float yaw = -90f)
+        {
+            var go = new GameObject(nombre);
+            go.transform.SetParent(p, false);
+            go.transform.position = pies;
+            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            PonerTag(go, "Jefe");
+            go.layer = Capa("Jefe");
+            var col = go.AddComponent<CapsuleCollider>();
+            col.height = alto; col.radius = alto * 0.25f; col.center = Vector3.up * alto / 2f;
+
+            var modelo = AssetDatabase.LoadAssetAtPath<GameObject>(Jefes + fbx);
+            if (modelo == null) { Debug.LogWarning("Jefe sin modelo: " + fbx); return; }
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(modelo, go.transform);
+            inst.name = "Modelo";
+            var rs = inst.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) return;
+            Bounds b = rs[0].bounds; foreach (var rr in rs) b.Encapsulate(rr.bounds);
+            float s = alto / Mathf.Max(b.size.y, 0.01f);
+            inst.transform.localScale *= s;
+            inst.transform.position += Vector3.up * (pies.y - (b.min.y - pies.y) * s - pies.y);
+        }
+    }
+}
