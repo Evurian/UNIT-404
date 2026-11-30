@@ -1041,6 +1041,24 @@ namespace Unit404.Integrante4.Tests
             Assert.AreEqual(0, CountComponents("HudEventSimulator"));
         }
 
+        // A glyph inside solid geometry is invisible and cannot be collected (it happened in level 1).
+        [TestCase("Nivel1_Mesopotamia")]
+        [TestCase("Nivel2_Egipto")]
+        [TestCase("Nivel3_Grecia")]
+        [TestCase("Nivel4_China")]
+        public void Level_NoGlyphIsBuriedInSolidGeometry(string sceneName)
+        {
+            Open(sceneName);
+            Physics.SyncTransforms();
+            var buried = GameObject.FindGameObjectsWithTag("Glifo")
+                .SelectMany(g => Physics.OverlapBox(g.transform.position, g.transform.lossyScale * 0.5f, g.transform.rotation,
+                        Physics.AllLayers, QueryTriggerInteraction.Ignore)
+                    .Where(c => !c.CompareTag("Player") && c.GetComponentInParent<Rigidbody>() == null)
+                    .Select(c => g.name + " inside " + c.name))
+                .ToArray();
+            Assert.IsEmpty(buried, string.Join(", ", buried));
+        }
+
         const string PlayerPrefabPath = "Assets/Integrante1/Prefabs/UNIT-404.prefab";
 
         static object LevelSettingsField(string field)

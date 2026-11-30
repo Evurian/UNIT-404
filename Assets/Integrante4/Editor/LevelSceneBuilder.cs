@@ -75,8 +75,8 @@ public static class LevelSceneBuilder
         Portal(root, 185f, 10f);
         Pickups(root, "Fragmento", 164f, 182f, 3, 11.5f);
 
-        // glyph 3 floats over Rampa_Calle (surface 2.25 at x 46), not inside it (ODD T46)
-        Glyphs(root, new[] { 8f, 22f, 46f, 70f, 94f, 112f, 136f, 168f }, new[] { 2f, 8f, 3.5f, 7f, 10f, 9f, 11.5f, 11.5f });
+        // glyphs 3 and 6 float over Rampa_Calle (surface 2.25 at x 46) and Terraza_5 (top 10), not inside them
+        Glyphs(root, new[] { 8f, 22f, 46f, 70f, 94f, 112f, 136f, 168f }, new[] { 2f, 8f, 3.5f, 7f, 10f, 11.5f, 11.5f, 11.5f });
         Finish(scene, new Vector3(2f, 2f, 0f), "Nivel1_Mesopotamia");
     }
 
@@ -178,7 +178,7 @@ public static class LevelSceneBuilder
         Portal(root, 185f, 10f);
         Pickups(root, "Fragmento", 164f, 182f, 3, 11.5f);
 
-        Glyphs(root, new[] { 10f, 26f, 46f, 70f, 94f, 112f, 136f, 168f }, new[] { 3f, 5f, 2f, 7f, 8f, 9f, 11.5f, 11.5f }, "Inscripcion");
+        Glyphs(root, new[] { 10f, 26f, 43f, 70f, 94f, 112f, 136f, 168f }, new[] { 3f, 7.5f, 2f, 7f, 8f, 9f, 11.5f, 11.5f }, "Inscripcion");
         SidePath(root, "Agora", 60f, 0f, 9f); SidePath(root, "Ladera", 100f, 4f, -9f); SidePath(root, "Templo", 140f, 9f, 9f);
 
         // Culture dressing (ODD S28-S29, T30-T31): a rhythm of gates along the corridor, props on the path edges and the
@@ -256,7 +256,7 @@ public static class LevelSceneBuilder
         Portal(root, 180f, 12f);
         foreach (float fx in new[] { 162f, 167f, 172f }) Pickups(root, "Fragmento", fx, fx, 1, RampTop(fx, 168f, 6f, 16f, 6f) + 1.5f);
 
-        Glyphs(root, new[] { 10f, 30f, 48f, 72f, 96f, 114f, 138f, 166f }, new[] { 4f, 6f, 5f, 6f, 9f, 9f, 8f, RampTop(166f, 168f, 6f, 16f, 6f) + 1.5f }, "TiraBambu");
+        Glyphs(root, new[] { 10f, 30f, 46f, 74f, 96f, 114f, 138f, 166f }, new[] { 4f, 6f, 5f, 6f, 9f, 9f, 8f, RampTop(166f, 168f, 6f, 16f, 6f) + 1.5f }, "TiraBambu");
         SidePath(root, "Torre", 60f, 0f, -9f); SidePath(root, "Adarve", 100f, 5f, 9f); SidePath(root, "Tramo", 140f, 5f, -9f);
 
         // Culture dressing (ODD S28-S29, T30-T31): guardian lions, paifang gates with crossbowmen, lanterns and banners.
