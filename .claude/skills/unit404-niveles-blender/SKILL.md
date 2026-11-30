@@ -5,7 +5,7 @@ description: Build UNIT-404 level art in Blender (modular per-culture kits for M
 
 # UNIT-404 level kits (Blender -> Unity)
 
-Reference pattern: `serpiente-dragon-procedural` (template -> parametric scripts -> verify -> process sheet).
+Pattern: template -> parametric scripts -> verify -> process sheet. `assets/plantilla_serpiente_dragon.blend` holds the teammate's boss-arena basalt material (`MAT_Ground_Basalt`) used by `--culture arena`.
 Palette and rules: `odd/art-style-sheet.md` (ONE emissive colour per culture on pickups/rings/portals, no photorealism).
 Look (ODD S23): the route is a lit landscape of the culture (`DAY` materials in `kits.py`: mud brick + glazed tiles, sandstone + painted limestone, marble + terracotta, grey brick + red lacquer); only the boss arena is dark (night stone with glowing cracks in the culture accent, Mesopotamia uses the teammate's basalt via `--culture arena`).
 
