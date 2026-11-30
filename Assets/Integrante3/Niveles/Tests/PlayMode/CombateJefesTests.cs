@@ -14,7 +14,7 @@ namespace Unit404.Integrante3.Tests
     {
         const string Carpeta = "Assets/Integrante3/Niveles/Escenas/";
 
-        static readonly string[] Niveles = { "Nivel5_Mayas", "Nivel6_Aztecas", "Nivel7_Incas" };
+        static readonly string[] Niveles = { "Nivel5_Mayas", "Nivel6_Aztecas", "Nivel7_Incas", "Nivel8_Archivo" };
 
         static readonly System.Type Base = System.Type.GetType("Unit404.Integrante3.Jefes.JefeBase, Assembly-CSharp");
         static readonly System.Type Danable = System.Type.GetType("IDamageable, Assembly-CSharp");
@@ -37,17 +37,28 @@ namespace Unit404.Integrante3.Tests
             rb.isKinematic = true;                                   // que no caiga: solo queremos que esté en la arena
             jugador.transform.position = new Vector3(130f, jefe.transform.position.y + 2f, 3f);
             Vector3 antes = jefe.transform.position;
-            yield return new WaitForSeconds(4f);
+            bool movio = false, ataco = false;
+            for (float t = 0f; t < 4f; t += Time.deltaTime)
+            {
+                movio |= (jefe.transform.position - antes).magnitude > 0.5f;
+                ataco |= GameObject.Find("ProyectilJefe") != null || GameObject.Find("AreaPeligro") != null || GameObject.Find("Esbirro") != null;
+                yield return null;
+            }
 
             Assert.IsTrue((bool)Base.GetProperty("Activo").GetValue(c), "el combate no arrancó");
-            Assert.Greater((jefe.transform.position - antes).magnitude, 0.5f, "el jefe no se movió");
+            Assert.IsTrue(movio || ataco, "el jefe ni se movió ni atacó");
 
             float vidaMax = (float)Base.GetField("vidaMaxima").GetValue(c);
             var golpe = Danable.GetMethod("TakeDamage");
             for (int i = 0; i < 100 && (int)Base.GetProperty("Fase").GetValue(c) < 2; i++) golpe.Invoke(c, new object[] { 1f });
             Assert.AreEqual(2, (int)Base.GetProperty("Fase").GetValue(c), "con 2/3 de vida pasa a la fase 2");
             Assert.Less((float)Base.GetProperty("Vida").GetValue(c), vidaMax);
-            yield return new WaitForSeconds(2f);                     // la fase 2 corre sin errores
+            yield return new WaitForSeconds(3f);                     // la fase 2 corre sin errores
+
+            for (int i = 0; i < 100 && (int)Base.GetProperty("Fase").GetValue(c) < 3; i++) golpe.Invoke(c, new object[] { 1f });
+            Assert.AreEqual(3, (int)Base.GetProperty("Fase").GetValue(c), "con 1/3 de vida pasa a la fase 3");
+            yield return new WaitForSeconds(5f);                     // la fase 3 corre sin errores (un error en consola falla el test)
+            Assert.IsFalse((bool)Base.GetProperty("Derrotado").GetValue(c));
         }
     }
 }

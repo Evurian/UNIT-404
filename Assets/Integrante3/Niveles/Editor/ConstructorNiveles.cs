@@ -266,7 +266,29 @@ namespace Unit404.Integrante3.Herramientas
             Solido(r, "Libro_Pagina_Izq", 140f, 0.75f, 40f, 0.5f, papel, -4.2f, 8f);
             Solido(r, "Libro_Pagina_Der", 140f, 0.75f, 40f, 0.5f, papel, 4.2f, 8f);
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(122f, 2.5f, 0f), new Vector3(1f, 4f, Fondo), true);
-            Jefe(r, "El_Olvido", "El_Olvido/Modelos/OLV_Masa.fbx", new Vector3(148f, 1f, 0f), 3f);
+            var olv = Comportamiento<JefeOlvido>(Jefe(r, "El_Olvido", "El_Olvido/Modelos/OLV_Masa.fbx", new Vector3(148f, 1f, 0f), 3f), "El_Olvido/Animacion/AC_Olvido_Masa.controller");
+            olv.masa = olv.transform.Find("Modelo").gameObject;
+            olv.animadorMasa = olv.animator;
+            Tinta(olv.masa, 3f, false, 1.4f);
+            olv.formaReal = ModeloExtra(olv.transform, "FormaReal", "El_Olvido/Modelos/OLV_Forma.fbx", 4f);
+            olv.animadorForma = Animador(olv.formaReal, "El_Olvido/Animacion/AC_Olvido_Forma.controller");
+            Tinta(olv.formaReal, 4f, true, 1f);
+            olv.formaReal.SetActive(false);
+            (string nombre, string fbx, string ac, string prefijo)[] guardianes =
+            {
+                ("Camazotz", "Camazotz/Modelos/Camazotz.fbx", "Camazotz/Animacion/AC_Camazotz.controller", "CMZ_"),
+                ("Tezcatlipoca", "Tezcatlipoca/Modelos/Tezcatlipoca.fbx", "Tezcatlipoca/Animacion/AC_Tezcatlipoca.controller", "TZC_"),
+                ("Supay", "Supay/Modelos/Supay.fbx", "Supay/Animacion/AC_Supay.controller", "SPY_"),
+            };
+            foreach (var g in guardianes)
+            {
+                var forma = olv.formas.First(f => f.guardian == g.nombre);
+                forma.modelo = ModeloExtra(olv.transform, "Forma_" + g.nombre, g.fbx, 3f);
+                forma.prefijo = g.prefijo;
+                Animador(forma.modelo, g.ac);
+                Tinta(forma.modelo, 3f, true, 1f);
+                forma.modelo.SetActive(false);
+            }
             Fragmentos(r, 128f, 156f, 3, 2.5f, -5f);
 
             // 5. Libro restaurado (x 160-190): portal de llegada y final del juego
@@ -560,6 +582,16 @@ namespace Unit404.Integrante3.Herramientas
             anim.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(Jefes + controlador);
             anim.applyRootMotion = false;
             return anim;
+        }
+
+        // Tinta de El Olvido sobre un modelo (los guardianes copiados por la criatura, su forma real).
+        static void Tinta(GameObject modelo, float alto, bool empiezaDerretido, float escalaLetras)
+        {
+            var t = modelo.AddComponent<TintaOlvido>();
+            t.materialTinta = AssetDatabase.LoadAssetAtPath<Material>(Jefes + "El_Olvido/Materiales/M_Olvido_Tinta.mat");
+            t.altura = alto;
+            t.empezarDerretido = empiezaDerretido;
+            t.escalaLetras = escalaLetras;
         }
 
         // Pone el comportamiento del jefe, su controlador de animación y los límites de la arena.
