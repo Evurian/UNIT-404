@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Unit404.Integrante3.Jefes;
 
 namespace Unit404.Integrante3.Herramientas
 {
@@ -83,7 +84,7 @@ namespace Unit404.Integrante3.Herramientas
             for (int i = 0; i < 5; i++)
                 Etiquetado(r, "Estalactita_" + (i + 1), "Obstaculo", PrimitiveType.Cube, new Vector3(126f + i * 7f, 10.5f, i % 2 == 0 ? -2f : 2.5f), new Vector3(0.8f, 3f, 0.8f), false, Piedra);
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(124f, 2f, 0f), new Vector3(1f, 4f, Fondo), true);
-            Jefe(r, "Camazotz", "Camazotz/Modelos/Camazotz.fbx", new Vector3(148f, 0f, 0f), 3f);
+            Comportamiento<JefeCamazotz>(Jefe(r, "Camazotz", "Camazotz/Modelos/Camazotz.fbx", new Vector3(148f, 0f, 0f), 3f), "Camazotz/Animacion/AC_Camazotz.controller");
             Fragmentos(r, 126f, 156f, 3, 1.5f, -3f);
 
             // 5. Cima de la pirámide (x 160-190): portal de llegada
@@ -508,7 +509,7 @@ namespace Unit404.Integrante3.Herramientas
         }
 
         // Jefe en su arena: objeto con tag Jefe y capa Jefe, collider de cápsula y el modelo real como hijo.
-        static void Jefe(Transform p, string nombre, string fbx, Vector3 pies, float alto, float yaw = -90f)
+        static GameObject Jefe(Transform p, string nombre, string fbx, Vector3 pies, float alto, float yaw = -90f)
         {
             var go = new GameObject(nombre);
             go.transform.SetParent(p, false);
@@ -520,15 +521,31 @@ namespace Unit404.Integrante3.Herramientas
             col.height = alto; col.radius = alto * 0.25f; col.center = Vector3.up * alto / 2f;
 
             var modelo = AssetDatabase.LoadAssetAtPath<GameObject>(Jefes + fbx);
-            if (modelo == null) { Debug.LogWarning("Jefe sin modelo: " + fbx); return; }
+            if (modelo == null) { Debug.LogWarning("Jefe sin modelo: " + fbx); return go; }
             var inst = (GameObject)PrefabUtility.InstantiatePrefab(modelo, go.transform);
             inst.name = "Modelo";
             var rs = inst.GetComponentsInChildren<Renderer>();
-            if (rs.Length == 0) return;
+            if (rs.Length == 0) return go;
             Bounds b = rs[0].bounds; foreach (var rr in rs) b.Encapsulate(rr.bounds);
             float s = alto / Mathf.Max(b.size.y, 0.01f);
             inst.transform.localScale *= s;
             inst.transform.position += Vector3.up * (pies.y - (b.min.y - pies.y) * s - pies.y);
+            return go;
+        }
+
+        // Pone el comportamiento del jefe, su controlador de animación y los límites de la arena.
+        static T Comportamiento<T>(GameObject go, string controlador) where T : JefeBase
+        {
+            var j = go.AddComponent<T>();
+            j.arenaInicioX = ArenaInicioX; j.arenaFinX = ArenaFinX; j.arenaMedioZ = Fondo / 2f;
+            var anim = go.GetComponentInChildren<Animator>() ?? go.transform.Find("Modelo")?.gameObject.AddComponent<Animator>();
+            if (anim != null)
+            {
+                anim.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(Jefes + controlador);
+                anim.applyRootMotion = false;
+                j.animator = anim;
+            }
+            return j;
         }
     }
 }
