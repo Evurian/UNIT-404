@@ -30,6 +30,7 @@ namespace Unit404.Integrante3.Herramientas
         public static void ConstruirTodo()
         {
             Nivel5();
+            Nivel6();
             AssetDatabase.SaveAssets();
         }
 
@@ -92,6 +93,61 @@ namespace Unit404.Integrante3.Herramientas
             Glifos(r, new[] { new Vector3(8f, 6.6f, -2.5f), new Vector3(24f, 2f, 3f), new Vector3(46f, 4f, -3f), new Vector3(62f, 7f, 1.5f),
                               new Vector3(90f, 6f, 0f), new Vector3(104f, -5f, 0f), new Vector3(136f, 2f, 3f), new Vector3(170f, 4f, -3f) });
             Terminar(escena, new Vector3(2f, 2f, 0f), "Nivel5_Mayas");
+        }
+
+        // ---------------- Nivel 6: Aztecas (Tenochtitlan sobre el lago) ----------------
+        public static void Nivel6()
+        {
+            var escena = NuevoNivel(new Color(0.5f, 0.66f, 0.8f), new Color(1f, 0.92f, 0.8f), 1.3f);
+            var r = new GameObject("Nivel").transform;
+            Decorado(r, "Lago", new Vector3(95f, -3f, 0f), new Vector3(220f, 0.2f, 60f), Agua);   // sin collider: caer al lago = zona de caída
+
+            // 1. Calzada sobre el lago (x 0-40): entrada a la ciudad
+            Solido(r, "Calzada", 20f, -0.5f, 40f, 1f, Piedra, 0f, 4f);
+            Anillo(r, 12f, 4f, 3f); Anillo(r, 22f, 5f, -3f); Anillo(r, 33f, 4f);
+            Fragmentos(r, 4f, 36f, 5, 1.5f, 0f);
+            SenderoLateral(r, "Lago", 24f, 0f, -11f);
+
+            // 2. Chinampas y canales (x 40-80): plataformas bajas, canoas a ras del agua, primer punto de control
+            for (int i = 0; i < 5; i++)
+                Solido(r, "Chinampa_" + (i + 1), 43f + i * 7f, -0.6f, 5f, 1.2f, Verde, i % 2 == 0 ? -1f : 1f, 7f);
+            for (int i = 0; i < 4; i++)
+                Movil(r, "Canoa_" + (i + 1), PrimitiveType.Cube, new Vector3(46.5f + i * 7f, 0.3f, -4f), new Vector3(1.2f, 0.6f, 3.5f), new Vector3(0f, 0f, 8f), 2f + i * 0.3f, i * 0.25f);
+            Solido(r, "Embarcadero", 77f, -0.5f, 6f, 1f, Piedra);
+            Fragmentos(r, 42f, 76f, 4, 1.5f, 0f);
+            Anillo(r, 60f, 4f);
+            Etiquetado(r, "Checkpoint_1", "Checkpoint", PrimitiveType.Cube, new Vector3(78f, 2f, 0f), new Vector3(1f, 4f, Fondo), true);
+
+            // 3. Mercado (x 80-120): muchos observadores entre los puestos; conviene pasar alto
+            Suelo(r, "Suelo_Mercado", 80f, 120f, 0f);
+            for (int i = 0; i < 6; i++)
+            {
+                float x = 84f + i * 6f, z = i % 2 == 0 ? -2.5f : 2.5f;
+                Solido(r, "Puesto_" + (i + 1), x, 0.75f, 3f, 1.5f, Madera, z, 2.5f);
+                Guardia(r, "Comerciante_" + (i + 1), new Vector3(x, 1.5f, -z));
+            }
+            Contaminacion(r, "Humo_Copal_1", new Vector3(92f, 2f, 0f), new Vector3(6f, 4f, Fondo));
+            Contaminacion(r, "Humo_Copal_2", new Vector3(110f, 2f, 0f), new Vector3(6f, 4f, Fondo));
+            Anillo(r, 90f, 7f); Anillo(r, 102f, 8f); Anillo(r, 114f, 7f);
+            Fragmentos(r, 82f, 118f, 4, 7.5f, 0f);
+
+            // 4. Escalinata y cima del Templo Mayor (x 120-160): segundo punto de control y arena de Tezcatlipoca
+            for (int i = 0; i < 5; i++) Solido(r, "Terraza_Templo_" + (i + 1), 121f + i * 2f, i + 1f, 2f, 2f * (i + 1), Muro);
+            Solido(r, "Cima_Templo", 145f, 5f, 30f, 10f, Muro);
+            Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(121f, 4f, 0f), new Vector3(1f, 4f, Fondo), true);
+            Jefe(r, "Tezcatlipoca", "Tezcatlipoca/Modelos/Tezcatlipoca.fbx", new Vector3(150f, 10f, 0f), 3.2f);
+            Fragmentos(r, 134f, 156f, 3, 11.5f, -3f);
+
+            // 5. Adoratorio (x 160-190): portal de llegada
+            Solido(r, "Plataforma_Adoratorio", 175f, 5f, 30f, 10f, Muro);
+            Solido(r, "Adoratorio_Tlaloc", 180f, 12f, 3f, 4f, new Color(0.3f, 0.45f, 0.7f), -3f, 2f);
+            Solido(r, "Adoratorio_Huitzilopochtli", 180f, 12f, 3f, 4f, new Color(0.7f, 0.25f, 0.2f), 3f, 2f);
+            Portal(r, 186f, 10f);
+            Fragmentos(r, 162f, 176f, 2, 11.5f, 0f);
+
+            Glifos(r, new[] { new Vector3(6f, 2f, 0f), new Vector3(24f, 1.5f, -11f), new Vector3(57f, 2f, 1f), new Vector3(70f, 6f, 0f),
+                              new Vector3(96f, 2.5f, -2.5f), new Vector3(116f, 9f, 0f), new Vector3(140f, 11.5f, 3f), new Vector3(172f, 11.5f, -3f) });
+            Terminar(escena, new Vector3(2f, 1.5f, 0f), "Nivel6_Aztecas");
         }
 
         // ======================= Escena, jugador, límites =======================
@@ -297,6 +353,13 @@ namespace Unit404.Integrante3.Herramientas
             PonerTag(go, "Contaminacion");
             go.GetComponent<Collider>().isTrigger = true;
             go.GetComponent<Renderer>().enabled = false;
+        }
+
+        // Pieza solo visual, sin collider (agua, fondos).
+        static void Decorado(Transform p, string nombre, Vector3 pos, Vector3 escala, Color color)
+        {
+            var go = Hacer(p, nombre, PrimitiveType.Cube, pos, escala, color, "Default");
+            Object.DestroyImmediate(go.GetComponent<Collider>());
         }
 
         // Plataforma lateral fuera del camino principal (mundo semiabierto) con dos fragmentos.
