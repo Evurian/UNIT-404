@@ -11,6 +11,7 @@ public static class InsertarJugador
     [MenuItem("UNIT-404/Insertar jugador en niveles")]
     public static void Run()
     {
+        ActualizarPrefabJugador.Run();
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
         if (prefab == null)
         {
@@ -65,6 +66,11 @@ public static class InsertarJugador
         if (settings == null)
             settings = new GameObject("LevelSettings").AddComponent<LevelSettings>();
         settings.mode = level <= 2 ? FlightMode.Mode2_5D : FlightMode.Mode3D;
+        settings.levelNumber = level;
+
+        // Cubo de prueba del Integrante 4: tambien tiene tag Player y confundiria a FindWithTag.
+        var temporal = GameObject.Find("JugadorTemporal");
+        if (temporal != null && temporal.GetComponent<PlayerController>() == null) Object.DestroyImmediate(temporal);
 
         // Camara
         Camera cam = Camera.main;

@@ -35,15 +35,15 @@ Todas están en `Assets/Integrante4/Scenes/`.
 
 ## 3. Contrato con los otros integrantes
 
-- **Integrante 1 (jugador):** cada nivel tiene `PlayerStart` y `Main Camera`. Hoy hay un cubo `JugadorTemporal` (tag `Player`) para poder probar; al integrar se reemplaza con `InsertarJugador`. Las vidas, el combustible y el puntaje tras reaparecer son del Integrante 1; la pantalla "Sistema caído" solo mueve al jugador al último punto de control.
+- **Integrante 1 (jugador):** cada nivel tiene `PlayerStart` y `Main Camera`. `LevelSceneBuilder.BuildAll` llama a `InsertarJugador.Run()`, así que al regenerar cada nivel queda con el prefab `UNIT-404` en `PlayerStart` (el cubo `JugadorTemporal` se borra). La pantalla "Sistema caído" reaparece con `PlayerRespawn.RespawnNow(true)` (vidas, combustible y `OnPlayerRespawned` para el jefe). En `Inicio`, "Jugar" llama a `SaveSystem.NewGame()` y "Continuar" (solo si `SaveSystem.HasProgress`) abre `SaveSystem.NextLevel`.
 - **Integrante 2 (jefes):** cada nivel tiene un marcador con tag `Jefe` en la arena (`Tiamat` en el nivel 1, etc.) y una puerta de arena; el reinicio del jefe tras una caída queda a cargo del Integrante 2.
 - **Integrante 3 (niveles 5-8):** por ahora el nivel 4 pasa directo a `Despedida`. Cuando lleguen los niveles 5-8, hay que insertarlos en `SceneFlow.Story` (con sus transiciones) y volver a correr "Conectar escenas". Para construirlos igual que los niveles 1-4, ver la skill `.claude/skills/unit404-generar-niveles/`.
-- Eventos usados: `GameEvents` (`docs/ACUERDOS.md` §5). El HUD escucha vidas, puntaje y combustible; el narrador escucha `OnLevelCompleted`.
+- Eventos usados: `GameEvents` (`docs/ACUERDOS.md` §5). El HUD escucha vidas, puntaje y combustible, y también chips (`OnChipSlotChanged`, `OnChipUsed`, `OnChipObtained`), objetivo fijado (`OnLockOnChanged`) y glifos (`OnGlyphsChanged`); el narrador escucha `OnLevelCompleted` y `OnGlyphsChanged` (para los glifos de la tarjeta de fin de nivel).
 
 ## 4. Solo para pruebas (quitar o ignorar al integrar)
 
-- `HudEventSimulator (solo pruebas)` en cada nivel: teclas de prueba para el HUD; la tecla **L** dispara `OnLevelCompleted` para recorrer todo el flujo sin jugar.
-- `JugadorTemporal`: lo reemplaza el jugador real.
+- `HudEventSimulator` ya no se agrega a los niveles: la tecla **L** es la ranura 3 de chips del Integrante 1. Para terminar un nivel hay que aterrizar en el portal (`PortalLlegada`).
+- `JugadorTemporal`: el builder lo crea y `InsertarJugador` lo borra al poner el jugador real.
 
 ## 5. Cómo regenerar las escenas
 

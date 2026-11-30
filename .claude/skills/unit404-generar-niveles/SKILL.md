@@ -66,7 +66,7 @@ Run one Blender at a time (headless bakes exhaust RAM). Pieces are base-centred,
 2. Tests: `Unity -batchmode -nographics -projectPath <repo> -runTests -testPlatform EditMode -testResults results.xml -logFile tests.log`
    (copy the relevant cases from `LevelSceneTests.cs` into your own test assembly; an asmdef test assembly cannot reference Assembly-CSharp types such as `LevelNarrator`, so assert through object names, tags and Unity/TMP components).
 3. If the Unity Editor has the project open, batchmode refuses the lock: rsync `Assets Packages ProjectSettings Library` to a scratch folder, build and test there, then copy back only your rebuilt scenes.
-4. Play the level in the Editor: headless tests prove structure, not feel. With `HudEventSimulator` in the scene, the **L** key completes the level to walk the flow.
+4. Play the level in the Editor: headless tests prove structure, not feel. Finish a level by landing on `PortalLlegada` (L is Integrante 1's chip slot 3, so the `HudEventSimulator` is no longer in the levels).
 
 ## Integration
 - Add your scenes, in story order with their transitions, to `SceneFlow.Story` (owned by Integrante 4; coordinate) and run `UNIT-404/Integrante 4/Conectar escenas (Build Settings)`.

@@ -14,7 +14,7 @@ import bpy, sys, os, math
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TEMPLATE = os.path.normpath(os.path.join(HERE, "..", "..", "serpiente-dragon-procedural", "assets", "plantilla_serpiente_dragon.blend"))
+TEMPLATE = os.path.normpath(os.path.join(HERE, "..", "assets", "plantilla_serpiente_dragon.blend"))
 
 PALETTE = {  # odd/art-style-sheet.md: (base hex, emissive accent hex); base is darkened for the night look
     "mesopotamia": ("#B08A57", "#FF9A2E"),
