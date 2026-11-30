@@ -76,8 +76,7 @@ namespace Unit404.Integrante4.Tests
             Assert.GreaterOrEqual(CountComponents("MovingObstacle"), 3, "moving obstacles");
             Assert.GreaterOrEqual(GameObject.FindGameObjectsWithTag("Observador").Length, 2);
             Assert.GreaterOrEqual(GameObject.FindGameObjectsWithTag("Fragmento").Length, 10);
-            var placeholder = Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None).First(m => m.GetType().Name == "PlaceholderPlayer");
-            Assert.IsTrue((bool)placeholder.GetType().GetField("allowDepth").GetValue(placeholder), "3D flight must allow depth");
+            Assert.AreEqual("Mode3D", LevelSettingsField("mode").ToString(), "3D flight must allow depth");
         }
 
         [TestCase("Nivel3_Grecia")]
@@ -87,8 +86,7 @@ namespace Unit404.Integrante4.Tests
             Open(sceneName);
             Assert.AreEqual(1, CountComponents("ThirdPersonCamera"));
             Assert.AreEqual(0, CountComponents("SideCameraFollow"));
-            var placeholder = Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None).First(m => m.GetType().Name == "PlaceholderPlayer");
-            Assert.IsTrue((bool)placeholder.GetType().GetField("cameraRelative").GetValue(placeholder));
+            Assert.AreEqual("Mode3D", LevelSettingsField("mode").ToString(), "Integrante 1 player flies camera-relative in 3D");
         }
 
         [TestCase("Nivel3_Grecia")]
@@ -1008,6 +1006,36 @@ namespace Unit404.Integrante4.Tests
             int entorno = LayerMask.NameToLayer("Entorno");
             return Object.FindObjectsByType<BoxCollider>(FindObjectsSortMode.None)
                 .Where(b => !b.isTrigger && b.gameObject.layer == entorno && b.CompareTag("Untagged") && !b.name.StartsWith("Limites_")).ToArray();
+        }
+
+        // ODD integracion S4: the builder inserts Integrante 1's player, so a rebuild never loses it.
+        [TestCase("Nivel1_Mesopotamia", 1, "Mode2_5D")]
+        [TestCase("Nivel2_Egipto", 2, "Mode2_5D")]
+        [TestCase("Nivel3_Grecia", 3, "Mode3D")]
+        [TestCase("Nivel4_China", 4, "Mode3D")]
+        public void Level_HasIntegrante1PlayerAtPlayerStartAndNoPlaceholder(string sceneName, int level, string mode)
+        {
+            Open(sceneName);
+            var players = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)
+                .Where(t => PrefabUtility.IsOutermostPrefabInstanceRoot(t.gameObject)
+                            && PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(t.gameObject) == PlayerPrefabPath)
+                .ToArray();
+            Assert.AreEqual(1, players.Length, "UNIT-404 prefab instances");
+            Vector3 start = GameObject.Find("PlayerStart").transform.position;
+            Assert.AreEqual(0f, Vector3.Distance(start, players[0].position), 0.0001f, "player must stand at PlayerStart");
+            Assert.IsNull(GameObject.Find("JugadorTemporal"), "placeholder cube must be removed");
+            Assert.AreEqual(0, CountComponents("PlaceholderPlayer"));
+            Assert.AreEqual(1, GameObject.FindGameObjectsWithTag("Player").Length, "exactly one Player-tagged object");
+            Assert.AreEqual(level, (int)LevelSettingsField("levelNumber"));
+            Assert.AreEqual(mode, LevelSettingsField("mode").ToString());
+        }
+
+        const string PlayerPrefabPath = "Assets/Integrante1/Prefabs/UNIT-404.prefab";
+
+        static object LevelSettingsField(string field)
+        {
+            var settings = Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None).Single(m => m.GetType().Name == "LevelSettings");
+            return settings.GetType().GetField(field).GetValue(settings);
         }
 
         static int CountComponents(string typeName)

@@ -24,6 +24,8 @@ public static class LevelSceneBuilder
         BuildLevel2();
         BuildLevel3();
         BuildLevel4();
+        // Integrante 1's player replaces the placeholder cube in every NivelN_* scene (ODD integracion S4).
+        InsertarJugador.Run();
         BuildCinematics();
         FlowSceneBuilder.BuildFlowScenes();
         AssetDatabase.SaveAssets();
