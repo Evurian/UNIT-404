@@ -93,10 +93,15 @@ namespace Unit404.Integrante3.Jefes
 
         // ---------------- Contrato del Integrante 1 ----------------
 
-        public virtual void TakeDamage(float cantidad)
+        public virtual void TakeDamage(float cantidad) => Danar(Vulnerable ? cantidad : cantidad * danoFueraDeVentana);
+
+        /// <summary>Daño que no depende de la ventana de castigo (p. ej. romper los espejos de Tezcatlipoca).</summary>
+        public void DanoDirecto(float cantidad) => Danar(cantidad);
+
+        void Danar(float cantidad)
         {
             if (Derrotado || !Activo) return;
-            Vida = Mathf.Max(0f, Vida - (Vulnerable ? cantidad : cantidad * danoFueraDeVentana));
+            Vida = Mathf.Max(0f, Vida - cantidad);
             OnVidaCambiada?.Invoke(Vida, vidaMaxima);
             if (Vida <= 0f) { StartCoroutine(Morir()); return; }
             int nueva = FaseSegunVida(Vida, vidaMaxima);

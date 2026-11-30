@@ -37,7 +37,7 @@ namespace Unit404.Integrante3.Jefes
         {
             vida -= cantidad;
             if (vida > 0f) return;
-            if (duenio != null) duenio.TakeDamage(danoAlDuenio);
+            if (duenio != null) duenio.DanoDirecto(danoAlDuenio);
             Destroy(gameObject);
         }
     }

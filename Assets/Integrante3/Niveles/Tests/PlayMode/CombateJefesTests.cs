@@ -14,7 +14,7 @@ namespace Unit404.Integrante3.Tests
     {
         const string Carpeta = "Assets/Integrante3/Niveles/Escenas/";
 
-        static readonly string[] Niveles = { "Nivel5_Mayas" };
+        static readonly string[] Niveles = { "Nivel5_Mayas", "Nivel6_Aztecas" };
 
         static readonly System.Type Base = System.Type.GetType("Unit404.Integrante3.Jefes.JefeBase, Assembly-CSharp");
         static readonly System.Type Danable = System.Type.GetType("IDamageable, Assembly-CSharp");

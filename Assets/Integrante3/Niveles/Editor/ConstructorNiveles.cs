@@ -138,7 +138,12 @@ namespace Unit404.Integrante3.Herramientas
             for (int i = 0; i < 5; i++) Solido(r, "Terraza_Templo_" + (i + 1), 121f + i * 2f, i + 1f, 2f, 2f * (i + 1), Muro);
             Solido(r, "Cima_Templo", 145f, 5f, 30f, 10f, Muro);
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(121f, 4f, 0f), new Vector3(1f, 4f, Fondo), true);
-            Jefe(r, "Tezcatlipoca", "Tezcatlipoca/Modelos/Tezcatlipoca.fbx", new Vector3(150f, 10f, 0f), 3.2f);
+            var tzc = Comportamiento<JefeTezcatlipoca>(Jefe(r, "Tezcatlipoca", "Tezcatlipoca/Modelos/Tezcatlipoca.fbx", new Vector3(150f, 10f, 0f), 3.2f), "Tezcatlipoca/Animacion/AC_Tezcatlipoca.controller");
+            tzc.modeloGuerrero = tzc.transform.Find("Modelo").gameObject;
+            tzc.animadorGuerrero = tzc.animator;
+            tzc.modeloJaguar = ModeloExtra(tzc.transform, "Jaguar", "Tezcatlipoca/Modelos/Tezcatlipoca_Jaguar.fbx", 1.4f);
+            tzc.animadorJaguar = Animador(tzc.modeloJaguar, "Tezcatlipoca/Animacion/AC_Jaguar.controller");
+            tzc.modeloJaguar.SetActive(false);
             Fragmentos(r, 134f, 156f, 3, 11.5f, -3f);
 
             // 5. Adoratorio (x 160-190): portal de llegada
@@ -531,6 +536,30 @@ namespace Unit404.Integrante3.Herramientas
             inst.transform.localScale *= s;
             inst.transform.position += Vector3.up * (pies.y - (b.min.y - pies.y) * s - pies.y);
             return go;
+        }
+
+        // Segundo modelo dentro del mismo jefe (el jaguar de Tezcatlipoca, las formas de El Olvido), con los pies en el suelo.
+        static GameObject ModeloExtra(Transform jefe, string nombre, string fbx, float alto)
+        {
+            var modelo = AssetDatabase.LoadAssetAtPath<GameObject>(Jefes + fbx);
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(modelo, jefe);
+            inst.name = nombre;
+            inst.transform.localPosition = Vector3.zero;
+            inst.transform.localRotation = Quaternion.identity;
+            var rs = inst.GetComponentsInChildren<Renderer>();
+            Bounds b = rs[0].bounds; foreach (var rr in rs) b.Encapsulate(rr.bounds);
+            float s = alto / Mathf.Max(b.size.y, 0.01f);
+            inst.transform.localScale *= s;
+            inst.transform.position += Vector3.up * (-(b.min.y - jefe.position.y) * s);
+            return inst;
+        }
+
+        static Animator Animador(GameObject modelo, string controlador)
+        {
+            var anim = modelo.GetComponentInChildren<Animator>() ?? modelo.AddComponent<Animator>();
+            anim.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(Jefes + controlador);
+            anim.applyRootMotion = false;
+            return anim;
         }
 
         // Pone el comportamiento del jefe, su controlador de animación y los límites de la arena.
