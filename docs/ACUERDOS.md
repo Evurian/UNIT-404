@@ -18,9 +18,41 @@
 Escenas de prueba personales: `Test_Integrante1` a `Test_Integrante4`.
 
 ## 5. Eventos comunes (`GameEvents`)
-`OnLivesChanged(int)`, `OnScoreChanged(int)`, `OnFuelChanged(float)`, `OnPlayerHit`, `OnPlayerDied`, `OnBossDefeated`, `OnLevelCompleted`
+Semana 12: `OnLivesChanged(int)`, `OnScoreChanged(int)`, `OnFuelChanged(float)`, `OnPlayerHit`, `OnPlayerDied`, `OnBossDefeated`, `OnLevelCompleted`
+
+Semana 13 (los lanza el jugador, Integrante 1):
+
+| Evento | Cuándo | Quién lo escucha |
+|---|---|---|
+| `OnChipSlotChanged(int ranura, string nombre, int costo)` | Al equipar o vaciar una ranura (0-2). Nombre `""` = vacía | HUD (`HudExtrasView.SetChip`) |
+| `OnChipUsed(int ranura, float recarga)` | Al usar un chip | HUD (barra de recarga) |
+| `OnChipObtained(string nombre)` | Al recoger un chip nuevo | HUD (animación "Nuevo chip") |
+| `OnLockOnChanged(bool)` | Al fijar o soltar objetivo (Q) | HUD (`HudExtrasView.SetLockOn`) |
+| `OnGlyphsChanged(int recogidos, int total)` | Al empezar el nivel y al recoger un glifo | HUD (`HudExtrasView.ShowGlyphs`) |
+| `OnCheckpointActivated(int indice)` | Al activar una terminal con E (0 = mitad, 1 = puerta de la arena) | HUD, Ada |
+| `OnPlayerRespawned` | Al reaparecer | Jefes: volver a la fase 1 con toda la vida |
+| `OnVisionActivated(float segundos)` | Chip Visión | Observadores: mostrar su campo de visión |
 
 Los eventos son estáticos y sobreviven al cambio de escena: todo suscriptor debe desuscribirse en `OnDisable`.
+
+## 5.1 Contrato de combate (`Assets/Shared/Scripts/CombatInterfaces.cs`)
+Los chips encuentran a sus objetivos por interfaz, en el objeto del collider o en un padre. Cada enemigo implementa solo las que le apliquen:
+
+| Interfaz | La usa | Ejemplo |
+|---|---|---|
+| `IDamageable.TakeDamage(float)` | Pulso (1), Embestida (3), Cronoespada (4), Llamarada (3/s) | Todos los enemigos y jefes |
+| `IStunnable.Stun(float)` | Onda de eco (2 s) | Enemigos, ventanas de castigo |
+| `IRevealable.Reveal(float)` | Onda de eco | Camazotz a oscuras, enemigos ocultos |
+| `IRitual.IsChanting` / `Interrupt()` | Onda de eco (radio 20 m) | Sacerdote del ritual |
+| `IReflectable.Reflect(Vector3)` | Escudo espejo | Proyectiles enemigos |
+
+- Ralentí cronal: enemigos, jefes y proyectiles deben moverse con `LocalTime.Delta(transform.position)` en vez de `Time.deltaTime` (`Assets/Shared/Scripts/LocalTime.cs`). Las animaciones dentro del campo se ralentizan solas.
+- Golpes al jugador: colisión o trigger con tag `Enemigo` o `Jefe`. Los proyectiles enemigos van en la capa `Proyectil` (el Escudo espejo los ignora como golpe y los refleja).
+- Ejemplo completo: `Assets/Integrante1/Scripts/DummyEnemy.cs`.
+
+## 5.2 Guardado (`SaveSystem`, PlayerPrefs con prefijo `u404.`)
+- Se guarda al aterrizar en el portal de llegada (nivel completado, combustible sobrante, glifos, puntaje) y en cada terminal activada (chips y carpeta).
+- `SaveSystem.HasProgress` y `SaveSystem.NextLevel` para el botón "Continuar"; `SaveSystem.NewGame()` para "Nueva partida".
 
 ## 6. Reglas de oro
 - Nadie toca `ProjectSettings/TagManager.asset` salvo el Integrante 1.
@@ -29,3 +61,10 @@ Los eventos son estáticos y sobreviven al cambio de escena: todo suscriptor deb
 
 ## 7. Añadidos del Integrante 1 (no están en el GDD)
 - Invulnerabilidad de 0.5 s tras un golpe (evita varias vidas perdidas por frames seguidos).
+- A/D (y W/S en 3D) no actúan mientras el robot toca el suelo: es un propulsor y solo se controla en el aire. Espacio sí funciona en el suelo.
+- 2.5D: A/D fijan un ángulo de inclinación objetivo (máx. 35°) y al soltarlas el robot vuelve a la vertical, para que el impulso no lance de lado.
+- Un chip no puede gastar la última unidad de combustible (si no, usarlo apagaría el propulsor y contaría como golpe).
+- Pasar por una terminal ya la marca como punto de reaparición; E además guarda combustible y chips y abre la carpeta. Así, morir contra el jefe siempre devuelve a la puerta de la arena aunque no se haya pulsado E.
+- 1.5 s de invulnerabilidad al reaparecer.
+- En 2.5D no hay fijación de objetivo (Q): se dispara hacia el último lado al que se inclinó el robot.
+- Embestida: tocar un Enemigo o Jefe durante el impulso lo daña y no quita vida; los Obstáculos sí dañan.

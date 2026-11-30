@@ -8,16 +8,15 @@ public class FuelSystem : MonoBehaviour
     public float fuel;
     public float drainInterval = 20f;   // segundos por cada unidad consumida
 
+    // Lo escucha PlayerRespawn: cuenta como un golpe y vuelve al ultimo punto de control.
     public event Action OnFuelEmpty;
 
-    PlayerHealth health;
     PlayerController controller;
     float timer;
     bool emptyHandled;
 
     void Awake()
     {
-        health = GetComponent<PlayerHealth>();
         controller = GetComponent<PlayerController>();
     }
 
@@ -51,6 +50,13 @@ public class FuelSystem : MonoBehaviour
         return true;
     }
 
+    // Al reaparecer: fija el combustible y reinicia el contador de consumo.
+    public void Refill(float value)
+    {
+        timer = 0f;
+        SetFuel(value);
+    }
+
     void SetFuel(float value)
     {
         fuel = Mathf.Clamp(value, 0f, MaxFuel);
@@ -63,7 +69,6 @@ public class FuelSystem : MonoBehaviour
                 emptyHandled = true;
                 if (controller != null) controller.thrustEnabled = false;
                 OnFuelEmpty?.Invoke();
-                if (health != null) health.TakeHit();   // un solo golpe
             }
         }
         else if (emptyHandled)
