@@ -6,6 +6,22 @@
 - Plantilla: URP (el proyecto se creó con URP; ya no es 3D Built-in).
 - Project Settings: Version Control = Visible Meta Files, Asset Serialization = Force Text, Active Input Handling = Both.
 
+## 1.1 Git LFS (obligatorio)
+Modelos, texturas, audio, fuentes y archivos de Blender (`*.fbx`, `*.png`, `*.wav`, `*.ttf`, `*.blend`, entre otros) se guardan con Git LFS. La lista completa está en `.gitattributes`. **Sin `git-lfs` instalado esos archivos llegan como un texto de unas 130 bytes y Unity no carga los modelos ni los sonidos.**
+
+1. Instalar una vez por computadora:
+   - Windows: Git for Windows ya lo incluye; si falta, usar el instalador de <https://git-lfs.com>.
+   - Ubuntu/Debian: `sudo apt install git-lfs`
+   - macOS: `brew install git-lfs`
+2. Activar, dentro de la carpeta del proyecto: `git lfs install`
+3. Descargar los archivos reales (también después de cambiar de rama si algo falta): `git lfs pull`
+4. Comprobar: `git lfs ls-files` lista los archivos; un asterisco (`*`) indica que el archivo real está descargado y un guion (`-`) que solo está el puntero.
+
+Reglas:
+- Instalar `git-lfs` **antes** de agregar archivos binarios; si no, entran como archivos normales y hacen crecer el repositorio para siempre.
+- No quitar reglas de `.gitattributes`.
+- La cuota gratuita de LFS es limitada: no subir renders, videos ni archivos temporales (`*.blend1`).
+
 ## 2. Tags
 `Player`, `Fragmento`, `Propulsor`, `Obstaculo`, `Contaminacion`, `Observador`, `Enemigo`, `Jefe`, `Chip`, `Glifo`, `Checkpoint`, `Plataforma`
 
