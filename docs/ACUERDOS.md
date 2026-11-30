@@ -15,6 +15,8 @@
 ## 4. Escenas
 `Inicio`, `Carga`, `Nivel1_Mesopotamia`, `Nivel2_Egipto`, `Nivel3_Grecia`, `Nivel4_China`, `Nivel5_Mayas`, `Nivel6_Aztecas`, `Nivel7_Incas`, `Nivel8_Archivo`, `Creditos`
 
+Escenas del flujo (Integrante 4): `Introduccion`, `Transicion1_Mesopotamia`, `Transicion2_Egipto`, `Transicion3_Grecia`, `Transicion4_China`, `Despedida`, `Cierre`. El orden está en `SceneFlow.Story`.
+
 Escenas de prueba personales: `Test_Integrante1` a `Test_Integrante4`.
 
 ## 5. Eventos comunes (`GameEvents`)
