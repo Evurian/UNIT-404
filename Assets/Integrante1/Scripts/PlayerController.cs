@@ -22,6 +22,9 @@ public class PlayerController : MonoBehaviour
 
     public FlightMode Mode { get; private set; }
 
+    // true mientras el propulsor empuja (lo usa PlayerVisual para las llamas).
+    public bool IsThrusting { get; private set; }
+
     Rigidbody rb;
     FuelSystem fuel;
     bool thrustInput;
@@ -49,6 +52,7 @@ public class PlayerController : MonoBehaviour
         fuel = GetComponent<FuelSystem>();
         rb.linearDamping = 0.8f;      // Unity < 6: rb.drag
         rb.angularDamping = 3f;       // Unity < 6: rb.angularDrag
+        EnsureWeek13Components();
     }
 
     void Start()
@@ -70,6 +74,45 @@ public class PlayerController : MonoBehaviour
         thrustInput = Input.GetKey(KeyCode.Space);
         inputH = (Input.GetKey(KeyCode.D) ? 1f : 0f) - (Input.GetKey(KeyCode.A) ? 1f : 0f);
         inputV = (Input.GetKey(KeyCode.W) ? 1f : 0f) - (Input.GetKey(KeyCode.S) ? 1f : 0f);
+        if (inputH != 0f) Facing = inputH > 0f ? 1 : -1;
+    }
+
+    // 2.5D: ultimo lado hacia el que se inclino (1 = derecha, -1 = izquierda).
+    public int Facing { get; private set; } = 1;
+
+    // Frente para disparar sin objetivo fijado: en 2.5D hacia el lado de Facing;
+    // en 3D, hacia donde mira el robot en el plano horizontal (igual que la camara).
+    public Vector3 AimForward
+    {
+        get
+        {
+            if (Mode == FlightMode.Mode2_5D) return new Vector3(Facing, 0f, 0f);
+            Vector3 f = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
+            if (f.sqrMagnitude < 0.01f) f = Vector3.ProjectOnPlane(transform.up, Vector3.up);
+            if (f.sqrMagnitude < 0.01f) f = Vector3.forward;
+            return f.normalized;
+        }
+    }
+
+    // Prefabs viejos del jugador: agrega los componentes de la semana 13 si faltan.
+    // Lo correcto es correr UNIT-404 > Actualizar prefab del jugador.
+    void EnsureWeek13Components()
+    {
+        bool added = false;
+        added |= Ensure<ChipLoadout>();
+        added |= Ensure<ChipAbilities>();
+        added |= Ensure<TargetLock>();
+        added |= Ensure<PlayerRespawn>();
+        added |= Ensure<PlayerProgress>();
+        added |= Ensure<ChipFolderUI>();
+        if (added) Debug.LogWarning("UNIT-404: faltaban componentes de la semana 13 en el prefab. Usa UNIT-404 > Actualizar prefab del jugador.");
+    }
+
+    bool Ensure<T>() where T : Component
+    {
+        if (GetComponent<T>() != null) return false;
+        gameObject.AddComponent<T>();
+        return true;
     }
 
     void FixedUpdate()
@@ -81,7 +124,8 @@ public class PlayerController : MonoBehaviour
         }
 
         bool hasFuel = fuel == null || fuel.fuel > 0f;
-        if (thrustInput && thrustEnabled && hasFuel)
+        IsThrusting = thrustInput && thrustEnabled && hasFuel && Time.timeScale > 0f;
+        if (IsThrusting)
             rb.AddRelativeForce(Vector3.up * thrustForce);
 
         if (Mode == FlightMode.Mode2_5D)
