@@ -1030,6 +1030,17 @@ namespace Unit404.Integrante4.Tests
             Assert.AreEqual(mode, LevelSettingsField("mode").ToString());
         }
 
+        // ODD integracion S5b: L is Integrante 1's chip slot 3, so the HUD test simulator (L = finish level) is gone.
+        [TestCase("Nivel1_Mesopotamia")]
+        [TestCase("Nivel2_Egipto")]
+        [TestCase("Nivel3_Grecia")]
+        [TestCase("Nivel4_China")]
+        public void Level_HasNoHudEventSimulator(string sceneName)
+        {
+            Open(sceneName);
+            Assert.AreEqual(0, CountComponents("HudEventSimulator"));
+        }
+
         const string PlayerPrefabPath = "Assets/Integrante1/Prefabs/UNIT-404.prefab";
 
         static object LevelSettingsField(string field)

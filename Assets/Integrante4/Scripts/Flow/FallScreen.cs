@@ -4,9 +4,9 @@ using UnityEngine;
 // "Sistema caído" (ODD S25, T27): a fall is a death of GDD 5.6. Freezes time and offers
 // "Reintentar desde el punto de control"; the player comes back at the last checkpoint passed, or at the arena door
 // while the boss lives.
-// Integration note for PR 1: Integrante 1 owns lives, fuel and the real respawn (5 lives, at least
-// RespawnLogic.MinFuel fuel, score keeps its penalties) and Integrante 2 resets the boss to phase 1.
-// Until those hooks exist this screen only moves whatever object is tagged Player.
+// Integrante 1 owns lives, fuel and the real respawn: when the player has PlayerRespawn, Retry hands it over
+// (5 lives, fuel, OnPlayerRespawned so the boss goes back to phase 1; ODD integracion S5a). Without it (scenes
+// with no Integrante 1 player) the screen still moves whatever object is tagged Player.
 public class FallScreen : MonoBehaviour
 {
     public GameObject panel;
@@ -58,7 +58,12 @@ public class FallScreen : MonoBehaviour
 
     public void Retry()
     {
-        if (player != null)
+        var respawn = player != null ? player.GetComponent<PlayerRespawn>() : null;
+        if (respawn != null)
+        {
+            respawn.RespawnNow(true);
+        }
+        else if (player != null)
         {
             player.position = Target(pending);
             var body = player.GetComponent<Rigidbody>();

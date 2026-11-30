@@ -42,7 +42,7 @@ Todas están en `Assets/Integrante4/Scenes/`.
 
 ## 4. Solo para pruebas (quitar o ignorar al integrar)
 
-- `HudEventSimulator (solo pruebas)` en cada nivel: teclas de prueba para el HUD; la tecla **L** dispara `OnLevelCompleted` para recorrer todo el flujo sin jugar.
+- `HudEventSimulator` ya no se agrega a los niveles: la tecla **L** es la ranura 3 de chips del Integrante 1. Para terminar un nivel hay que aterrizar en el portal (`PortalLlegada`).
 - `JugadorTemporal`: lo reemplaza el jugador real.
 
 ## 5. Cómo regenerar las escenas

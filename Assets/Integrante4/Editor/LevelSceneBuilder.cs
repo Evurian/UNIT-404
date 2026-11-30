@@ -398,7 +398,6 @@ public static class LevelSceneBuilder
 
         var hud = AssetDatabase.LoadAssetAtPath<GameObject>(HudPath);
         if (hud != null) PrefabUtility.InstantiatePrefab(hud);
-        new GameObject("HudEventSimulator (solo pruebas)").AddComponent<HudEventSimulator>();
         FlowSceneBuilder.AddPauseMenu().fallScreen = Object.FindFirstObjectByType<FallScreen>();
         int level = name[5] - '0';
         // Level 4 hands over to the epilogue until levels 5-8 (Integrante 3) are merged (SceneFlow, T33).
