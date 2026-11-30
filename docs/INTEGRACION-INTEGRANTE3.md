@@ -31,12 +31,30 @@ Las escenas se generan por código; no se editan a mano.
 
 - Los FBX se importan solos con rig Generic, clips sin prefijo y materiales URP (`Jefes/Editor/JefesImportEditor.cs`, `El_Olvido/Editor/OlvidoTintaEditor.cs`).
 - El Olvido usa el shader `UNIT404/Olvido/Tinta`. `TintaOlvido.cs` pone la tinta a cualquier modelo (también a los guardianes 1-4) y anima `Derretir()` / `Formar()`.
-- En cada arena el jefe es un objeto con tag y capa `Jefe`, collider de cápsula y su modelo como hijo. La lógica de combate llega en el siguiente bloque de trabajo.
+- En cada arena el jefe es un objeto con tag y capa `Jefe`, collider de cápsula, su modelo como hijo con su `AnimatorController` (`Jefes/<Jefe>/Animacion/`, menú **UNIT-404 → Jefes → Crear controladores de animación**) y su comportamiento.
+
+### Lógica de combate (`Assets/Integrante3/Jefes/Scripts/`, espacio `Unit404.Integrante3.Jefes`)
+
+`JefeBase` es la base común del GDD §8: turnos por fase (3 fases por tercios de vida), ventana de castigo (daño completo dentro, 30 % fuera), arranque al entrar el jugador en la arena (x 120-160) y biblioteca de ataques: carga, proyectil (`ProyectilJefe`), área (empuje), invocación (`EsbirroJefe`) y peligro anunciado (`AreaPeligro`).
+
+| Jefe | Fase 1 | Fase 2 | Fase 3 | Ventana de castigo |
+|---|---|---|---|---|
+| `JefeCamazotz` | Picadas y chillido que empuja | La caverna se apaga; solo se le ve al chillar o con la Onda de eco | Enjambres de murciélagos | Aturdido 3 s si falla la picada |
+| `JefeTezcatlipoca` | Rayos de humo y garras | Jaguar que embiste | Espejos que hacen rebotar los rayos; romperlos le quita vida | Inmóvil mientras el espejo recarga |
+| `JefeSupay` | Bolas de fuego en arco y ráfagas hacia el abismo | La plaza se hunde y emergen amarus | Crece y llueven rocas ardientes | El tocado brilla al invocar |
+| `JefeOlvido` | Formas de Tiamat, Apofis y Cronos | Chiyou, Camazotz, Tezcatlipoca y Supay, más rápido | Forma real: golpe, páginas y pulso que borra la interfaz | La tinta se abre 2 s y deja ver el núcleo |
+
+Tests: EditMode `JefesTests` (comportamiento y animador en cada escena) y PlayMode `CombateJefesTests` (cada jefe arranca, ataca y pasa por sus 3 fases sin errores).
 
 ## 4. Contrato con los otros integrantes
 
 - **Integrante 1 (jugador):** cada nivel tiene `PlayerStart`, `Main Camera` y un cubo `JugadorTemporal` (tag `Player`, `JugadorProvisional`) que se borra solo cuando aparece el robot real. La cámara `CamaraTerceraPersona` se apaga sola si el jugador no es el provisional. `ZonaCaida` devuelve al jugador al último punto de control mientras no esté integrada la reaparición del Integrante 1.
 - **Integrante 4 (flujo):** para insertar los niveles 5-8 hay que agregarlos a `SceneFlow.Story` (con sus transiciones) y volver a correr **Conectar escenas (Build Settings)**. El HUD, el menú de pausa y la pantalla de caída de sus niveles se añadirán a estas escenas cuando su código esté en `main`.
+- **Contrato de combate (Integrante 1):** los jefes implementan `IDamageable` e `IStunnable`; Camazotz además `IRevealable`; los proyectiles, `IReflectable` (capa `Proyectil`, tag `Enemigo`). Todo se mueve con `LocalTime`. `CombatInterfaces.cs` y `LocalTime.cs` se trajeron sin cambios de la rama `integrante-1` (mismo contenido y GUID), así que se juntan sin conflicto.
+- **Reinicio del jefe:** hoy escuchan `GameEvents.OnPlayerDied` (el único evento de muerte en `main`). Cuando entre `OnPlayerRespawned` del Integrante 1, basta con cambiar la suscripción en `JefeBase.OnEnable/OnDisable`.
+- **Al vencerlo:** `GameEvents.RaiseBossDefeated()`.
+- **HUD (Integrante 4):** `JefeBase.OnVidaCambiada(vida, máxima)` y `OnFaseCambiada(fase)` para una barra de vida; `JefeOlvido.OnBorrarInterfaz(0..1)` para ir borrando vidas, combustible y chips en la pelea final (vuelve a 0 al vencerlo o si el jugador muere).
+- **Integrante 2:** si sube los modelos de Tiamat, Apofis, Cronos y Chiyou, se asignan en `JefeOlvido.formas` y El Olvido los usará cubiertos de tinta; mientras tanto esas formas las hace la masa.
 - Todos los scripts del Integrante 3 están en el espacio de nombres `Unit404.Integrante3` para no chocar con las clases de otras ramas al integrar.
 
 ## 5. No subir
