@@ -4,7 +4,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Full HUD (GDD 10): glyph progress, 3 chip slots, anomaly bar, lock-on mark, minimap and Ada panel.
-// GameEvents has no events for these yet, so gameplay code (or the simulator) calls the public methods.
+// Chips, lock-on and glyphs come from Integrante 1 through GameEvents (ODD integracion S5c); anomaly, minimap
+// and Ada's lines are still set through the public methods.
 public class HudExtrasView : MonoBehaviour
 {
     [System.Serializable]
@@ -21,14 +22,84 @@ public class HudExtrasView : MonoBehaviour
     public GameObject minimapPanel;
     public Text adaText;
 
+    // Last state Integrante 1 sent per slot, so the cooldown can drain without losing the label.
+    string[] slotNames;
+    int[] slotCosts;
+    float[] cooldownLeft, cooldownTotal;
+    string pendingObtained;
+
+    // Slot pulsed by the last "new chip" animation, -1 if none (read by the tests).
+    public int LastPulsedSlot { get; private set; } = -1;
+
     void OnEnable()
     {
+        int n = chipSlots.Length;
+        slotNames = new string[n];
+        slotCosts = new int[n];
+        cooldownLeft = new float[n];
+        cooldownTotal = new float[n];
+        pendingObtained = null;
+
         ShowGlyphs(0, 8);
-        for (int i = 0; i < chipSlots.Length; i++) SetChip(i, null, 0, 0f, 0f);
+        for (int i = 0; i < n; i++) SetChip(i, null, 0, 0f, 0f);
         SetAnomaly(0f);
         SetLockOn(false);
         SetAdaMessage("Ada: Sin mision activa.");
+
+        GameEvents.OnChipSlotChanged += HandleChipSlotChanged;
+        GameEvents.OnChipUsed += HandleChipUsed;
+        GameEvents.OnChipObtained += HandleChipObtained;
+        GameEvents.OnLockOnChanged += SetLockOn;
+        GameEvents.OnGlyphsChanged += ShowGlyphs;
     }
+
+    void OnDisable()
+    {
+        GameEvents.OnChipSlotChanged -= HandleChipSlotChanged;
+        GameEvents.OnChipUsed -= HandleChipUsed;
+        GameEvents.OnChipObtained -= HandleChipObtained;
+        GameEvents.OnLockOnChanged -= SetLockOn;
+        GameEvents.OnGlyphsChanged -= ShowGlyphs;
+    }
+
+    void Update() => Tick(Time.deltaTime);
+
+    // Drains the chip cooldowns by dt seconds.
+    public void Tick(float dt)
+    {
+        if (cooldownLeft == null) return;
+        for (int i = 0; i < cooldownLeft.Length; i++)
+        {
+            if (cooldownLeft[i] <= 0f) continue;
+            cooldownLeft[i] = Mathf.Max(0f, cooldownLeft[i] - dt);
+            RefreshSlot(i);
+        }
+    }
+
+    void HandleChipSlotChanged(int slot, string chipName, int fuelCost)
+    {
+        if (slot < 0 || slot >= slotNames.Length) return;
+        slotNames[slot] = chipName;
+        slotCosts[slot] = fuelCost;
+        RefreshSlot(slot);
+        // ChipLoadout.Grant raises OnChipObtained before it equips the chip in a free slot.
+        if (!string.IsNullOrEmpty(chipName) && chipName == pendingObtained)
+        {
+            pendingObtained = null;
+            PlayChipObtained(slot);
+        }
+    }
+
+    void HandleChipUsed(int slot, float cooldown)
+    {
+        if (slot < 0 || slot >= cooldownLeft.Length) return;
+        cooldownLeft[slot] = cooldownTotal[slot] = Mathf.Max(0f, cooldown);
+        RefreshSlot(slot);
+    }
+
+    void HandleChipObtained(string chipName) => pendingObtained = chipName;
+
+    void RefreshSlot(int slot) => SetChip(slot, slotNames[slot], slotCosts[slot], cooldownLeft[slot], cooldownTotal[slot]);
 
     public void ShowGlyphs(int collected, int total)
     {
@@ -47,6 +118,7 @@ public class HudExtrasView : MonoBehaviour
     public void PlayChipObtained(int slot)
     {
         if (slot < 0 || slot >= chipSlots.Length || chipSlots[slot] == null || chipSlots[slot].label == null) return;
+        LastPulsedSlot = slot;
         StartCoroutine(Pulse(chipSlots[slot].label.rectTransform));
     }
 
