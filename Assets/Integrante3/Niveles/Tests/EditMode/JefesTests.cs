@@ -14,6 +14,7 @@ namespace Unit404.Integrante3.Tests
         {
             new object[] { "Nivel5_Mayas", "JefeCamazotz" },
             new object[] { "Nivel6_Aztecas", "JefeTezcatlipoca" },
+            new object[] { "Nivel7_Incas", "JefeSupay" },
         };
 
         static readonly System.Type Base = System.Type.GetType("Unit404.Integrante3.Jefes.JefeBase, Assembly-CSharp");

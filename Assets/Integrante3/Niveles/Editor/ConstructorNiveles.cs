@@ -204,7 +204,7 @@ namespace Unit404.Integrante3.Herramientas
             Solido(r, "Plaza_Intihuatana", 140f, 2.5f, 40f, 5f, Piedra);
             Solido(r, "Intihuatana", 128f, 6.5f, 1f, 3f, Muro, 3f, 1f);
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(122f, 7f, 0f), new Vector3(1f, 4f, Fondo), true);
-            Jefe(r, "Supay", "Supay/Modelos/Supay.fbx", new Vector3(148f, 5f, 0f), 3.5f);
+            Comportamiento<JefeSupay>(Jefe(r, "Supay", "Supay/Modelos/Supay.fbx", new Vector3(148f, 5f, 0f), 3.5f), "Supay/Animacion/AC_Supay.controller");
             Fragmentos(r, 132f, 156f, 3, 6.5f, -3f);
 
             // 5. Cima (x 160-190): portal de llegada
