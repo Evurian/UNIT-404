@@ -31,6 +31,7 @@ namespace Unit404.Integrante3.Herramientas
         {
             Nivel5();
             Nivel6();
+            Nivel7();
             AssetDatabase.SaveAssets();
         }
 
@@ -148,6 +149,66 @@ namespace Unit404.Integrante3.Herramientas
             Glifos(r, new[] { new Vector3(6f, 2f, 0f), new Vector3(24f, 1.5f, -11f), new Vector3(57f, 2f, 1f), new Vector3(70f, 6f, 0f),
                               new Vector3(96f, 2.5f, -2.5f), new Vector3(116f, 9f, 0f), new Vector3(140f, 11.5f, 3f), new Vector3(172f, 11.5f, -3f) });
             Terminar(escena, new Vector3(2f, 1.5f, 0f), "Nivel6_Aztecas");
+        }
+
+        // ---------------- Nivel 7: Incas (Machu Picchu) ----------------
+        public static void Nivel7()
+        {
+            var escena = NuevoNivel(new Color(0.55f, 0.66f, 0.78f), new Color(1f, 0.95f, 0.85f), 1.25f);
+            var r = new GameObject("Nivel").transform;
+
+            // 1. Terrazas agrícolas (x 0-40): aterrizajes con viento lateral
+            for (int i = 0; i < 5; i++)
+                Solido(r, "Terraza_Agricola_" + (i + 1), 4f + i * 8f, (i + 1) / 2f, 8f, i + 1f, Verde);
+            Viento(r, "Viento_1", new Vector3(14f, 5f, 0f), new Vector3(6f, 6f, Fondo), new Vector3(0f, 0f, 10f));
+            Viento(r, "Viento_2", new Vector3(30f, 7f, 0f), new Vector3(6f, 6f, Fondo), new Vector3(0f, 0f, -10f));
+            Anillo(r, 10f, 5f); Anillo(r, 22f, 6.5f); Anillo(r, 34f, 8f);
+            Fragmentos(r, 4f, 36f, 5, 7f, 0f);
+            Movil(r, "Roca_Terrazas", PrimitiveType.Sphere, new Vector3(26f, 14f, -2f), Vector3.one * 1.4f, new Vector3(0f, -9f, 0f), 4f);
+            SenderoLateral(r, "Terrazas", 20f, 3f, -11f);
+
+            // 2. Sector urbano (x 40-80): casas de piedra, guerreros con honda, humo de ofrendas; primer punto de control
+            Solido(r, "Suelo_Urbano", 60f, 2.5f, 40f, 5f, Piedra);
+            for (int i = 0; i < 3; i++)
+            {
+                float x = 47f + i * 11f, z = i % 2 == 0 ? -2.5f : 2.5f;
+                Solido(r, "Muro_Casa_" + (i + 1), x, 6.5f, 5f, 3f, Muro, z, 3f);
+                Guardia(r, "Guerrero_Honda_" + (i + 1), new Vector3(x, 9.5f, z));
+            }
+            Contaminacion(r, "Humo_Ofrenda", new Vector3(71f, 7f, 0f), new Vector3(5f, 4f, Fondo));
+            Anillo(r, 64f, 11f);
+            Fragmentos(r, 42f, 76f, 4, 6.5f, 0f);
+            Etiquetado(r, "Checkpoint_1", "Checkpoint", PrimitiveType.Cube, new Vector3(78f, 7f, 0f), new Vector3(1f, 4f, Fondo), true);
+
+            // 3. Puente de cuerda sobre el abismo (x 80-120): tablones que se balancean y rocas de Huayna Picchu
+            for (int i = 0; i < 5; i++)
+            {
+                var tablon = Solido(r, "Puente_Tablon_" + (i + 1), 84f + i * 8f, 4.8f, 7.6f, 0.4f, Madera, 0f, 3f);
+                var p = tablon.AddComponent<ObstaculoPendulo>();
+                p.eje = Vector3.right; p.angulo = 10f; p.periodo = 2.6f; p.desfase = i * 0.2f;
+            }
+            Movil(r, "Roca_Huayna_1", PrimitiveType.Sphere, new Vector3(91f, 15f, 0f), Vector3.one * 1.4f, new Vector3(0f, -9f, 0f), 4.5f);
+            Movil(r, "Roca_Huayna_2", PrimitiveType.Sphere, new Vector3(107f, 15f, 0f), Vector3.one * 1.4f, new Vector3(0f, -9f, 0f), 5f, 0.5f);
+            Viento(r, "Viento_Abismo", new Vector3(100f, 6f, 0f), new Vector3(8f, 6f, Fondo), new Vector3(0f, 0f, 8f));
+            Anillo(r, 88f, 8f); Anillo(r, 112f, 8f);
+            Fragmentos(r, 82f, 118f, 4, 6.5f, 0f);
+
+            // 4. Intihuatana (x 120-160): segundo punto de control y arena de Supay
+            Solido(r, "Plaza_Intihuatana", 140f, 2.5f, 40f, 5f, Piedra);
+            Solido(r, "Intihuatana", 128f, 6.5f, 1f, 3f, Muro, 3f, 1f);
+            Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(122f, 7f, 0f), new Vector3(1f, 4f, Fondo), true);
+            Jefe(r, "Supay", "Supay/Modelos/Supay.fbx", new Vector3(148f, 5f, 0f), 3.5f);
+            Fragmentos(r, 132f, 156f, 3, 6.5f, -3f);
+
+            // 5. Cima (x 160-190): portal de llegada
+            for (int i = 0; i < 3; i++) Solido(r, "Escalon_Cima_" + (i + 1), 175f + i * 2f, (6f + i * 1.5f) / 2f, 30f - i * 4f, 6f + i * 1.5f, Muro);
+            Portal(r, 186f, 9f);
+            Anillo(r, 168f, 13f);
+            Fragmentos(r, 162f, 180f, 3, 10.5f, 0f);
+
+            Glifos(r, new[] { new Vector3(4f, 2.5f, 3f), new Vector3(20f, 4.5f, -11f), new Vector3(36f, 7f, -3f), new Vector3(58f, 9f, 0f),
+                              new Vector3(100f, 3f, 0f), new Vector3(116f, 9f, 3f), new Vector3(128f, 9f, 3f), new Vector3(176f, 10.5f, -3f) });
+            Terminar(escena, new Vector3(2f, 2.5f, 0f), "Nivel7_Incas");
         }
 
         // ======================= Escena, jugador, límites =======================
