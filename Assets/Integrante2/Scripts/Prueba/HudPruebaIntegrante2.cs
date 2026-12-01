@@ -3,10 +3,12 @@ using UnityEngine;
 // HUD temporal del Integrante 2 para probar jefes y anomalia
 // (el HUD real lo hace el Integrante 4).
 //   P = hacer dano al jefe (simula los chips, que aun no existen)
+//   T = aturdir al jefe (simula la Onda de eco)
 //   R = vaciar la barra de anomalia
 public class HudPruebaIntegrante2 : MonoBehaviour
 {
     public float danoPorTecla = 10f;
+    public float segundosAturdimiento = 2f;   // lo mismo que la Onda de eco
 
     JefeBase jefe;
 
@@ -21,6 +23,11 @@ public class HudPruebaIntegrante2 : MonoBehaviour
         {
             if (jefe == null) jefe = FindFirstObjectByType<JefeBase>();
             if (jefe != null) jefe.TakeDamage(danoPorTecla);
+        }
+        if (Input.GetKeyDown(KeyCode.T))
+        {
+            if (jefe == null) jefe = FindFirstObjectByType<JefeBase>();
+            if (jefe != null) jefe.Stun(segundosAturdimiento);
         }
         if (Input.GetKeyDown(KeyCode.R)) Anomalia.Reiniciar();
         if (Input.GetKeyDown(KeyCode.B))
@@ -47,7 +54,7 @@ public class HudPruebaIntegrante2 : MonoBehaviour
         {
             GUI.Label(new Rect(x, 65f, 300f, 40f), "Jefe inactivo: cruza la franja amarilla\no pulsa B para activarlo");
         }
-        GUI.Label(new Rect(x, 100f, 300f, 22f), "B: activar jefe  P: danar  R: vaciar anomalia");
+        GUI.Label(new Rect(x, 100f, 300f, 22f), "B: activar  P: danar  T: aturdir  R: anomalia");
     }
 
     static void Barra(Rect r, float fraccion, Color color)

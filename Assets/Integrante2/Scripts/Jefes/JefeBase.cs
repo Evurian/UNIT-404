@@ -10,6 +10,7 @@ public enum EstadoJefe
     Atacando,       // anunciando o ejecutando un ataque
     Castigo,        // ventana de castigo: el jefe queda expuesto
     CambioDeFase,   // transicion entre fases (no recibe dano)
+    Aturdido,       // Onda de eco: el ataque se corta y el jefe queda expuesto
     Derrotado
 }
 
@@ -35,7 +36,7 @@ public class FaseJefe
 // Ciclo:  Inactivo -> [Esperando -> Atacando -> Castigo] -> ... -> Derrotado
 // Si el jugador muere, el jefe recupera toda su vida y vuelve a la fase 1.
 [RequireComponent(typeof(Rigidbody))]
-public class JefeBase : MonoBehaviour, IDamageable
+public class JefeBase : MonoBehaviour, IDamageable, IStunnable
 {
     // Eventos propios para el HUD (Integrante 4). Son estaticos:
     // quien se suscriba debe desuscribirse en OnDisable.
@@ -56,6 +57,12 @@ public class JefeBase : MonoBehaviour, IDamageable
     public float pausaAlActivarse = 1f;
     public float tiempoCambioDeFase = 1.5f;
 
+    [Header("Aturdimiento (Onda de eco)")]
+    public bool aturdible = true;
+    [Tooltip("Segundos en que no se le puede volver a aturdir despues de un aturdimiento (evita dejarlo aturdido sin fin).")]
+    public float inmunidadTrasAturdir = 3f;
+    public Color colorAturdido = new Color(0.6f, 0.3f, 1f);
+
     [Header("Aspecto (sustituto hasta tener el modelo)")]
     public Renderer cuerpo;
     public Color colorExpuesto = new Color(0.3f, 0.6f, 1f);
@@ -67,7 +74,7 @@ public class JefeBase : MonoBehaviour, IDamageable
     public int FaseActual { get; private set; }
     public EstadoJefe Estado { get; private set; }
     public Transform Objetivo { get; private set; }
-    public bool Expuesto => Estado == EstadoJefe.Castigo;
+    public bool Expuesto => Estado == EstadoJefe.Castigo || Estado == EstadoJefe.Aturdido;
     public float VidaNormalizada => vidaMaxima > 0f ? Vida / vidaMaxima : 0f;
     public string NombreFase => fases != null && FaseActual < fases.Length ? fases[FaseActual].nombre : "";
 
@@ -82,6 +89,8 @@ public class JefeBase : MonoBehaviour, IDamageable
     Color colorBase = Color.gray;
     Coroutine combate;
     Coroutine destello;
+    Coroutine aturdimiento;
+    float aturdibleDesde;           // Time.time a partir del cual se le puede aturdir otra vez
     AtaqueBase ataqueEnCurso;
     AtaqueBase ultimoAtaque;
     int indiceAtaque;
@@ -150,7 +159,33 @@ public class JefeBase : MonoBehaviour, IDamageable
         OnJefeActivado?.Invoke(this);
         OnVidaJefeCambiada?.Invoke(this, VidaNormalizada);
         OnFaseCambiada?.Invoke(this, FaseActual);
-        combate = StartCoroutine(Combate());
+        combate = StartCoroutine(Combate(pausaAlActivarse));
+    }
+
+    // Contrato comun (IStunnable): la Onda de eco del jugador corta el ataque en curso
+    // y deja al jefe expuesto (recibe dano aunque "soloRecibeDanoEnCastigo" este activo).
+    // Al terminar sigue el ciclo normal; si la vida cruzo un umbral, cambia de fase.
+    public void Stun(float segundos)
+    {
+        if (!aturdible || segundos <= 0f) return;
+        if (Estado == EstadoJefe.Inactivo || Estado == EstadoJefe.Derrotado || Estado == EstadoJefe.CambioDeFase) return;
+        if (Estado == EstadoJefe.Aturdido || Time.time < aturdibleDesde) return;
+
+        DetenerCombate();
+        Estado = EstadoJefe.Aturdido;
+        PonerColor(colorAturdido);
+        Debug.Log("[JefeBase] " + nombreJefe + " aturdido " + segundos + " s.");
+        aturdimiento = StartCoroutine(Aturdimiento(segundos));
+    }
+
+    IEnumerator Aturdimiento(float segundos)
+    {
+        yield return new WaitForSeconds(segundos);
+        aturdimiento = null;
+        aturdibleDesde = Time.time + inmunidadTrasAturdir;
+        Estado = EstadoJefe.Esperando;
+        PonerColor(ColorDeEstado());
+        combate = StartCoroutine(Combate(0f));
     }
 
     // El jefe recupera toda su vida y vuelve a la fase 1 (GDD 5.6).
@@ -159,6 +194,7 @@ public class JefeBase : MonoBehaviour, IDamageable
         if (Estado == EstadoJefe.Derrotado) return;
 
         DetenerCombate();
+        aturdibleDesde = 0f;
         Vida = vidaMaxima;
         FaseActual = 0;
         faseSiguiente = -1;
@@ -202,9 +238,9 @@ public class JefeBase : MonoBehaviour, IDamageable
 
     // ---------------------------------------------------------------- ciclo
 
-    IEnumerator Combate()
+    IEnumerator Combate(float pausaInicial)
     {
-        yield return new WaitForSeconds(pausaAlActivarse);
+        if (pausaInicial > 0f) yield return new WaitForSeconds(pausaInicial);
 
         while (Estado != EstadoJefe.Derrotado)
         {
@@ -300,6 +336,8 @@ public class JefeBase : MonoBehaviour, IDamageable
         ataqueEnCurso = null;
         if (destello != null) StopCoroutine(destello);
         destello = null;
+        if (aturdimiento != null) StopCoroutine(aturdimiento);
+        aturdimiento = null;
     }
 
     // ---------------------------------------------------------------- ayudas para los ataques
