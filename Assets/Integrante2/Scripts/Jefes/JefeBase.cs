@@ -209,7 +209,8 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
     }
 
     // Proyectiles de este jefe que siguen en el aire (tambien los reflejados):
-    // al reiniciar no deben golpear al jugador recien aparecido ni al jefe con la vida llena.
+    // al reiniciar no deben golpear al jugador recien aparecido ni al jefe con la vida llena,
+    // y al derrotarlo no deben seguir golpeando al jugador.
     void BorrarProyectiles()
     {
         foreach (ProyectilJefe p in FindObjectsByType<ProyectilJefe>(FindObjectsSortMode.None))
@@ -344,6 +345,7 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
     void Derrotar()
     {
         DetenerCombate();
+        BorrarProyectiles();        // los que siguen en el aire no deben golpear al jugador tras la victoria
         Estado = EstadoJefe.Derrotado;
         PonerColor(colorBase);
         ReproducirSonido(sonidoDerrota);

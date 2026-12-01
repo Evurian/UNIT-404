@@ -158,6 +158,30 @@ public class JefeReinicioTests
     }
 
     [UnityTest]
+    public IEnumerator Derrotar_BorraSoloLosProyectilesDeEsteJefe()
+    {
+        // Lo vimos en la escena con Tiamat: las esferas de la fase 2 seguian en el aire
+        // y golpeaban al jugador despues de la derrota.
+        jefe.Activar();
+        yield return null;
+        ProyectilJefe propio = Disparar(objetoJefe.transform);
+        ProyectilJefe reflejado = Disparar(objetoJefe.transform);
+        reflejado.Reflect(Vector3.down);
+        GameObject otroJefe = new GameObject("OtroJefe");
+        ProyectilJefe ajeno = Disparar(otroJefe.transform);
+        yield return null;
+
+        jefe.TakeDamage(jefe.vidaMaxima);
+        Assert.AreEqual(EstadoJefe.Derrotado, jefe.Estado);
+        yield return null;
+
+        Assert.IsTrue(propio == null, "el proyectil del jefe debe borrarse al derrotarlo");
+        Assert.IsTrue(reflejado == null, "el proyectil reflejado tambien");
+        Assert.IsTrue(ajeno != null, "el de otro jefe no se toca");
+        Object.Destroy(otroJefe);
+    }
+
+    [UnityTest]
     public IEnumerator JefeDesactivado_NoEscuchaElEvento()
     {
         yield return PelearHastaFase2();
