@@ -3,11 +3,19 @@ using UnityEngine;
 // Proyectil de un jefe o enemigo. Avanza en linea recta, golpea al jugador
 // (le quita una vida) y desaparece al chocar con el escenario.
 // Usa un collider en modo Trigger y un Rigidbody cinematico.
+//
+// Contrato comun (IReflectable): el Escudo espejo del jugador lo devuelve.
+// Una vez reflejado ya no dana al jugador y dana a enemigos y jefes (IDamageable),
+// incluido el jefe que lo disparo.
 [RequireComponent(typeof(Rigidbody))]
-public class ProyectilJefe : MonoBehaviour
+public class ProyectilJefe : MonoBehaviour, IReflectable
 {
     public float velocidad = 10f;
     public float tiempoDeVida = 6f;
+    [Tooltip("Dano que hace a enemigos y jefes despues de ser reflejado por el Escudo espejo.")]
+    public float danoReflejado = 3f;
+
+    public bool Reflejado { get; private set; }
 
     Rigidbody rb;
     Vector3 direccion = Vector3.forward;
@@ -20,6 +28,10 @@ public class ProyectilJefe : MonoBehaviour
         rb.useGravity = false;
         Collider c = GetComponent<Collider>();
         if (c != null) c.isTrigger = true;
+
+        // Los proyectiles enemigos van en la capa Proyectil (ACUERDOS 5.1).
+        int capa = LayerMask.NameToLayer("Proyectil");
+        if (capa >= 0) gameObject.layer = capa;
     }
 
     public void Lanzar(Vector3 dir, float vel, Transform quienDispara)
@@ -31,6 +43,16 @@ public class ProyectilJefe : MonoBehaviour
         Destroy(gameObject, tiempoDeVida);
     }
 
+    public void Reflect(Vector3 nuevaDireccion)
+    {
+        direccion = nuevaDireccion.sqrMagnitude > 0.0001f ? nuevaDireccion.normalized : -direccion;
+        transform.rotation = Quaternion.LookRotation(direccion);
+        Reflejado = true;
+        // PlayerCollisions golpea al jugador con cualquier trigger de tag Enemigo o Jefe:
+        // reflejado ya no debe contar como golpe.
+        gameObject.tag = "Untagged";
+    }
+
     void FixedUpdate()
     {
         rb.MovePosition(rb.position + direccion * velocidad * Time.fixedDeltaTime);
@@ -40,15 +62,35 @@ public class ProyectilJefe : MonoBehaviour
     {
         if (DanoJugador.EsJugador(otro))
         {
+            if (Reflejado) return;                       // ya es del jugador
+            if (JugadorConEscudo(otro)) return;          // el escudo lo refleja en su FixedUpdate
             DanoJugador.Golpear(otro);
             Destroy(gameObject);
             return;
         }
 
-        if (otro.isTrigger) return;                                          // zonas, otros proyectiles
-        if (dueno != null && otro.transform.IsChildOf(dueno)) return;        // el propio jefe
         if (otro.GetComponentInParent<ProyectilJefe>() != null) return;
 
+        if (Reflejado)
+        {
+            IDamageable objetivo = otro.GetComponentInParent<IDamageable>();
+            if (objetivo != null)
+            {
+                objetivo.TakeDamage(danoReflejado);
+                Destroy(gameObject);
+                return;
+            }
+        }
+
+        if (otro.isTrigger) return;                                                    // zonas
+        if (!Reflejado && dueno != null && otro.transform.IsChildOf(dueno)) return;    // el propio jefe
+
         Destroy(gameObject);   // choco con el escenario
+    }
+
+    static bool JugadorConEscudo(Collider otro)
+    {
+        ChipAbilities chips = otro.GetComponentInParent<ChipAbilities>();
+        return chips != null && chips.IsShielded;
     }
 }
