@@ -41,9 +41,9 @@ kits.DAY.update({
     "aztecas": dict(  # tezontle rojo volcánico + estuco blanco con bandas turquesa
         stone=dict(kind="brick", c=("#7A3B30", "#64302A", "#3E2420", 0.45, 0.3), rough=0.95, bump=0.7),
         trim=dict(kind="ashlar", c=("#E8E2D4", "#D8D0BE", "#B5AC98", 0.7), rough=0.7, bump=0.2, bands=("#1E9FB0", 1.5, 0.13))),
-    "incas": dict(  # andesita gris en bloques grandes + remates de oro
+    "incas": dict(  # andesita gris en bloques grandes + remates de piedra ocre (el oro queda para el acento)
         stone=dict(kind="brick", c=("#8C8A80", "#77756C", "#55534C", 1.1, 0.7), rough=0.85, bump=0.8),
-        trim=dict(kind="ashlar", c=("#B8892E", "#A07526", "#7A5A1E", 0.5), rough=0.45, bump=0.1)),
+        trim=dict(kind="ashlar", c=("#8E7A58", "#7C6A4C", "#5E5038", 0.6), rough=0.8, bump=0.35)),
     "archivo": dict(  # tablones de madera oscura de las estanterías + pergamino con líneas de tinta
         stone=dict(kind="brick", c=("#4A3424", "#3B2A1D", "#22170F", 1.6, 0.25), rough=0.7, bump=0.4),
         trim=dict(kind="ashlar", c=("#E2D6B8", "#D2C4A0", "#A8977A", 0.5), rough=0.85, bump=0.15, bands=("#1A1626", 2.0, 0.08))),
