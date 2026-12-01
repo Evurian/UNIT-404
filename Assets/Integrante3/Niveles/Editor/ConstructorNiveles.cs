@@ -478,10 +478,11 @@ namespace Unit404.Integrante3.Herramientas
                 if (prefab == null) { Debug.LogWarning("Integrante 3: falta la pieza " + prefijo + "_" + pieza); continue; }
                 var mat = MaterialKit(cultura, arena ? prefijo + "_arena_platform" : prefijo + "_" + pieza);
                 Vector3 nom = TamNominal(pieza);
+                Vector3 mod = pieza == "block" && tam.x > 12f ? nom * 2f : nom;   // masas grandes: sillares del doble, sin cuadrícula de paneles
                 int nx = 1, ny = 1, nz = 1;
-                if (pieza == "platform") { nx = Mathf.Max(1, Mathf.RoundToInt(tam.x / nom.x)); nz = Mathf.Max(1, Mathf.RoundToInt(tam.z / nom.z)); }
-                else if (pieza == "block") { nx = Mathf.Max(1, Mathf.RoundToInt(tam.x / nom.x)); ny = Mathf.Max(1, Mathf.RoundToInt(tam.y / nom.y)); nz = Mathf.Max(1, Mathf.RoundToInt(tam.z / nom.z)); }
-                else if (pieza == "wall") nx = Mathf.Max(1, Mathf.RoundToInt(tam.x / nom.x));
+                if (pieza == "platform") { nx = Mathf.Max(1, Mathf.RoundToInt(tam.x / mod.x)); nz = Mathf.Max(1, Mathf.RoundToInt(tam.z / mod.z)); }
+                else if (pieza == "block") { nx = Mathf.Max(1, Mathf.RoundToInt(tam.x / mod.x)); ny = Mathf.Max(1, Mathf.RoundToInt(tam.y / mod.y)); nz = Mathf.Max(1, Mathf.RoundToInt(tam.z / mod.z)); }
+                else if (pieza == "wall") nx = Mathf.Max(1, Mathf.RoundToInt(tam.x / mod.x));
                 var escala = new Vector3(tam.x / (nx * nom.x), tam.y / (ny * nom.y), tam.z / (nz * nom.z));
                 for (int ix = 0; ix < nx; ix++)
                     for (int iy = 0; iy < ny; iy++)
