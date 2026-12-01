@@ -135,7 +135,7 @@ namespace Unit404.Integrante3.Herramientas
             Fragmentos(r, 82f, 118f, 4, 7.5f, 0f);
 
             // 4. Escalinata y cima del Templo Mayor (x 120-160): segundo punto de control y arena de Tezcatlipoca
-            for (int i = 0; i < 5; i++) Solido(r, "Terraza_Templo_" + (i + 1), 121f + i * 2f, i + 1f, 2f, 2f * (i + 1), Muro);
+            for (int i = 0; i < 5; i++) Solido(r, "Escalinata_Templo_" + (i + 1), 121f + i * 2f, i + 1f, 2f, 2f * (i + 1), Muro);
             Solido(r, "Cima_Templo", 145f, 5f, 30f, 10f, Muro);
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(121f, 4f, 0f), new Vector3(1f, 4f, Fondo), true);
             var tzc = Comportamiento<JefeTezcatlipoca>(Jefe(r, "Tezcatlipoca", "Tezcatlipoca/Modelos/Tezcatlipoca.fbx", new Vector3(150f, 10f, 0f), 3.2f), "Tezcatlipoca/Animacion/AC_Tezcatlipoca.controller");
@@ -202,7 +202,7 @@ namespace Unit404.Integrante3.Herramientas
 
             // 4. Intihuatana (x 120-160): segundo punto de control y arena de Supay
             Solido(r, "Plaza_Intihuatana", 140f, 2.5f, 40f, 5f, Piedra);
-            Solido(r, "Intihuatana", 128f, 6.5f, 1f, 3f, Muro, 3f, 1f);
+            Solido(r, "Columna_Intihuatana", 128f, 6.5f, 1f, 3f, Muro, 3f, 1f);
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(122f, 7f, 0f), new Vector3(1f, 4f, Fondo), true);
             Comportamiento<JefeSupay>(Jefe(r, "Supay", "Supay/Modelos/Supay.fbx", new Vector3(148f, 5f, 0f), 3.5f), "Supay/Animacion/AC_Supay.controller");
             Fragmentos(r, 132f, 156f, 3, 6.5f, -3f);
@@ -335,6 +335,7 @@ namespace Unit404.Integrante3.Herramientas
 
             Jugador(escena, inicio, nivel);
             Limites(start);
+            Vestir(nombre.Substring(nombre.IndexOf('_') + 1));
             Interfaz(nivel, nombre);
 
             System.IO.Directory.CreateDirectory(Carpeta);
@@ -420,6 +421,158 @@ namespace Unit404.Integrante3.Herramientas
             go.layer = Capa("Entorno");
             go.AddComponent<BoxCollider>().size = max - min;
         }
+
+        // ======================= Arte: kits de Blender (skill unit404-niveles-blender) =======================
+        // Mismo patrón que LevelSceneBuilder.ApplyKit del Integrante 4: cada bloque gris se viste con la pieza del kit de su
+        // cultura según su nombre; el bloque queda como collider y se apaga su renderer. Los kits salen de
+        // Assets/Integrante3/Art/Herramientas~/kits_integrante3.py.
+
+        const string Arte = "Assets/Integrante3/Art/";
+
+        // Piezas con forma o color propios (árboles, chinampas, libro, adoratorios...) que se quedan como están.
+        static readonly string[] SinKit = { "Tronco_", "Copa_", "Chinampa_", "Cenote_", "Puesto_", "Libro_", "Atril", "Adoratorio_", "Puente_", "Charco" };
+
+        public static string PiezaDelKit(string bloque, Vector3 tam)
+        {
+            if (bloque.StartsWith("Columna_")) return "column";
+            if (bloque.StartsWith("Terraza")) return "stairs";
+            if (bloque.StartsWith("Bloque") || bloque.StartsWith("Escalinata")) return "block";
+            if (bloque.StartsWith("Torre_")) return "tower";
+            if (bloque.StartsWith("Muro") || bloque.StartsWith("Estanteria_")) return "wall";
+            return tam.y > 2.5f ? "block" : "platform";       // las masas altas se rellenan con bloques, no se estira una losa
+        }
+
+        static Vector3 TamNominal(string pieza)
+        {
+            switch (pieza)
+            {
+                case "column": return new Vector3(1.4f, 6f, 1.4f);
+                case "wall": return new Vector3(10f, 5f, 1f);
+                case "tower": return new Vector3(5.6f, 8f, 5.6f);
+                case "stairs": return new Vector3(6f, 2f, 2f);
+                case "block": return new Vector3(3f, 3f, 2f);
+                default: return new Vector3(4f, 1f, 4f);
+            }
+        }
+
+        static void Vestir(string cultura)
+        {
+            string prefijo = cultura.ToLowerInvariant(), carpeta = Arte + cultura + "/";
+            if (!AssetDatabase.IsValidFolder(Arte + cultura)) { Debug.LogWarning("Integrante 3: sin kit de " + cultura + ", el nivel queda en bloques grises"); return; }
+            int entorno = Capa("Entorno");
+            var bloques = new System.Collections.Generic.List<Transform>();
+            foreach (var r in GameObject.Find("Nivel").GetComponentsInChildren<MeshRenderer>())
+            {
+                var go = r.gameObject;
+                if (!r.enabled || go.tag != "Untagged" || go.layer != entorno || go.GetComponent<BoxCollider>() == null) continue;
+                if (go.name.StartsWith("Kit_") || SinKit.Any(p => go.name.StartsWith(p))) continue;
+                if (go.GetComponentInParent<ObstaculoMovil>() != null || go.GetComponentInParent<ObstaculoPendulo>() != null) continue;
+                bloques.Add(go.transform);
+            }
+            foreach (var b in bloques)
+            {
+                Vector3 tam = b.localScale;
+                string pieza = PiezaDelKit(b.name, tam);
+                bool arena = pieza == "platform" && b.position.x > ArenaInicioX && b.position.x < ArenaFinX;
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(carpeta + prefijo + "_" + pieza + ".fbx");
+                if (prefab == null) { Debug.LogWarning("Integrante 3: falta la pieza " + prefijo + "_" + pieza); continue; }
+                var mat = MaterialKit(cultura, arena ? prefijo + "_arena_platform" : prefijo + "_" + pieza);
+                Vector3 nom = TamNominal(pieza);
+                int nx = 1, ny = 1, nz = 1;
+                if (pieza == "platform") { nx = Mathf.Max(1, Mathf.RoundToInt(tam.x / nom.x)); nz = Mathf.Max(1, Mathf.RoundToInt(tam.z / nom.z)); }
+                else if (pieza == "block") { nx = Mathf.Max(1, Mathf.RoundToInt(tam.x / nom.x)); ny = Mathf.Max(1, Mathf.RoundToInt(tam.y / nom.y)); nz = Mathf.Max(1, Mathf.RoundToInt(tam.z / nom.z)); }
+                else if (pieza == "wall") nx = Mathf.Max(1, Mathf.RoundToInt(tam.x / nom.x));
+                var escala = new Vector3(tam.x / (nx * nom.x), tam.y / (ny * nom.y), tam.z / (nz * nom.z));
+                for (int ix = 0; ix < nx; ix++)
+                    for (int iy = 0; iy < ny; iy++)
+                        for (int iz = 0; iz < nz; iz++)
+                        {
+                            var local = new Vector3((ix + 0.5f) / nx - 0.5f, -0.5f + iy / (float)ny, (iz + 0.5f) / nz - 0.5f);
+                            var kit = Colocar(prefab, b, mat, escala, b.position + b.rotation * Vector3.Scale(local, tam));
+                            if (pieza != "platform" && iy == ny - 1) AjustarBajoCollider(kit, b);
+                        }
+                b.GetComponent<MeshRenderer>().enabled = false;
+            }
+        }
+
+        static GameObject Colocar(GameObject prefab, Transform bloque, Material mat, Vector3 escala, Vector3 pos)
+        {
+            var kit = (GameObject)PrefabUtility.InstantiatePrefab(prefab, bloque.parent);
+            kit.name = "Kit_" + bloque.name;
+            kit.transform.rotation = bloque.rotation;
+            kit.transform.localScale = escala;
+            kit.transform.position = pos;
+            foreach (var t in kit.GetComponentsInChildren<Transform>()) t.gameObject.layer = bloque.gameObject.layer;
+            foreach (var kr in kit.GetComponentsInChildren<Renderer>())
+            {
+                var mats = kr.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) mats[i] = mat;
+                kr.sharedMaterials = mats;
+            }
+            return kit;
+        }
+
+        // El arte nunca sobresale del collider: si lo hiciera, el jugador se hundiría en almenas y remates.
+        static void AjustarBajoCollider(GameObject kit, Transform bloque)
+        {
+            var caja = bloque.GetComponent<BoxCollider>();
+            var rs = kit.GetComponentsInChildren<Renderer>();
+            if (caja == null || rs.Length == 0) return;
+            Bounds vis = rs[0].bounds; foreach (var r in rs) vis.Encapsulate(r.bounds);
+            float tope = caja.bounds.max.y, base0 = kit.transform.position.y;
+            if (vis.max.y <= tope + 0.01f || vis.max.y - base0 < 0.01f) return;
+            Vector3 s = kit.transform.localScale;
+            s.y *= (tope - base0) / (vis.max.y - base0);
+            kit.transform.localScale = s;
+        }
+
+        // Material Lit por juego de mapas horneados (como KitMaterial del Integrante 4): albedo con suavidad en el alfa,
+        // normal, oclusión y, en la arena, emisión de las grietas.
+        static Material MaterialKit(string cultura, string mapas)
+        {
+            string dir = Arte + cultura + "/", matDir = dir + "Materiales";
+            if (!AssetDatabase.IsValidFolder(matDir)) AssetDatabase.CreateFolder(Arte + cultura, "Materiales");
+            string ruta = matDir + "/" + mapas + ".mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (mat == null) { mat = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(mat, ruta); }
+            var albedo = Mapa(dir + mapas + "_albedo.png", false, false);
+            var normal = Mapa(dir + mapas + "_normal.png", true, false);
+            var emision = Mapa(dir + mapas + "_emission.png", false, false);
+            var oclusion = Mapa(dir + mapas + "_occlusion.png", false, true);
+            mat.color = Color.white;
+            mat.SetTexture("_BaseMap", albedo);
+            var imp = AssetImporter.GetAtPath(dir + mapas + "_albedo.png") as TextureImporter;
+            bool suavAlfa = imp != null && imp.DoesSourceTextureHaveAlpha();
+            mat.SetFloat("_Smoothness", suavAlfa ? 1f : 0.15f);
+            mat.SetFloat("_SmoothnessTextureChannel", suavAlfa ? 1f : 0f);
+            if (suavAlfa) mat.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A"); else mat.DisableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
+            mat.SetTexture("_OcclusionMap", oclusion);
+            if (oclusion != null) mat.EnableKeyword("_OCCLUSIONMAP"); else mat.DisableKeyword("_OCCLUSIONMAP");
+            mat.SetTexture("_BumpMap", normal);
+            if (normal != null) mat.EnableKeyword("_NORMALMAP"); else mat.DisableKeyword("_NORMALMAP");
+            mat.SetTexture("_EmissionMap", emision);
+            mat.SetColor("_EmissionColor", emision != null ? Color.white * 3f : Color.black);
+            if (emision != null) mat.EnableKeyword("_EMISSION"); else mat.DisableKeyword("_EMISSION");
+            mat.globalIlluminationFlags = emision != null ? MaterialGlobalIlluminationFlags.RealtimeEmissive : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        static Texture2D Mapa(string ruta, bool esNormal, bool lineal)
+        {
+            var imp = AssetImporter.GetAtPath(ruta) as TextureImporter;
+            if (imp == null) return null;
+            var tipo = esNormal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            bool srgb = !esNormal && !lineal;
+            if (imp.textureType != tipo || imp.sRGBTexture != srgb || imp.anisoLevel < 8 || imp.alphaIsTransparency)
+            {
+                imp.textureType = tipo; imp.sRGBTexture = srgb; imp.anisoLevel = 8; imp.alphaIsTransparency = false;
+                imp.maxTextureSize = Mathf.Max(imp.maxTextureSize, 2048);
+                imp.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(ruta);
+        }
+
 
         // ======================= Vocabulario del constructor =======================
 
