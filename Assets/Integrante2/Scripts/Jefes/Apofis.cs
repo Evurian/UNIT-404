@@ -247,12 +247,12 @@ public class Apofis : JefeBase
         caja.isTrigger = true;
         caja.size = new Vector3(1.2f, 1.8f, 1.2f);
 
-        GameObject palo = Pieza(PrimitiveType.Cylinder, "Palo", go.transform, new Vector3(0f, -0.4f, 0f),
+        GameObject palo = PiezaPrueba.Crear(PrimitiveType.Cylinder, "Palo", go.transform, new Vector3(0f, -0.4f, 0f),
                                 new Vector3(0.15f, 0.5f, 0.15f));
-        Colorear(palo, new Color(0.35f, 0.22f, 0.1f), false);
-        GameObject llama = Pieza(PrimitiveType.Sphere, "Llama", go.transform, new Vector3(0f, 0.35f, 0f),
+        PiezaPrueba.Colorear(palo, new Color(0.35f, 0.22f, 0.1f), false);
+        GameObject llama = PiezaPrueba.Crear(PrimitiveType.Sphere, "Llama", go.transform, new Vector3(0f, 0.35f, 0f),
                                  Vector3.one * 0.45f);
-        Colorear(llama, new Color(1f, 0.55f, 0.1f), true);
+        PiezaPrueba.Colorear(llama, new Color(1f, 0.55f, 0.1f), true);
 
         var luzGo = new GameObject("Luz");
         luzGo.transform.SetParent(go.transform, false);
@@ -291,35 +291,12 @@ public class Apofis : JefeBase
         raiz.SetParent(transform, true);
         for (int i = 0; i < 2; i++)
         {
-            GameObject ojo = Pieza(PrimitiveType.Sphere, "Ojo_" + (i == 0 ? "I" : "D"), raiz,
+            GameObject ojo = PiezaPrueba.Crear(PrimitiveType.Sphere, "Ojo_" + (i == 0 ? "I" : "D"), raiz,
                                    Vector3.zero, Vector3.one * 0.35f);
             ojo.transform.position = centro + new Vector3(i == 0 ? -0.35f : 0.35f, 0f, 0f);
-            Colorear(ojo, new Color(1f, 0.05f, 0.05f), true);
+            PiezaPrueba.Colorear(ojo, new Color(1f, 0.05f, 0.05f), true);
         }
         ojos = raiz.gameObject;
-    }
-
-    // Pieza visual sin collider, con tamano en metros del mundo.
-    static GameObject Pieza(PrimitiveType tipo, string nombre, Transform padre, Vector3 posicionLocal, Vector3 tamano)
-    {
-        GameObject go = GameObject.CreatePrimitive(tipo);
-        go.name = nombre;
-        Collider col = go.GetComponent<Collider>();
-        if (Application.isPlaying) Destroy(col); else DestroyImmediate(col);
-        go.transform.SetParent(padre, false);
-        go.transform.localPosition = posicionLocal;
-        Vector3 escalaPadre = padre.lossyScale;
-        go.transform.localScale = new Vector3(tamano.x / escalaPadre.x, tamano.y / escalaPadre.y, tamano.z / escalaPadre.z);
-        return go;
-    }
-
-    // Material provisional. El menu "Crear prefabs de jefes" lo cambia por materiales guardados
-    // en Assets/Integrante2/Materiales (un material creado aqui no se guarda dentro del prefab).
-    static void Colorear(GameObject go, Color color, bool sinLuz)
-    {
-        Shader s = Shader.Find(sinLuz ? "Universal Render Pipeline/Unlit" : "Universal Render Pipeline/Lit");
-        if (s == null) s = Shader.Find(sinLuz ? "Sprites/Default" : "Standard");
-        go.GetComponent<Renderer>().sharedMaterial = new Material(s) { color = color };
     }
 
     static void Borrar(UnityEngine.Object o)

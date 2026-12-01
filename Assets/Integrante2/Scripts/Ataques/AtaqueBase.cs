@@ -17,6 +17,8 @@ public abstract class AtaqueBase : MonoBehaviour
     public float tiempoAnuncio = 0.8f;
     public Color colorAnuncio = new Color(1f, 0.85f, 0.2f);
     public AudioClip sonidoAnuncio;
+    [Tooltip("Arma que brilla durante el anuncio (Chiyou). Opcional.")]
+    public Renderer arma;
 
     [Header("Despues del ataque")]
     [Tooltip("Segundos que el jefe queda expuesto despues de este ataque.")]
@@ -30,9 +32,26 @@ public abstract class AtaqueBase : MonoBehaviour
     [Tooltip("Destello breve que avisa de cada repeticion.")]
     public Color colorRepeticion = new Color(0.7f, 0.5f, 1f);
 
+    // true mientras se anuncia (el jefe puede mostrar el arma aunque este escondido).
+    public bool Anunciando { get; private set; }
+
+    // Multiplica el tiempo de anuncio solo en esta ejecucion (combinaciones mas rapidas en la fase 2).
+    float escalaAnuncio = 1f;
+    MaterialPropertyBlock bloque;
+
     public IEnumerator Ejecutar(JefeBase jefe, Transform objetivo)
     {
+        return Ejecutar(jefe, objetivo, 1f);
+    }
+
+    public IEnumerator Ejecutar(JefeBase jefe, Transform objetivo, float escalaDelAnuncio)
+    {
+        escalaAnuncio = escalaDelAnuncio;
+        Anunciando = true;
+        PintarArma(true);
         yield return Anunciar(jefe, objetivo);
+        PintarArma(false);
+        Anunciando = false;
         if (objetivo == null) yield break;
         yield return Golpear(jefe, objetivo);
 
@@ -44,16 +63,40 @@ public abstract class AtaqueBase : MonoBehaviour
         }
     }
 
+    protected float TiempoAnuncio => tiempoAnuncio * escalaAnuncio;
+
     protected virtual IEnumerator Anunciar(JefeBase jefe, Transform objetivo)
     {
         jefe.ReproducirSonido(sonidoAnuncio);
-        jefe.Destello(colorAnuncio, tiempoAnuncio);
-        yield return jefe.Esperar(tiempoAnuncio);
+        jefe.Destello(colorAnuncio, TiempoAnuncio);
+        yield return jefe.Esperar(TiempoAnuncio);
     }
 
     protected abstract IEnumerator Golpear(JefeBase jefe, Transform objetivo);
 
     // Lo llama el jefe si el combate se corta a mitad del ataque
     // (el jugador murio o el jefe fue derrotado). Limpiar aqui lo que haya creado.
-    public virtual void Detener() { }
+    public virtual void Detener()
+    {
+        Anunciando = false;
+        PintarArma(false);
+    }
+
+    // El arma brilla con el color del anuncio (MaterialPropertyBlock: no toca el material del asset).
+    void PintarArma(bool brilla)
+    {
+        if (arma == null) return;
+        if (bloque == null) bloque = new MaterialPropertyBlock();
+        arma.GetPropertyBlock(bloque);
+        if (brilla)
+        {
+            bloque.SetColor("_BaseColor", colorAnuncio);
+            bloque.SetColor("_Color", colorAnuncio);
+            arma.SetPropertyBlock(bloque);
+        }
+        else
+        {
+            arma.SetPropertyBlock(null);                // vuelve al color de su material
+        }
+    }
 }

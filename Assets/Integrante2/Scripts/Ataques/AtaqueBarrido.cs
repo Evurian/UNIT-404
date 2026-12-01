@@ -76,6 +76,7 @@ public class AtaqueBarrido : AtaqueBase
 
     public override void Detener()
     {
+        base.Detener();
         if (indicador != null) Destroy(indicador);
         indicador = null;
     }

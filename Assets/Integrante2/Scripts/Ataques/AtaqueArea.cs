@@ -81,6 +81,7 @@ public class AtaqueArea : AtaqueBase
 
     public override void Detener()
     {
+        base.Detener();
         foreach (GameObject go in indicadores)
             if (go != null) Destroy(go);
         indicadores.Clear();

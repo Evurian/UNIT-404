@@ -17,7 +17,22 @@ public static class CrearPrefabsJefes
         CrearTiamat();
         CrearApofis();
         CrearCronos();
+        CrearChiyou();
         AssetDatabase.SaveAssets();
+    }
+
+    public static string CrearChiyou()
+    {
+        // Dios guerrero de bronce (GDD 8.4). Capsula de prueba hasta tener el modelo de Blender.
+        GameObject go = Capsula("Chiyou", new Vector3(3f, 3.5f, 3f), new Color(0.4f, 0.25f, 0.12f));
+        Chiyou c = go.AddComponent<Chiyou>();
+        c.Configurar();
+        // Las armas brillan con MaterialPropertyBlock; su material base se guarda como asset.
+        Material bronce = Material("Chiyou_Arma_Bronce", new Color(0.55f, 0.42f, 0.2f));
+        c.lanza.sharedMaterial = bronce;
+        c.hacha.sharedMaterial = bronce;
+        c.espada.sharedMaterial = Material("Chiyou_Arma_Espada", new Color(0.7f, 0.68f, 0.6f));
+        return Guardar(go);
     }
 
     public static string CrearCronos()
