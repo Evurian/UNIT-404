@@ -10,6 +10,9 @@ using UnityEngine;
 // Al terminar, JefeBase deja al jefe expuesto durante "ventanaCastigo".
 public abstract class AtaqueBase : MonoBehaviour
 {
+    [Tooltip("Nombre del ataque (para distinguir varios del mismo tipo en el Inspector y en la consola).")]
+    public string nombre = "";
+
     [Header("Anuncio")]
     public float tiempoAnuncio = 0.8f;
     public Color colorAnuncio = new Color(1f, 0.85f, 0.2f);

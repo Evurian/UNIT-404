@@ -113,7 +113,7 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
     int indiceAtaque;
     int faseSiguiente = -1;
 
-    void Awake()
+    protected virtual void Awake()
     {
         rb = GetComponent<Rigidbody>();
         rb.isKinematic = true;      // el jefe se mueve por script, no lo empuja la fisica
