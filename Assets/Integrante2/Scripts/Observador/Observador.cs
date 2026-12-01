@@ -22,7 +22,7 @@ public class Observador : MonoBehaviour
     public AudioClip sonidoAlerta;
 
     [Header("Cono visible")]
-    [Tooltip("Dibuja el cono en el juego (los niveles 1 y 2 lo muestran).")]
+    [Tooltip("Cono siempre visible (los niveles 1 y 2 lo muestran). Si esta desactivado, solo se ve mientras dura el chip Vision.")]
     public bool mostrarCono = true;
     [Tooltip("Activado: el cono se abre en vertical (2.5D, vista de lado). Desactivado: en horizontal (3D).")]
     public bool conoVertical = true;
@@ -30,13 +30,16 @@ public class Observador : MonoBehaviour
     public Color colorViendo = new Color(1f, 0.2f, 0.2f, 0.35f);
 
     public bool ViendoAlJugador => Time.time - ultimaVezVisto < 0.15f;
+    public bool ConoVisible => mostrarCono || Time.time < visionHasta;
 
     // El cuerpo del guardia (padre del objeto de vision): no tapa su propia vista.
     Transform CuerpoPropio => transform.parent != null ? transform.parent : transform;
 
     float ultimaVezVisto = -10f;
+    float visionHasta = -10f;       // chip Vision: el cono se ve hasta este Time.time
     Transform jugadorCerca;
     Material materialCono;
+    MeshRenderer rendererCono;
 
     void Reset()
     {
@@ -52,7 +55,18 @@ public class Observador : MonoBehaviour
         float escala = Mathf.Max(0.0001f, transform.lossyScale.x);
         esfera.radius = alcance / escala;
 
-        if (mostrarCono) CrearCono();
+        CrearCono();
+        ActualizarCono();
+    }
+
+    // Contrato comun (ACUERDOS 5): el chip Vision muestra los campos de vision N segundos.
+    void OnEnable()  { GameEvents.OnVisionActivated += MostrarVision; }
+    void OnDisable() { GameEvents.OnVisionActivated -= MostrarVision; }
+
+    void MostrarVision(float segundos)
+    {
+        visionHasta = Mathf.Max(visionHasta, Time.time + segundos);   // una activacion corta no acorta otra larga
+        ActualizarCono();
     }
 
     // El trigger solo dice si el jugador esta cerca. La comprobacion se hace en FixedUpdate
@@ -84,8 +98,13 @@ public class Observador : MonoBehaviour
 
     void Update()
     {
-        if (materialCono != null)
-            materialCono.color = ViendoAlJugador ? colorViendo : colorNormal;
+        ActualizarCono();
+    }
+
+    void ActualizarCono()
+    {
+        if (rendererCono != null) rendererCono.enabled = ConoVisible;
+        if (materialCono != null) materialCono.color = ViendoAlJugador ? colorViendo : colorNormal;
     }
 
     public bool PuedeVer(Transform jugador)
@@ -138,7 +157,8 @@ public class Observador : MonoBehaviour
         cono.transform.SetParent(transform, false);
         cono.AddComponent<MeshFilter>().sharedMesh = malla;
         materialCono = MaterialPrueba.Transparente(colorNormal);
-        cono.AddComponent<MeshRenderer>().sharedMaterial = materialCono;
+        rendererCono = cono.AddComponent<MeshRenderer>();
+        rendererCono.sharedMaterial = materialCono;
     }
 
     void OnDrawGizmosSelected()
