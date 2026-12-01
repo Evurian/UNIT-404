@@ -20,6 +20,23 @@ Las escenas se generan por código; no se editan a mano.
 1. **UNIT-404 → Integrante 3 → Crear niveles 5 a 8 (bloques grises)** (`Unit404.Integrante3.Herramientas.ConstructorNiveles.ConstruirTodo`). Funciona en batchmode con `-nographics`.
 2. Tests: Test Runner → EditMode → `Unit404.Integrante3.Tests.EditMode` (32 casos, 8 reglas por nivel).
 
+## 2.1 Arte de los niveles
+
+Kits de Blender con la skill `unit404-niveles-blender` del Integrante 4, **sin editarla**: `Assets/Integrante3/Art/Herramientas~/kits_integrante3.py` importa su `kits.py`, añade las culturas `mayas`, `aztecas`, `incas` y `archivo` a sus tablas y llama a su `build()`.
+
+```
+blender -b --python Assets/Integrante3/Art/Herramientas~/kits_integrante3.py -- --culture mayas
+```
+
+| Cultura | Piedra | Remates | Acento (grietas de la arena) |
+|---|---|---|---|
+| Mayas | Caliza tallada | Estuco rojo con bandas de jade | Jade `#33D17A` |
+| Aztecas | Tezontle rojo | Estuco blanco con bandas turquesa | Turquesa `#21C7E0` |
+| Incas | Andesita gris | Piedra ocre | Oro `#FFC233` |
+| Archivo | Madera oscura | Pergamino con líneas de tinta | Violeta `#9B7BFF` |
+
+Salida en `Assets/Integrante3/Art/<Cultura>/` (FBX y mapas a 2048, unos 93 MB por cultura en LFS) y `Art/BlenderSource~/<cultura>_kit.blend`. El constructor viste cada bloque con la pieza que indica su nombre (patrón de `ApplyKit`), el bloque queda como collider invisible y el arte nunca sobresale de él (test `ArteNivelesTests`). Árboles, chinampas, puestos, libro, adoratorios y piezas móviles conservan su forma y color.
+
 ## 3. Jefes
 
 | Jefe | Carpeta | Clips |
