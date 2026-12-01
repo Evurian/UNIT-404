@@ -312,7 +312,6 @@ namespace Unit404.Integrante3.Herramientas
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = cielo;
             cam.transform.position = new Vector3(-6f, 4f, -9f);
-            cam.gameObject.AddComponent<CamaraTerceraPersona>();
             var luz = Object.FindFirstObjectByType<Light>();
             luz.color = sol;
             luz.intensity = intensidad;
@@ -325,24 +324,58 @@ namespace Unit404.Integrante3.Herramientas
             return escena;
         }
 
+        const string PrefabJugador = "Assets/Integrante1/Prefabs/UNIT-404.prefab";
+        const string PrefabHud = "Assets/Integrante4/Prefabs/HUD.prefab";
+
         static void Terminar(Scene escena, Vector3 inicio, string nombre)
         {
             var start = new GameObject("PlayerStart").transform;
             start.position = inicio;
+            int nivel = nombre[5] - '0';
 
-            var jugador = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            jugador.name = "JugadorTemporal";
-            jugador.tag = "Player";
-            jugador.layer = Capa("Player");
-            jugador.transform.position = inicio;
-            jugador.AddComponent<Rigidbody>();
-            jugador.AddComponent<JugadorProvisional>();
-            jugador.GetComponent<Renderer>().sharedMaterial = Mat(new Color(0.2f, 0.7f, 0.9f));
-
+            Jugador(escena, inicio, nivel);
             Limites(start);
+            Interfaz(nivel, nombre);
+
             System.IO.Directory.CreateDirectory(Carpeta);
             EditorSceneManager.SaveScene(escena, Carpeta + nombre + ".unity");
             Debug.Log("Integrante 3: escena " + nombre + " generada");
+        }
+
+        // El robot del Integrante 1 en PlayerStart, como hace su InsertarJugador con los niveles 1-4:
+        // LevelSettings en modo 3D, CameraFollow siguiéndolo y un solo AudioListener.
+        static void Jugador(Scene escena, Vector3 inicio, int nivel)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabJugador);
+            if (prefab == null) { Debug.LogError("Integrante 3: no está el prefab del jugador en " + PrefabJugador); return; }
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, escena);
+            go.transform.position = inicio;
+
+            var ajustes = new GameObject("LevelSettings").AddComponent<LevelSettings>();
+            ajustes.mode = FlightMode.Mode3D;
+            ajustes.levelNumber = nivel;
+
+            var cam = Camera.main;
+            var seguir = cam.GetComponent<CameraFollow>() ?? cam.gameObject.AddComponent<CameraFollow>();
+            seguir.target = go.transform;
+            foreach (var oido in Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+                if (oido.gameObject != cam.gameObject) Object.DestroyImmediate(oido);
+        }
+
+        // HUD y menú de pausa del Integrante 4 y su tarjeta de fin de nivel. La transición de cultura se quita
+        // porque CulturePalette solo conoce los niveles 1-4: sin ella el narrador pasa directo a la escena siguiente.
+        static void Interfaz(int nivel, string nombre)
+        {
+            var hud = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabHud);
+            if (hud != null) PrefabUtility.InstantiatePrefab(hud);
+            FlowSceneBuilder.AddPauseMenu();
+            FlowSceneBuilder.AddNarrator(nivel, Unit404.Integrante4.Core.SceneFlow.Next(nombre));
+            var narrador = Object.FindFirstObjectByType<LevelNarrator>();
+            if (narrador != null && narrador.transition != null)
+            {
+                Object.DestroyImmediate(narrador.transition.gameObject);
+                narrador.transition = null;
+            }
         }
 
         // Seis cajas sólidas invisibles alrededor de todo el nivel y una zona de caída bajo la superficie más baja.

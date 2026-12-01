@@ -36,6 +36,8 @@ namespace Unit404.Integrante3.Tests
             var rb = jugador.GetComponent<Rigidbody>();
             rb.isKinematic = true;                                   // que no caiga: solo queremos que esté en la arena
             jugador.transform.position = new Vector3(130f, jefe.transform.position.y + 2f, 3f);
+            for (int f = 0; f < 120 && !(bool)Base.GetProperty("Activo").GetValue(c); f++) yield return null;
+            foreach (var col in jugador.GetComponentsInChildren<Collider>()) col.enabled = false;   // que los golpes no lo hagan reaparecer
             Vector3 antes = jefe.transform.position;
             bool movio = false, ataco = false;
             for (float t = 0f; t < 4f; t += Time.deltaTime)

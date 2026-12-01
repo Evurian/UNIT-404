@@ -66,12 +66,34 @@ namespace Unit404.Integrante3.Tests
         }
 
         [TestCaseSource(nameof(Niveles))]
-        public void Nivel_TieneInicioCamaraYJugador(string nivel)
+        public void Nivel_TieneElRobotDelIntegrante1EnModo3D(string nivel)
         {
             Abrir(nivel);
-            Assert.IsNotNull(GameObject.Find("PlayerStart"));
+            var inicio = GameObject.Find("PlayerStart");
+            Assert.IsNotNull(inicio);
             Assert.IsNotNull(Camera.main);
-            Assert.AreEqual(1, ConTag("Player").Length);
+            var jugadores = ConTag("Player");
+            Assert.AreEqual(1, jugadores.Length, "un solo Player (sin cubo de prueba)");
+            Assert.IsNotNull(jugadores[0].GetComponent(System.Type.GetType("PlayerController, Assembly-CSharp")), "el Player es el robot del Integrante 1");
+            Assert.Less(Vector3.Distance(jugadores[0].transform.position, inicio.transform.position), 0.1f);
+            Assert.IsNull(GameObject.Find("JugadorTemporal"));
+
+            var ajustes = Object.FindFirstObjectByType(System.Type.GetType("LevelSettings, Assembly-CSharp"));
+            Assert.IsNotNull(ajustes, "falta LevelSettings");
+            Assert.AreEqual("Mode3D", ajustes.GetType().GetField("mode").GetValue(ajustes).ToString());
+            Assert.AreEqual(nivel[5] - '0', (int)ajustes.GetType().GetField("levelNumber").GetValue(ajustes));
+            Assert.IsNotNull(Camera.main.GetComponent(System.Type.GetType("CameraFollow, Assembly-CSharp")));
+        }
+
+        [TestCaseSource(nameof(Niveles))]
+        public void Nivel_TieneHudMenuDePausaYResumen(string nivel)
+        {
+            Abrir(nivel);
+            Assert.IsNotNull(Object.FindFirstObjectByType(System.Type.GetType("HudView, Assembly-CSharp")), "falta el HUD del Integrante 4");
+            Assert.IsNotNull(Object.FindFirstObjectByType(System.Type.GetType("PauseMenu, Assembly-CSharp")), "falta el menú de pausa");
+            var narrador = Object.FindFirstObjectByType(System.Type.GetType("LevelNarrator, Assembly-CSharp"));
+            Assert.IsNotNull(narrador, "falta la tarjeta de fin de nivel");
+            Assert.IsNull(narrador.GetType().GetField("transition").GetValue(narrador) as Object, "CultureTransition solo admite los niveles 1-4");
         }
 
         [TestCaseSource(nameof(Niveles))]
