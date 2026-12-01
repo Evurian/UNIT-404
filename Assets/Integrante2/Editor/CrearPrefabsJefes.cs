@@ -16,7 +16,19 @@ public static class CrearPrefabsJefes
     {
         CrearTiamat();
         CrearApofis();
+        CrearCronos();
         AssetDatabase.SaveAssets();
+    }
+
+    public static string CrearCronos()
+    {
+        // Titan de piedra (GDD 8.3). Capsula de prueba hasta tener el modelo de Blender.
+        GameObject go = Capsula("Cronos", new Vector3(3f, 3.5f, 3f), new Color(0.45f, 0.42f, 0.38f));
+        Cronos c = go.AddComponent<Cronos>();
+        c.Configurar();
+        // El reloj se colorea con MaterialPropertyBlock: basta un material sin luz blanco guardado.
+        c.reloj.sharedMaterial = MaterialSinLuz("Cronos_Reloj", Color.white);
+        return Guardar(go);
     }
 
     public static string CrearApofis()

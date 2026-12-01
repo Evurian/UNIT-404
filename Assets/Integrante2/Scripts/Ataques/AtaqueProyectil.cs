@@ -14,6 +14,8 @@ public class AtaqueProyectil : AtaqueBase
     public float velocidad = 10f;
     public float tamano = 0.5f;
     public Color colorPrueba = new Color(0.2f, 0.8f, 1f);
+    [Tooltip("Forma del proyectil de prueba (sin prefab): esfera, columna (cilindro)...")]
+    public PrimitiveType formaPrueba = PrimitiveType.Sphere;
 
     [Header("Patron")]
     public int proyectilesPorRafaga = 1;
@@ -124,7 +126,7 @@ public class AtaqueProyectil : AtaqueBase
         if (prefab != null)
             return Instantiate(prefab, posicion, Quaternion.identity);
 
-        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        GameObject go = GameObject.CreatePrimitive(formaPrueba);
         go.name = "Proyectil (prueba)";
         go.transform.position = posicion;
         go.transform.localScale = Vector3.one * tamano;

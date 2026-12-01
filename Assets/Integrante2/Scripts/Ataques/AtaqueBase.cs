@@ -22,10 +22,26 @@ public abstract class AtaqueBase : MonoBehaviour
     [Tooltip("Segundos que el jefe queda expuesto despues de este ataque.")]
     public float ventanaCastigo = 2f;
 
+    [Header("Eco (repetir con retraso)")]
+    [Tooltip("Veces que el golpe se repite despues del primero, sin anuncio (Cronos en la fase 2).")]
+    public int repeticiones = 0;
+    [Tooltip("Segundos entre un golpe y su repeticion.")]
+    public float retrasoRepeticion = 1f;
+    [Tooltip("Destello breve que avisa de cada repeticion.")]
+    public Color colorRepeticion = new Color(0.7f, 0.5f, 1f);
+
     public IEnumerator Ejecutar(JefeBase jefe, Transform objetivo)
     {
         yield return Anunciar(jefe, objetivo);
-        if (objetivo != null) yield return Golpear(jefe, objetivo);
+        if (objetivo == null) yield break;
+        yield return Golpear(jefe, objetivo);
+
+        for (int i = 0; i < repeticiones && objetivo != null; i++)
+        {
+            yield return jefe.Esperar(retrasoRepeticion);
+            jefe.Destello(colorRepeticion, 0.2f);
+            yield return Golpear(jefe, objetivo);
+        }
     }
 
     protected virtual IEnumerator Anunciar(JefeBase jefe, Transform objetivo)

@@ -17,6 +17,10 @@ public static class ProbarJefeEnEscena
     [MenuItem("UNIT-404/Integrante 2/Probar jefe/Apofis")]
     public static void Apofis() { Poner("Assets/Integrante2/Prefabs/Apofis.prefab"); }
 
+    // La escena de prueba es 2.5D; Cronos es de un nivel 3D, pero su pelea se puede probar igual.
+    [MenuItem("UNIT-404/Integrante 2/Probar jefe/Cronos")]
+    public static void Cronos() { Poner("Assets/Integrante2/Prefabs/Cronos.prefab"); }
+
     public static GameObject Poner(string rutaPrefab)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(rutaPrefab);
