@@ -20,13 +20,17 @@ public static class ConfigurarModelo
         // Sin mapa de emision y con emision negra: para piezas que brillan por script
         // (_EmissionColor con MaterialPropertyBlock, p. ej. las armas de Chiyou).
         public bool emisionPorScript;
+        // Transparente con el alfa del BaseMap (crin y cola de arena de Cronos, que se desvanecen).
+        public bool transparente;
 
-        public MaterialModelo(string nombre, bool dosCaras = false, float emision = 1f, bool emisionPorScript = false)
+        public MaterialModelo(string nombre, bool dosCaras = false, float emision = 1f, bool emisionPorScript = false,
+                              bool transparente = false)
         {
             this.nombre = nombre;
             this.dosCaras = dosCaras;
             this.emision = emision;
             this.emisionPorScript = emisionPorScript;
+            this.transparente = transparente;
         }
     }
 
@@ -100,8 +104,28 @@ public static class ConfigurarModelo
         m.EnableKeyword("_NORMALMAP");
         m.EnableKeyword("_METALLICSPECGLOSSMAP");
         m.EnableKeyword("_EMISSION");
+        Superficie(m, datos.transparente);
         EditorUtility.SetDirty(m);
         return m;
+    }
+
+    // URP Lit opaco o transparente (mezcla alfa, sin escribir profundidad).
+    static void Superficie(Material m, bool transparente)
+    {
+        m.SetFloat("_Surface", transparente ? 1f : 0f);
+        m.SetFloat("_Blend", 0f);                                           // Alpha
+        m.SetFloat("_AlphaClip", 0f);
+        m.SetFloat("_SrcBlend", (float)(transparente ? UnityEngine.Rendering.BlendMode.SrcAlpha : UnityEngine.Rendering.BlendMode.One));
+        m.SetFloat("_DstBlend", (float)(transparente ? UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha : UnityEngine.Rendering.BlendMode.Zero));
+        m.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+        m.SetFloat("_DstBlendAlpha", (float)(transparente ? UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha : UnityEngine.Rendering.BlendMode.Zero));
+        m.SetFloat("_ZWrite", transparente ? 0f : 1f);
+        m.SetOverrideTag("RenderType", transparente ? "Transparent" : "Opaque");
+        m.renderQueue = transparente ? (int)UnityEngine.Rendering.RenderQueue.Transparent : -1;
+        if (transparente) m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        else m.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        m.SetShaderPassEnabled("DepthOnly", !transparente);
+        m.SetShaderPassEnabled("ShadowCaster", !transparente);
     }
 
     static void ConfigurarFbx(string rutaFbx, MaterialModelo[] datos, Material[] materiales)

@@ -66,12 +66,27 @@ public static class CrearPrefabsJefes
 
     public static string CrearCronos()
     {
-        // Titan de piedra (GDD 8.3). Capsula de prueba hasta tener el modelo de Blender.
+        // Titan del tiempo (GDD 8.3).
         GameObject go = Capsula("Cronos", new Vector3(3f, 3.5f, 3f), new Color(0.45f, 0.42f, 0.38f));
         Cronos c = go.AddComponent<Cronos>();
         c.Configurar();
         // El reloj se colorea con MaterialPropertyBlock: basta un material sin luz blanco guardado.
-        c.reloj.sharedMaterial = MaterialSinLuz("Cronos_Reloj", Color.white);
+        Material materialReloj = MaterialSinLuz("Cronos_Reloj", Color.white);
+        c.reloj.sharedMaterial = materialReloj;
+
+        // Modelo de Blender (Configurar modelo > Cronos), del alto de la capsula (7 m) y con el pecho
+        // hacia la izquierda (el giro se mide con el reloj, pieza rigida en el pecho: los ojos son
+        // mallas con huesos y sus limites no estan calculados al instanciar). Trae su reloj de arena
+        // (hueso "reloj"): sustituye al de prueba. Si aun no esta, el prefab se queda con la capsula.
+        GameObject modelo = PonerModelo(go, c, ConfigurarModeloCronos.RutaFbx, ConfigurarModeloCronos.RutaController,
+                                        alturaModelo: 7f, giroY: 0f, cuerpo: "Cronus_Body", "Cronus_Reloj");
+        Transform relojModelo = modelo != null ? Buscar(modelo.transform, "Cronus_Reloj") : null;
+        if (relojModelo != null)
+        {
+            Object.DestroyImmediate(c.reloj.gameObject);
+            c.reloj = relojModelo.GetComponent<Renderer>();
+            c.reloj.sharedMaterial = materialReloj;
+        }
         return Guardar(go);
     }
 

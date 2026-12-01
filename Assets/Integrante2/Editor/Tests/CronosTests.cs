@@ -258,4 +258,55 @@ public class CronosTests
         Assert.IsTrue(prefab.GetComponentsInChildren<Renderer>(true).All(r => r.sharedMaterial != null &&
                       AssetDatabase.Contains(r.sharedMaterial)), "materiales guardados como asset (si no, salen rosas)");
     }
+
+    [UnityTest]
+    public IEnumerator PrefabConModelo_AnimadoConRelojEnElPechoYCrinTransparente()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Integrante2/Prefabs/Cronos.prefab");
+        Assert.IsNotNull(prefab);
+        Transform modeloPrefab = prefab.transform.Find("Modelo");
+        if (modeloPrefab == null)
+            Assert.Ignore("El prefab aun usa la capsula de prueba: falta el modelo (Configurar modelo > Cronos).");
+
+        // Materiales (en el prefab: en la instancia JefeBase copia el del cuerpo para sus destellos).
+        Cronos cp = prefab.GetComponent<Cronos>();
+        foreach (Renderer r in modeloPrefab.GetComponentsInChildren<Renderer>())
+        {
+            Assert.IsTrue(AssetDatabase.Contains(r.sharedMaterial), r.name + ": material guardado como asset");
+            if (r == cp.reloj) Assert.AreEqual("Cronos_Reloj", r.sharedMaterial.name, "el reloj, sin luz y pintado por script");
+            else if (r.name == "Cronus_Crin" || r.name == "Cronus_Cola")
+            {
+                Assert.AreEqual("Cronus_Arena_Atlas", r.sharedMaterial.name);
+                Assert.GreaterOrEqual(r.sharedMaterial.renderQueue, 3000, "crin y cola de arena: transparentes");
+            }
+            else Assert.AreEqual("Cronus_Atlas", r.sharedMaterial.name, r.name);
+        }
+
+        objetoJefe = (GameObject)Object.Instantiate(prefab, new Vector3(0f, 3.5f, 0f), Quaternion.identity);
+        Cronos c = objetoJefe.GetComponent<Cronos>();
+        Transform modelo = objetoJefe.transform.Find("Modelo");
+        yield return null;
+
+        Assert.IsNull(objetoJefe.GetComponent<MeshRenderer>(), "la capsula de prueba ya no se ve");
+        Assert.IsNotNull(objetoJefe.GetComponent<Collider>(), "el collider del jefe se conserva");
+        Animator anim = modelo.GetComponent<Animator>();
+        Assert.IsNotNull(anim.runtimeAnimatorController, "el Animator tiene el controller con el Idle");
+        Assert.IsFalse(anim.applyRootMotion);
+        Assert.IsNotNull(modelo.GetComponent<AnimacionJefe>());
+        Assert.IsTrue(c.cuerpo != null && c.cuerpo.transform.IsChildOf(modelo), "el cuerpo es una malla del modelo");
+
+        // El reloj es el del modelo, en su hueso del pecho, y sin la pieza de prueba.
+        Assert.AreEqual("Cronus_Reloj", c.reloj.name);
+        Assert.AreEqual("reloj", c.reloj.transform.parent.name);
+        Assert.AreEqual("chest", c.reloj.transform.parent.parent.name);
+        Assert.IsNull(objetoJefe.transform.Find("Reloj"), "sin el cilindro de prueba");
+        var bloque = new MaterialPropertyBlock();
+        c.reloj.GetPropertyBlock(bloque);
+        Color pintado = bloque.GetColor("_BaseColor");
+        Assert.Less(Mathf.Abs(pintado.r - c.relojCubierto.r) + Mathf.Abs(pintado.g - c.relojCubierto.g) +
+                    Mathf.Abs(pintado.b - c.relojCubierto.b), 0.01f, "empieza cubierto");
+
+        // Mira hacia la izquierda: el pecho (reloj) queda a la izquierda del centro del jefe.
+        Assert.Less(c.reloj.bounds.center.x, c.Posicion.x - 0.5f, "el pecho apunta hacia -X");
+    }
 }
