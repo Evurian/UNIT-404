@@ -14,6 +14,8 @@ public class ProyectilJefe : MonoBehaviour, IReflectable
     public float tiempoDeVida = 6f;
     [Tooltip("Dano que hace a enemigos y jefes despues de ser reflejado por el Escudo espejo.")]
     public float danoReflejado = 3f;
+    [Tooltip("Caida en m/s2 (0 = recto). Con gravedad hace una parabola (veneno de Apofis). Reflejado vuelve recto.")]
+    public float gravedad = 0f;
 
     public bool Reflejado { get; private set; }
     public Transform Dueno => dueno;      // quien lo disparo (el jefe)
@@ -56,7 +58,19 @@ public class ProyectilJefe : MonoBehaviour, IReflectable
 
     void FixedUpdate()
     {
-        rb.MovePosition(rb.position + direccion * velocidad * Time.fixedDeltaTime * LocalTime.Scale(rb.position));
+        float dt = Time.fixedDeltaTime * LocalTime.Scale(rb.position);
+        if (gravedad > 0f && !Reflejado && dt > 0f)
+        {
+            Vector3 v = direccion * velocidad + Vector3.down * gravedad * dt;
+            velocidad = v.magnitude;
+            if (velocidad > 0.0001f)
+            {
+                direccion = v / velocidad;
+                // MoveRotation y no transform.rotation: tocar el transform anula el MovePosition.
+                rb.MoveRotation(Quaternion.LookRotation(direccion));
+            }
+        }
+        rb.MovePosition(rb.position + direccion * velocidad * dt);
     }
 
     void OnTriggerEnter(Collider otro)

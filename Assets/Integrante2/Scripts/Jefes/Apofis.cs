@@ -1,0 +1,330 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+// Jefe 2: Apofis, la serpiente del caos (GDD 8.2). Nivel 2, Egipto (Tebas), 2.5D.
+//   Fase 1: avanza en ondas por el suelo y escupe veneno en arco.
+//   Fase 2 (desde la mitad de la vida): apaga las antorchas; solo se ven sus ojos
+//           y cae arena del techo, ademas de los ataques de la fase 1.
+//   Castigo: UNIT-404 enciende las antorchas con disparos; la luz aturde a Apofis 2 s.
+//           Al pasar el aturdimiento las vuelve a apagar.
+//   Recompensa: chip Esquiva de fase y el modulo de profundidad (los entrega el Integrante 1
+//               al escuchar OnBossDefeated).
+//
+// Las antorchas vienen en el prefab (hijo "Antorchas") y al empezar se sueltan del jefe para
+// quedarse fijas en la arena. Si el nivel tiene sus propias antorchas, basta con arrastrarlas
+// al campo "antorchas" y borrar las del prefab.
+// Si "fases" esta vacio al empezar, se configura sola con los valores del GDD.
+public class Apofis : JefeBase
+{
+    // Para que el nivel (Integrante 4) baje sus luces cuando Apofis apaga las antorchas.
+    // Estatico: quien se suscriba debe desuscribirse en OnDisable.
+    public static event Action<Apofis, bool> OnOscuridadCambiada;
+
+    [Header("Apofis")]
+    [Tooltip("Antorchas de la arena. Si esta vacio se usan todas las de la escena.")]
+    public Antorcha[] antorchas;
+    [Tooltip("Indice de la fase en que apaga las antorchas (1 = fase 2).")]
+    public int faseOscura = 1;
+    [Tooltip("Antorchas encendidas que hacen falta para aturdirlo.")]
+    public int antorchasParaAturdir = 2;
+    [Tooltip("Segundos que lo aturde la luz (GDD: 2 s).")]
+    public float aturdimientoPorLuz = 2f;
+    [Tooltip("Ojos rojos: es lo unico que se ve de Apofis a oscuras.")]
+    public GameObject ojos;
+
+    // Posiciones por defecto de las antorchas, relativas al jefe (Apofis espera a la derecha de
+    // la arena y mira hacia la izquierda). z = 0: en el plano del jugador, para poder dispararles.
+    public static readonly Vector3[] AntorchasPorDefecto =
+    {
+        new Vector3(-2f, 1f, 0f), new Vector3(-6.5f, 3f, 0f), new Vector3(-11f, 3f, 0f), new Vector3(-15.5f, 1f, 0f)
+    };
+
+    public bool Oscuro { get; private set; }
+    public bool AturdidoPorLuz { get; private set; }
+
+    public int AntorchasEncendidas
+    {
+        get
+        {
+            int n = 0;
+            if (antorchas != null)
+                foreach (Antorcha a in antorchas)
+                    if (a != null && a.Encendida) n++;
+            return n;
+        }
+    }
+
+    Transform contenedorAntorchas;          // el del prefab, soltado al empezar
+    readonly List<Renderer> cuerpoVisible = new List<Renderer>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void LimpiarEventosApofis()
+    {
+        OnOscuridadCambiada = null;
+    }
+
+    protected override void Awake()
+    {
+        if (fases == null || fases.Length == 0) Configurar();
+        base.Awake();
+
+        // Las antorchas son parte de la arena: no deben moverse con las ondas de Apofis.
+        contenedorAntorchas = transform.Find("Antorchas");
+        if (contenedorAntorchas != null) contenedorAntorchas.SetParent(null, true);
+
+        if (antorchas == null || antorchas.Length == 0)
+            antorchas = FindObjectsByType<Antorcha>(FindObjectsSortMode.None);
+
+        // Lo que se oculta a oscuras: todo menos los ojos.
+        cuerpoVisible.Clear();
+        foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
+            if (ojos == null || !r.transform.IsChildOf(ojos.transform)) cuerpoVisible.Add(r);
+    }
+
+    void OnDestroy()
+    {
+        // Las antorchas del prefab se van con el jefe (al cambiar de escena o en las pruebas).
+        if (contenedorAntorchas != null && contenedorAntorchas.parent != transform)
+            Destroy(contenedorAntorchas.gameObject);
+    }
+
+    void Update()
+    {
+        bool debeOscurecer = FaseActual >= faseOscura
+                             && Estado != EstadoJefe.Inactivo && Estado != EstadoJefe.Derrotado;
+        if (debeOscurecer != Oscuro)
+        {
+            AturdidoPorLuz = false;
+            PonerOscuridad(debeOscurecer);
+        }
+        if (!Oscuro) return;
+
+        if (AturdidoPorLuz)
+        {
+            // Paso el aturdimiento: vuelve a apagarlas y a esconderse.
+            if (Estado != EstadoJefe.Aturdido)
+            {
+                AturdidoPorLuz = false;
+                ApagarAntorchas();
+                MostrarCuerpo(false);
+            }
+            return;
+        }
+
+        int necesarias = antorchas != null ? Mathf.Min(antorchasParaAturdir, antorchas.Length) : 0;
+        if (necesarias > 0 && AntorchasEncendidas >= necesarias)
+        {
+            // Stun no hace nada si esta cambiando de fase o recien aturdido: se reintenta en el
+            // siguiente frame mientras las antorchas sigan encendidas.
+            Stun(aturdimientoPorLuz);
+            if (Estado == EstadoJefe.Aturdido)
+            {
+                AturdidoPorLuz = true;
+                MostrarCuerpo(true);      // la luz lo deja a la vista
+                Debug.Log("[Apofis] La luz de las antorchas lo aturde " + aturdimientoPorLuz + " s.");
+            }
+        }
+    }
+
+    void PonerOscuridad(bool oscuro)
+    {
+        Oscuro = oscuro;
+        if (oscuro) ApagarAntorchas();
+        else EncenderAntorchas();
+        MostrarCuerpo(!oscuro);
+        Debug.Log("[Apofis] " + (oscuro ? "Apaga las antorchas: solo se ven sus ojos." : "Las antorchas vuelven a arder."));
+        OnOscuridadCambiada?.Invoke(this, oscuro);
+    }
+
+    void ApagarAntorchas()
+    {
+        if (antorchas == null) return;
+        foreach (Antorcha a in antorchas) if (a != null) a.Apagar();
+    }
+
+    void EncenderAntorchas()
+    {
+        if (antorchas == null) return;
+        foreach (Antorcha a in antorchas) if (a != null) a.Encender();
+    }
+
+    void MostrarCuerpo(bool visible)
+    {
+        foreach (Renderer r in cuerpoVisible) if (r != null) r.enabled = visible;
+    }
+
+    public bool CuerpoVisible => cuerpoVisible.Count == 0 || cuerpoVisible[0] == null || cuerpoVisible[0].enabled;
+
+    // ---------------------------------------------------------------- configuracion
+
+    // Crea los ataques, las fases, las antorchas y los ojos. Reemplaza lo que hubiera.
+    public void Configurar()
+    {
+        nombreJefe = "Apofis";
+        vidaMaxima = 70f;
+        pausaAlActivarse = 1.5f;
+        tiempoCambioDeFase = 2f;
+        inmunidadTrasAturdir = 1f;
+        colorExpuesto = new Color(1f, 0.75f, 0.3f);
+        colorAturdido = new Color(1f, 0.95f, 0.6f);     // deslumbrado
+
+        foreach (AtaqueBase viejo in GetComponents<AtaqueBase>()) Borrar(viejo);
+        CrearAntorchas();
+        CrearOjos();
+
+        var ondas = gameObject.AddComponent<AtaqueCarga>();
+        ondas.nombre = "Ondas por el suelo";
+        ondas.tiempoAnuncio = 1f;                    // se enrosca antes de lanzarse
+        ondas.colorAnuncio = new Color(1f, 0.3f, 0.2f);
+        ondas.ventanaCastigo = 1.5f;
+        ondas.velocidad = 10f;
+        ondas.distanciaMaxima = 16f;
+        ondas.radioGolpe = 2.5f;
+        ondas.amplitudOnda = 3f;
+        ondas.longitudOnda = 6f;
+        ondas.velocidadRegreso = 7f;
+
+        var veneno = gameObject.AddComponent<AtaqueProyectil>();
+        veneno.nombre = "Veneno en arco";
+        veneno.tiempoAnuncio = 0.8f;
+        veneno.colorAnuncio = new Color(0.5f, 1f, 0.3f);
+        veneno.ventanaCastigo = 1.5f;
+        veneno.gravedad = 15f;
+        veneno.anguloLanzamiento = 50f;
+        veneno.velocidad = 10f;
+        veneno.tamano = 0.6f;
+        veneno.colorPrueba = new Color(0.3f, 0.9f, 0.2f);
+        veneno.proyectilesPorRafaga = 3;
+        veneno.anguloAbanico = 20f;
+        veneno.rafagas = 2;
+        veneno.tiempoEntreRafagas = 0.5f;
+        veneno.apuntarAlJugador = true;
+
+        var arena = gameObject.AddComponent<AtaqueArea>();
+        arena.nombre = "Arena del techo";
+        arena.tiempoAnuncio = 0.6f;
+        arena.colorAnuncio = new Color(0.95f, 0.8f, 0.5f);
+        arena.ventanaCastigo = 0.5f;
+        arena.donde = AtaqueArea.Donde.SobreElJugador;
+        arena.radio = 1.8f;
+        arena.cantidad = 3;
+        arena.separacion = 4.5f;
+        arena.tiempoAviso = 1.2f;
+        arena.duracionActiva = 0.5f;
+        arena.colorAviso = new Color(0.95f, 0.8f, 0.45f, 0.35f);
+
+        fases = new[]
+        {
+            new FaseJefe { nombre = "Fase 1: ondas y veneno", empiezaConVida = 1f,
+                           ataques = new AtaqueBase[] { ondas, veneno }, pausaEntreAtaques = 1.2f },
+            new FaseJefe { nombre = "Fase 2: oscuridad y arena", empiezaConVida = 0.5f,
+                           ataques = new AtaqueBase[] { arena, veneno, ondas }, pausaEntreAtaques = 0.9f },
+        };
+    }
+
+    void CrearAntorchas()
+    {
+        Transform viejo = transform.Find("Antorchas");
+        if (viejo != null) Borrar(viejo.gameObject);
+
+        var contenedor = new GameObject("Antorchas").transform;
+        contenedor.position = transform.position;
+        contenedor.SetParent(transform, true);        // conserva escala 1 en el mundo
+
+        antorchas = new Antorcha[AntorchasPorDefecto.Length];
+        for (int i = 0; i < antorchas.Length; i++)
+            antorchas[i] = CrearAntorcha("Antorcha_" + (i + 1), transform.position + AntorchasPorDefecto[i], contenedor);
+    }
+
+    static Antorcha CrearAntorcha(string nombre, Vector3 posicion, Transform padre)
+    {
+        var go = new GameObject(nombre);
+        go.transform.SetParent(padre, false);
+        go.transform.position = posicion;
+        go.transform.localScale = Vector3.one;
+        var caja = go.AddComponent<BoxCollider>();     // blanco de los disparos
+        caja.isTrigger = true;
+        caja.size = new Vector3(1.2f, 1.8f, 1.2f);
+
+        GameObject palo = Pieza(PrimitiveType.Cylinder, "Palo", go.transform, new Vector3(0f, -0.4f, 0f),
+                                new Vector3(0.15f, 0.5f, 0.15f));
+        Colorear(palo, new Color(0.35f, 0.22f, 0.1f), false);
+        GameObject llama = Pieza(PrimitiveType.Sphere, "Llama", go.transform, new Vector3(0f, 0.35f, 0f),
+                                 Vector3.one * 0.45f);
+        Colorear(llama, new Color(1f, 0.55f, 0.1f), true);
+
+        var luzGo = new GameObject("Luz");
+        luzGo.transform.SetParent(go.transform, false);
+        luzGo.transform.localPosition = new Vector3(0f, 0.4f, -0.5f);
+        Light luz = luzGo.AddComponent<Light>();
+        luz.type = LightType.Point;
+        luz.range = 9f;
+        luz.intensity = 3f;
+        luz.color = new Color(1f, 0.6f, 0.25f);
+
+        // Despues de crear los hijos: en Play, AddComponent llama a Awake al momento.
+        Antorcha a = go.AddComponent<Antorcha>();
+        a.luz = luz;
+        a.llama = llama;
+        return a;
+    }
+
+    void CrearOjos()
+    {
+        if (ojos != null) Borrar(ojos);
+        Transform viejo = transform.Find("Ojos");
+        if (viejo != null) Borrar(viejo.gameObject);
+
+        // Arriba y al frente (hacia la camara, z negativo) de la capsula de prueba.
+        // Medida a mano: Collider.bounds sale vacio en un objeto recien creado.
+        Vector3 extremos = Vector3.one * 1.5f;
+        Vector3 ls = transform.lossyScale;
+        if (GetComponent<Collider>() is CapsuleCollider cap)
+            extremos = new Vector3(cap.radius * ls.x, cap.height * 0.5f * ls.y, cap.radius * ls.z);
+        else if (GetComponent<Collider>() is BoxCollider caja)
+            extremos = Vector3.Scale(caja.size * 0.5f, ls);
+        Vector3 centro = transform.position + new Vector3(-extremos.x * 0.35f, extremos.y * 0.65f, -extremos.z * 0.9f);
+
+        var raiz = new GameObject("Ojos").transform;
+        raiz.position = centro;
+        raiz.SetParent(transform, true);
+        for (int i = 0; i < 2; i++)
+        {
+            GameObject ojo = Pieza(PrimitiveType.Sphere, "Ojo_" + (i == 0 ? "I" : "D"), raiz,
+                                   Vector3.zero, Vector3.one * 0.35f);
+            ojo.transform.position = centro + new Vector3(i == 0 ? -0.35f : 0.35f, 0f, 0f);
+            Colorear(ojo, new Color(1f, 0.05f, 0.05f), true);
+        }
+        ojos = raiz.gameObject;
+    }
+
+    // Pieza visual sin collider, con tamano en metros del mundo.
+    static GameObject Pieza(PrimitiveType tipo, string nombre, Transform padre, Vector3 posicionLocal, Vector3 tamano)
+    {
+        GameObject go = GameObject.CreatePrimitive(tipo);
+        go.name = nombre;
+        Collider col = go.GetComponent<Collider>();
+        if (Application.isPlaying) Destroy(col); else DestroyImmediate(col);
+        go.transform.SetParent(padre, false);
+        go.transform.localPosition = posicionLocal;
+        Vector3 escalaPadre = padre.lossyScale;
+        go.transform.localScale = new Vector3(tamano.x / escalaPadre.x, tamano.y / escalaPadre.y, tamano.z / escalaPadre.z);
+        return go;
+    }
+
+    // Material provisional. El menu "Crear prefabs de jefes" lo cambia por materiales guardados
+    // en Assets/Integrante2/Materiales (un material creado aqui no se guarda dentro del prefab).
+    static void Colorear(GameObject go, Color color, bool sinLuz)
+    {
+        Shader s = Shader.Find(sinLuz ? "Universal Render Pipeline/Unlit" : "Universal Render Pipeline/Lit");
+        if (s == null) s = Shader.Find(sinLuz ? "Sprites/Default" : "Standard");
+        go.GetComponent<Renderer>().sharedMaterial = new Material(s) { color = color };
+    }
+
+    static void Borrar(UnityEngine.Object o)
+    {
+        if (Application.isPlaying) Destroy(o);
+        else DestroyImmediate(o);
+    }
+}

@@ -14,6 +14,9 @@ public static class ProbarJefeEnEscena
     [MenuItem("UNIT-404/Integrante 2/Probar jefe/Tiamat")]
     public static void Tiamat() { Poner("Assets/Integrante2/Prefabs/Tiamat.prefab"); }
 
+    [MenuItem("UNIT-404/Integrante 2/Probar jefe/Apofis")]
+    public static void Apofis() { Poner("Assets/Integrante2/Prefabs/Apofis.prefab"); }
+
     public static GameObject Poner(string rutaPrefab)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(rutaPrefab);

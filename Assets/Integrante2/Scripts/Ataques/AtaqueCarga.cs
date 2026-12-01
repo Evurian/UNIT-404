@@ -15,6 +15,13 @@ public class AtaqueCarga : AtaqueBase
     [Tooltip("Capas contra las que se detiene la carga (paredes, suelo...).")]
     public LayerMask capasQueDetienen = ~0;
 
+    [Header("Ondas (Apofis avanzando por el suelo)")]
+    [Tooltip("Altura de las ondas en metros (0 = carga recta). El jefe sube y baja en arcos desde el suelo: " +
+             "se esquiva pasando por debajo de un arco o por encima.")]
+    public float amplitudOnda = 0f;
+    [Tooltip("Metros recorridos entre dos puntos bajos de la onda.")]
+    public float longitudOnda = 6f;
+
     [Header("Regreso")]
     public bool volverAlOrigen = true;
     public float velocidadRegreso = 6f;
@@ -29,13 +36,15 @@ public class AtaqueCarga : AtaqueBase
 
         bool golpeo = false;
         float recorrido = 0f;
+        Vector3 sobreElSuelo = inicio;     // posicion sin la onda
         while (recorrido < distanciaMaxima)
         {
             float paso = velocidad * jefe.DeltaFijo;
             if (ChocaConEntorno(jefe, direccion, paso)) break;
 
-            jefe.MoverA(jefe.Posicion + direccion * paso);
+            sobreElSuelo += direccion * paso;
             recorrido += paso;
+            jefe.MoverA(sobreElSuelo + Vector3.up * AlturaOnda(recorrido));
 
             if (!golpeo && jefe.JugadorDentroDe(radioGolpe))
             {
@@ -53,6 +62,13 @@ public class AtaqueCarga : AtaqueBase
             jefe.MoverA(siguiente);
             yield return new WaitForFixedUpdate();
         }
+    }
+
+    // 0 en el suelo y "amplitudOnda" en lo alto de cada arco.
+    public float AlturaOnda(float recorrido)
+    {
+        if (amplitudOnda <= 0f || longitudOnda <= 0f) return 0f;
+        return amplitudOnda * 0.5f * (1f - Mathf.Cos(2f * Mathf.PI * recorrido / longitudOnda));
     }
 
     bool ChocaConEntorno(JefeBase jefe, Vector3 direccion, float paso)

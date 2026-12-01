@@ -1,7 +1,8 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
-// Area: marca una zona (aviso amarillo), espera y luego la zona hace dano (rojo).
+// Area: marca una o varias zonas (aviso amarillo), espera y luego las zonas hacen dano (rojo).
 // Ejemplos: arena que cae del techo (Apofis), zonas de tiempo de Cronos, lluvia de rocas.
 public class AtaqueArea : AtaqueBase
 {
@@ -10,6 +11,10 @@ public class AtaqueArea : AtaqueBase
     [Header("Area")]
     public Donde donde = Donde.SobreElJugador;
     public float radio = 2.5f;
+    [Tooltip("Numero de zonas. Con mas de una se reparten en fila (en horizontal) centradas en el sitio elegido.")]
+    public int cantidad = 1;
+    [Tooltip("Metros entre los centros de dos zonas seguidas.")]
+    public float separacion = 5f;
     [Tooltip("Tiempo que se ve la zona antes de hacer dano.")]
     public float tiempoAviso = 1f;
     [Tooltip("Tiempo que la zona hace dano.")]
@@ -17,25 +22,35 @@ public class AtaqueArea : AtaqueBase
     public Color colorAviso = new Color(1f, 0.85f, 0.2f, 0.35f);
     public Color colorActivo = new Color(1f, 0.15f, 0.1f, 0.6f);
 
-    GameObject indicador;
+    readonly List<GameObject> indicadores = new List<GameObject>();
 
     protected override IEnumerator Golpear(JefeBase jefe, Transform objetivo)
     {
         Vector3 centro = donde == Donde.SobreElJugador ? objetivo.position : jefe.Posicion;
         if (jefe.Es2_5D) centro.z = jefe.Posicion.z;
 
-        indicador = CrearIndicador(centro);
-        Renderer r = indicador.GetComponent<Renderer>();
-        r.material = MaterialPrueba.Transparente(colorAviso);
+        var centros = new List<Vector3>();
+        int n = Mathf.Max(1, cantidad);
+        for (int i = 0; i < n; i++)
+            centros.Add(centro + Vector3.right * (i - (n - 1) * 0.5f) * separacion);
+
+        foreach (Vector3 c in centros)
+        {
+            GameObject go = CrearIndicador(c);
+            go.GetComponent<Renderer>().material = MaterialPrueba.Transparente(colorAviso);
+            indicadores.Add(go);
+        }
 
         yield return jefe.Esperar(tiempoAviso);
 
-        r.material.color = colorActivo;
+        foreach (GameObject go in indicadores)
+            if (go != null) go.GetComponent<Renderer>().material.color = colorActivo;
+
         bool golpeo = false;
         float t = 0f;
         while (t < duracionActiva)
         {
-            if (!golpeo && objetivo != null && Vector3.Distance(objetivo.position, centro) <= radio)
+            if (!golpeo && objetivo != null && DentroDeAlguna(objetivo.position, centros))
             {
                 golpeo = true;
                 DanoJugador.Golpear(objetivo.gameObject);
@@ -45,6 +60,13 @@ public class AtaqueArea : AtaqueBase
         }
 
         Detener();
+    }
+
+    bool DentroDeAlguna(Vector3 p, List<Vector3> centros)
+    {
+        foreach (Vector3 c in centros)
+            if (Vector3.Distance(p, c) <= radio) return true;
+        return false;
     }
 
     GameObject CrearIndicador(Vector3 centro)
@@ -59,7 +81,8 @@ public class AtaqueArea : AtaqueBase
 
     public override void Detener()
     {
-        if (indicador != null) Destroy(indicador);
-        indicador = null;
+        foreach (GameObject go in indicadores)
+            if (go != null) Destroy(go);
+        indicadores.Clear();
     }
 }

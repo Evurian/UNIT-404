@@ -76,8 +76,17 @@ public class AnimacionJefeTests
         yield return null;
         jefe.Stun(1f);
         Assert.AreEqual(EstadoJefe.Aturdido, jefe.Estado, "preparacion: deberia estar aturdido");
-        yield return null;
+        yield return CuadrosDelJuego(2);
         Assert.AreEqual(0f, animator.speed, 0.0001f);
+    }
+
+    // Estas pruebas avanzan con el ciclo del editor: un "yield return null" no asegura que haya
+    // pasado un Update del juego. Esto espera N cuadros reales (Time.frameCount).
+    static IEnumerator CuadrosDelJuego(int n)
+    {
+        int hasta = Time.frameCount + n;
+        float limite = Time.realtimeSinceStartup + 5f;     // si el editor deja de avanzar, que falle y no se cuelgue
+        while (Time.frameCount < hasta && Time.realtimeSinceStartup < limite) yield return null;
     }
 
     [UnityTest]

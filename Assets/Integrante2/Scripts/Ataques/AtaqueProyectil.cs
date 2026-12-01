@@ -27,6 +27,12 @@ public class AtaqueProyectil : AtaqueBase
     [Tooltip("Direccion usada si no apunta al jugador.")]
     public Vector3 direccionFija = Vector3.left;
 
+    [Header("Parabola (escupitajo en arco)")]
+    [Tooltip("0 = recto. Con gravedad se lanza hacia arriba con 'anguloLanzamiento' y la velocidad justa " +
+             "para caer sobre el jugador; el abanico abre el angulo de salida (unos caen antes y otros despues).")]
+    public float gravedad = 0f;
+    [Range(5f, 80f)] public float anguloLanzamiento = 45f;
+
     protected override IEnumerator Golpear(JefeBase jefe, Transform objetivo)
     {
         for (int r = 0; r < rafagas; r++)
@@ -61,6 +67,12 @@ public class AtaqueProyectil : AtaqueBase
             origen += baseDir * radio;
         }
 
+        if (gravedad > 0f)
+        {
+            DispararEnParabola(jefe, objetivo, origen, baseDir);
+            return;
+        }
+
         int n = Mathf.Max(1, proyectilesPorRafaga);
         for (int i = 0; i < n; i++)
         {
@@ -68,6 +80,43 @@ public class AtaqueProyectil : AtaqueBase
             Vector3 dir = Quaternion.AngleAxis(angulo, eje) * baseDir;
             Crear(origen).Lanzar(dir, velocidad, jefe.transform);
         }
+    }
+
+    // Lanza hacia arriba y hacia el jugador; la velocidad se calcula para que el proyectil
+    // central caiga donde esta el jugador. El abanico cambia el angulo de salida.
+    void DispararEnParabola(JefeBase jefe, Transform objetivo, Vector3 origen, Vector3 baseDir)
+    {
+        Vector3 horizontal = baseDir;
+        horizontal.y = 0f;
+        if (horizontal.sqrMagnitude < 0.0001f) horizontal = Vector3.left;
+        horizontal.Normalize();
+
+        float v = VelocidadParaCaerEn(objetivo != null && apuntarAlJugador ? objetivo.position : origen + horizontal * 8f, origen);
+
+        int n = Mathf.Max(1, proyectilesPorRafaga);
+        for (int i = 0; i < n; i++)
+        {
+            float extra = n > 1 ? Mathf.Lerp(-anguloAbanico * 0.5f, anguloAbanico * 0.5f, i / (float)(n - 1)) : 0f;
+            float a = Mathf.Clamp(anguloLanzamiento + extra, 1f, 89f) * Mathf.Deg2Rad;
+            Vector3 dir = horizontal * Mathf.Cos(a) + Vector3.up * Mathf.Sin(a);
+            ProyectilJefe p = Crear(origen);
+            p.Lanzar(dir, v, jefe.transform);
+            p.gravedad = gravedad;
+        }
+    }
+
+    // Tiro parabolico: v^2 = g d^2 / (2 cos^2(a) (d tan(a) - h)). Si no hay solucion, usa "velocidad".
+    public float VelocidadParaCaerEn(Vector3 destino, Vector3 origen)
+    {
+        Vector3 delta = destino - origen;
+        float h = delta.y;
+        delta.y = 0f;
+        float d = delta.magnitude;
+        float a = anguloLanzamiento * Mathf.Deg2Rad;
+        float cos = Mathf.Cos(a);
+        float denominador = 2f * cos * cos * (d * Mathf.Tan(a) - h);
+        if (d < 0.1f || denominador <= 0.0001f) return velocidad;
+        return Mathf.Clamp(Mathf.Sqrt(gravedad * d * d / denominador), 1f, 60f);
     }
 
     ProyectilJefe Crear(Vector3 posicion)

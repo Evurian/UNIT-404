@@ -15,7 +15,29 @@ public static class CrearPrefabsJefes
     public static void CrearTodos()
     {
         CrearTiamat();
+        CrearApofis();
         AssetDatabase.SaveAssets();
+    }
+
+    public static string CrearApofis()
+    {
+        // Serpiente negra (GDD 8.2). Capsula de prueba hasta tener el modelo de Blender.
+        GameObject go = Capsula("Apofis", new Vector3(3f, 3f, 3f), new Color(0.06f, 0.06f, 0.08f));
+        Apofis a = go.AddComponent<Apofis>();
+        a.Configurar();
+
+        // Las piezas que crea Configurar llevan materiales en memoria: cambiarlos por assets
+        // para que el prefab no las muestre rosas.
+        Material palo = Material("Apofis_Antorcha_Palo", new Color(0.35f, 0.22f, 0.1f));
+        Material llama = MaterialSinLuz("Apofis_Antorcha_Llama", new Color(1f, 0.55f, 0.1f));
+        Material ojo = MaterialSinLuz("Apofis_Ojos", new Color(1f, 0.05f, 0.05f));
+        foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
+        {
+            if (r.name == "Palo") r.sharedMaterial = palo;
+            else if (r.name == "Llama") r.sharedMaterial = llama;
+            else if (r.name.StartsWith("Ojo_")) r.sharedMaterial = ojo;
+        }
+        return Guardar(go);
     }
 
     public static string CrearTiamat()
@@ -148,6 +170,23 @@ public static class CrearPrefabsJefes
         if (m == null)
         {
             Shader s = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            m = new Material(s);
+            AssetDatabase.CreateAsset(m, ruta);
+        }
+        m.color = color;
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    // Sin luz: se ve igual a oscuras (llamas, ojos de Apofis).
+    static Material MaterialSinLuz(string nombre, Color color)
+    {
+        Carpeta(CarpetaMateriales);
+        string ruta = CarpetaMateriales + "/" + nombre + ".mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+        if (m == null)
+        {
+            Shader s = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
             m = new Material(s);
             AssetDatabase.CreateAsset(m, ruta);
         }
