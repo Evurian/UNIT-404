@@ -35,7 +35,7 @@ public class FaseJefe
 // Ciclo:  Inactivo -> [Esperando -> Atacando -> Castigo] -> ... -> Derrotado
 // Si el jugador muere, el jefe recupera toda su vida y vuelve a la fase 1.
 [RequireComponent(typeof(Rigidbody))]
-public class JefeBase : MonoBehaviour, IDanable
+public class JefeBase : MonoBehaviour, IDamageable
 {
     // Eventos propios para el HUD (Integrante 4). Son estaticos:
     // quien se suscriba debe desuscribirse en OnDisable.
@@ -170,7 +170,9 @@ public class JefeBase : MonoBehaviour, IDanable
         OnVidaJefeCambiada?.Invoke(this, VidaNormalizada);
     }
 
-    public void RecibirDano(float cantidad)
+    // Contrato comun (Assets/Shared/Scripts/CombatInterfaces.cs): los chips del jugador
+    // buscan IDamageable en el collider o en un padre y llaman a TakeDamage.
+    public void TakeDamage(float cantidad)
     {
         if (cantidad <= 0f) return;
         if (Estado == EstadoJefe.Inactivo || Estado == EstadoJefe.Derrotado || Estado == EstadoJefe.CambioDeFase) return;

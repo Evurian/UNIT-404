@@ -20,7 +20,7 @@ public class HudPruebaIntegrante2 : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.P))
         {
             if (jefe == null) jefe = FindFirstObjectByType<JefeBase>();
-            if (jefe != null) jefe.RecibirDano(danoPorTecla);
+            if (jefe != null) jefe.TakeDamage(danoPorTecla);
         }
         if (Input.GetKeyDown(KeyCode.R)) Anomalia.Reiniciar();
         if (Input.GetKeyDown(KeyCode.B))
