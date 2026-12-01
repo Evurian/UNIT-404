@@ -115,3 +115,7 @@ InitTestScene*.unity*
 
 # JetBrains Rider / IDEA
 .idea/
+
+# Editor-local settings and Python caches (never commit)
+ProjectSettings/SceneTemplateSettings.json
+__pycache__/
