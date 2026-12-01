@@ -24,7 +24,7 @@ public static class CrearPrefabsJefes
 
     public static string CrearChiyou()
     {
-        // Dios guerrero de bronce (GDD 8.4). Capsula de prueba hasta tener el modelo de Blender.
+        // Dios guerrero de bronce (GDD 8.4).
         GameObject go = Capsula("Chiyou", new Vector3(3f, 3.5f, 3f), new Color(0.4f, 0.25f, 0.12f));
         Chiyou c = go.AddComponent<Chiyou>();
         c.Configurar();
@@ -33,6 +33,11 @@ public static class CrearPrefabsJefes
         c.lanza.sharedMaterial = bronce;
         c.hacha.sharedMaterial = bronce;
         c.espada.sharedMaterial = Material("Chiyou_Arma_Espada", new Color(0.7f, 0.68f, 0.6f));
+
+        // Modelo de Blender (Configurar modelo > Chiyou), del alto de la capsula (7 m) y con la
+        // cara hacia la izquierda. Si aun no esta, el prefab se queda con la capsula de prueba.
+        PonerModelo(go, c, ConfigurarModeloChiyou.RutaFbx, ConfigurarModeloChiyou.RutaController,
+                    alturaModelo: 7f, giroY: 0f, cuerpo: "Chiyou_Body", "Chiyou_Head", "Chiyou_Jaw");
         return Guardar(go);
     }
 

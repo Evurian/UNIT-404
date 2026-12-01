@@ -260,4 +260,41 @@ public class ChiyouTests
         Assert.IsTrue(prefab.GetComponentsInChildren<Renderer>(true).All(r => r.sharedMaterial != null &&
                       AssetDatabase.Contains(r.sharedMaterial)), "materiales guardados como asset (si no, salen rosas)");
     }
+
+    [UnityTest]
+    public IEnumerator PrefabConModelo_AnimadoYMirandoALaIzquierda()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Integrante2/Prefabs/Chiyou.prefab");
+        Assert.IsNotNull(prefab);
+        if (prefab.transform.Find("Modelo") == null)
+            Assert.Ignore("El prefab aun usa la capsula de prueba: falta el modelo (Configurar modelo > Chiyou).");
+
+        objetoJefe = (GameObject)Object.Instantiate(prefab, new Vector3(0f, 3.5f, 0f), Quaternion.identity);
+        Chiyou c = objetoJefe.GetComponent<Chiyou>();
+        Transform modelo = objetoJefe.transform.Find("Modelo");
+        yield return null;
+
+        Assert.IsNull(objetoJefe.GetComponent<MeshRenderer>(), "la capsula de prueba ya no se ve");
+        Assert.IsNotNull(objetoJefe.GetComponent<Collider>(), "el collider del jefe se conserva");
+        Animator anim = modelo.GetComponent<Animator>();
+        Assert.IsNotNull(anim.runtimeAnimatorController, "el Animator tiene el controller con el Idle");
+        Assert.IsFalse(anim.applyRootMotion);
+        Assert.IsNotNull(modelo.GetComponent<AnimacionJefe>());
+        Assert.IsTrue(c.cuerpo != null && c.cuerpo.transform.IsChildOf(modelo), "el cuerpo es una malla del modelo");
+
+        // Mira hacia la izquierda (la arena queda a su izquierda): la cabeza, a la izquierda del centro.
+        Renderer cabeza = modelo.GetComponentsInChildren<Renderer>().First(r => r.name == "Chiyou_Head");
+        Assert.Less(cabeza.bounds.center.x, c.Posicion.x - 0.2f, "la cabeza apunta hacia -X");
+
+        // Un solo material del atlas, guardado como asset (en el prefab: en la instancia, JefeBase
+        // copia el material del cuerpo para sus destellos).
+        Assert.IsTrue(prefab.transform.Find("Modelo").GetComponentsInChildren<Renderer>().All(r =>
+                      r.sharedMaterial != null && r.sharedMaterial.name == "Chiyou_Atlas" &&
+                      AssetDatabase.Contains(r.sharedMaterial)), "todas las piezas usan Chiyou_Atlas");
+
+        // En la niebla (fase 2) no se ve nada del modelo: alas, cabeza y armadura incluidas.
+        yield return LlevarALaNiebla(c);
+        Assert.IsTrue(modelo.GetComponentsInChildren<Renderer>().All(r => !r.enabled),
+                      "en la niebla el modelo entero se oculta");
+    }
 }
