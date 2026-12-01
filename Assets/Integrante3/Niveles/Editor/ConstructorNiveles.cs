@@ -60,7 +60,7 @@ namespace Unit404.Integrante3.Herramientas
 
             // 2. Plaza central (x 40-80): primer punto de control, guerreros con átlatl en lo alto
             Suelo(r, "Suelo_Plaza", 40f, 80f, 0f);
-            for (int i = 0; i < 3; i++) Solido(r, "Terraza_Plaza_" + (i + 1), 62f, 1f + i * 2f, 10f - i * 3f, 2f, Muro, 2.5f, 3f);
+            for (int i = 0; i < 3; i++) Solido(r, "Terraza_Plaza_" + (i + 1), 62f, 1f + i * 2f, 10f - i * 3f, 2f, Muro, 2.5f, 3f - i * 0.4f);   // cada escalón algo más estrecho: sin caras coplanares
             Guardia(r, "Guerrero_Atlatl_1", new Vector3(62f, 7.5f, 2.5f));
             Guardia(r, "Guerrero_Atlatl_2", new Vector3(50f, 1.5f, -3f));
             Solido(r, "Estela_Plaza", 46f, 1.5f, 1f, 3f, Muro, -3f, 1f);
@@ -89,7 +89,7 @@ namespace Unit404.Integrante3.Herramientas
 
             // 5. Cima de la pirámide (x 160-190): portal de llegada
             Suelo(r, "Suelo_Base_Piramide", 160f, 166f, 0f);
-            for (int i = 0; i < 4; i++) Solido(r, "Terraza_Piramide_" + (i + 1), 166f + i * 2f + 12f, (i + 1), 26f - i * 4f, 2f, Muro, 0f, Fondo);
+            for (int i = 0; i < 4; i++) Solido(r, "Terraza_Piramide_" + (i + 1), 178f + i * 1.85f, (i + 1), 26f - i * 4.3f, 2f, Muro, 0f, Fondo - i * 0.6f);   // sin caras coplanares entre escalones
             Portal(r, 185f, 5f);
             Fragmentos(r, 162f, 182f, 3, 6.5f, 0f);
 
@@ -208,7 +208,7 @@ namespace Unit404.Integrante3.Herramientas
             Fragmentos(r, 132f, 156f, 3, 6.5f, -3f);
 
             // 5. Cima (x 160-190): portal de llegada
-            for (int i = 0; i < 3; i++) Solido(r, "Escalon_Cima_" + (i + 1), 175f + i * 2f, (6f + i * 1.5f) / 2f, 30f - i * 4f, 6f + i * 1.5f, Muro);
+            for (int i = 0; i < 3; i++) Solido(r, "Escalon_Cima_" + (i + 1), 175f + i * 1.85f, (6f + i * 1.5f) / 2f, 30f - i * 4.3f, 6f + i * 1.5f, Muro, 0f, Fondo - i * 0.6f);   // sin caras coplanares
             Portal(r, 186f, 9f);
             Anillo(r, 168f, 13f);
             Fragmentos(r, 162f, 180f, 3, 10.5f, 0f);
