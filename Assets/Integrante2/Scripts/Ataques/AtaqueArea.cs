@@ -28,7 +28,7 @@ public class AtaqueArea : AtaqueBase
         Renderer r = indicador.GetComponent<Renderer>();
         r.material = MaterialPrueba.Transparente(colorAviso);
 
-        yield return new WaitForSeconds(tiempoAviso);
+        yield return jefe.Esperar(tiempoAviso);
 
         r.material.color = colorActivo;
         bool golpeo = false;
@@ -40,7 +40,7 @@ public class AtaqueArea : AtaqueBase
                 golpeo = true;
                 DanoJugador.Golpear(objetivo.gameObject);
             }
-            t += Time.deltaTime;
+            t += LocalTime.Delta(jefe.Posicion);
             yield return null;
         }
 

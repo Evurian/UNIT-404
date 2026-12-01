@@ -82,6 +82,23 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
     public bool Es2_5D => LevelSettings.Instance != null && LevelSettings.Instance.mode == FlightMode.Mode2_5D;
     public Vector3 Posicion => rb.position;
 
+    // Chip Ralenti cronal (Assets/Shared/Scripts/LocalTime.cs): el tiempo del jefe va mas lento
+    // si esta dentro del campo. Ataques y esperas del combate usan estas ayudas en vez de
+    // Time.deltaTime / Time.fixedDeltaTime / WaitForSeconds.
+    public float EscalaTiempo => LocalTime.Scale(Posicion);
+    public float DeltaFijo => Time.fixedDeltaTime * EscalaTiempo;
+
+    // Como WaitForSeconds, pero en tiempo local: dentro del campo de ralenti tarda mas.
+    public IEnumerator Esperar(float segundos)
+    {
+        float t = 0f;
+        while (t < segundos)
+        {
+            yield return null;
+            t += LocalTime.Delta(Posicion);
+        }
+    }
+
     Rigidbody rb;
     AudioSource fuenteAudio;
     Vector3 posicionInicial;
@@ -180,7 +197,7 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
 
     IEnumerator Aturdimiento(float segundos)
     {
-        yield return new WaitForSeconds(segundos);
+        yield return Esperar(segundos);
         aturdimiento = null;
         aturdibleDesde = Time.time + inmunidadTrasAturdir;
         Estado = EstadoJefe.Esperando;
@@ -240,7 +257,7 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
 
     IEnumerator Combate(float pausaInicial)
     {
-        if (pausaInicial > 0f) yield return new WaitForSeconds(pausaInicial);
+        if (pausaInicial > 0f) yield return Esperar(pausaInicial);
 
         while (Estado != EstadoJefe.Derrotado)
         {
@@ -262,11 +279,11 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
 
             Estado = EstadoJefe.Castigo;
             PonerColor(ColorDeEstado());
-            yield return new WaitForSeconds(ataque.ventanaCastigo);
+            yield return Esperar(ataque.ventanaCastigo);
 
             Estado = EstadoJefe.Esperando;
             PonerColor(ColorDeEstado());
-            yield return new WaitForSeconds(fase.pausaEntreAtaques);
+            yield return Esperar(fase.pausaEntreAtaques);
         }
     }
 
@@ -280,7 +297,7 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
         Debug.Log("[JefeBase] " + nombreJefe + " pasa a " + fases[FaseActual].nombre);
 
         Destello(colorDano, tiempoCambioDeFase);
-        yield return new WaitForSeconds(tiempoCambioDeFase);
+        yield return Esperar(tiempoCambioDeFase);
         Estado = EstadoJefe.Esperando;
     }
 
@@ -377,7 +394,7 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
     IEnumerator DestelloRutina(Color color, float segundos)
     {
         PonerColor(color);
-        yield return new WaitForSeconds(segundos);
+        yield return Esperar(segundos);
         PonerColor(ColorDeEstado());
         destello = null;
     }

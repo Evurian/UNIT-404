@@ -31,7 +31,7 @@ public class AtaqueCarga : AtaqueBase
         float recorrido = 0f;
         while (recorrido < distanciaMaxima)
         {
-            float paso = velocidad * Time.fixedDeltaTime;
+            float paso = velocidad * jefe.DeltaFijo;
             if (ChocaConEntorno(jefe, direccion, paso)) break;
 
             jefe.MoverA(jefe.Posicion + direccion * paso);
@@ -49,7 +49,7 @@ public class AtaqueCarga : AtaqueBase
 
         while (Vector3.Distance(jefe.Posicion, inicio) > 0.05f)
         {
-            Vector3 siguiente = Vector3.MoveTowards(jefe.Posicion, inicio, velocidadRegreso * Time.fixedDeltaTime);
+            Vector3 siguiente = Vector3.MoveTowards(jefe.Posicion, inicio, velocidadRegreso * jefe.DeltaFijo);
             jefe.MoverA(siguiente);
             yield return new WaitForFixedUpdate();
         }

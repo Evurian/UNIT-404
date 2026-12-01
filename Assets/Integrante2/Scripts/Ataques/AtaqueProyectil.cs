@@ -41,7 +41,7 @@ public class AtaqueProyectil : AtaqueBase
                 DispararDesde(jefe, objetivo, jefe.Posicion, true);
             }
 
-            if (r < rafagas - 1) yield return new WaitForSeconds(tiempoEntreRafagas);
+            if (r < rafagas - 1) yield return jefe.Esperar(tiempoEntreRafagas);
         }
     }
 

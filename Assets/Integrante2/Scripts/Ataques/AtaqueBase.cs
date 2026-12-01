@@ -29,7 +29,7 @@ public abstract class AtaqueBase : MonoBehaviour
     {
         jefe.ReproducirSonido(sonidoAnuncio);
         jefe.Destello(colorAnuncio, tiempoAnuncio);
-        yield return new WaitForSeconds(tiempoAnuncio);
+        yield return jefe.Esperar(tiempoAnuncio);
     }
 
     protected abstract IEnumerator Golpear(JefeBase jefe, Transform objetivo);

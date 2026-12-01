@@ -55,7 +55,7 @@ public class ProyectilJefe : MonoBehaviour, IReflectable
 
     void FixedUpdate()
     {
-        rb.MovePosition(rb.position + direccion * velocidad * Time.fixedDeltaTime);
+        rb.MovePosition(rb.position + direccion * velocidad * Time.fixedDeltaTime * LocalTime.Scale(rb.position));
     }
 
     void OnTriggerEnter(Collider otro)
