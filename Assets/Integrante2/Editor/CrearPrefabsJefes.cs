@@ -21,8 +21,109 @@ public static class CrearPrefabsJefes
     public static string CrearTiamat()
     {
         GameObject go = Capsula("Tiamat", new Vector3(3f, 3f, 3f), new Color(0.08f, 0.2f, 0.45f));
-        go.AddComponent<Tiamat>().Configurar();
+        Tiamat t = go.AddComponent<Tiamat>();
+        t.Configurar();
+        // Modelo de Blender (UNIT-404 > Integrante 2 > Configurar modelo > Tiamat). Si aun no esta,
+        // el prefab se queda con la capsula de prueba.
+        PonerModelo(go, t, ConfigurarModeloTiamat.RutaFbx, ConfigurarModeloTiamat.RutaController,
+                    alturaModelo: 8f, giroY: 150f, cuerpo: "Tiamat_Body");
         return Guardar(go);
+    }
+
+    // Pone el modelo animado como hijo del jefe, apoyado en la base del collider y con la altura
+    // pedida (en metros). La capsula deja de verse pero su collider sigue siendo el del jefe.
+    // giroY orienta el modelo: el jefe emerge a la derecha de la arena y mira hacia la izquierda.
+    static void PonerModelo(GameObject jefe, JefeBase jb, string rutaFbx, string rutaController,
+                            float alturaModelo, float giroY, string cuerpo)
+    {
+        var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(rutaFbx);
+        if (fbx == null) return;
+
+        Object.DestroyImmediate(jefe.GetComponent<MeshRenderer>());
+        Object.DestroyImmediate(jefe.GetComponent<MeshFilter>());
+
+        // Medirlo suelto, en el origen y sin girar ni escalar: dentro de la jerarquia escalada del
+        // jefe la medida de las mallas con huesos salia mal (el modelo quedaba de 2.7 o 5.4 m).
+        var modelo = (GameObject)PrefabUtility.InstantiatePrefab(fbx);
+        modelo.name = "Modelo";
+        modelo.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+        modelo.transform.localScale = Vector3.one;
+        Bounds b = Limites(modelo);
+        float s = alturaModelo / Mathf.Max(b.size.y, 0.001f);
+
+        // Base del collider del jefe en el mundo (sin depender de Collider.bounds, que en el editor
+        // sale desactualizado en un objeto recien creado).
+        float baseY = jefe.transform.position.y;
+        if (jefe.GetComponent<Collider>() is CapsuleCollider cap)
+            baseY += (cap.center.y - cap.height * 0.5f) * jefe.transform.lossyScale.y;
+
+        // Girar, escalar y colocar: el centro (x, z) del modelo sobre el jefe y su punto mas bajo
+        // en la base del collider.
+        Quaternion giro = Quaternion.Euler(0f, giroY, 0f);
+        Vector3 centro = giro * new Vector3(b.center.x, 0f, b.center.z) * s;
+        Vector3 pos = new Vector3(jefe.transform.position.x - centro.x,
+                                  baseY - b.min.y * s,
+                                  jefe.transform.position.z - centro.z);
+        modelo.transform.SetPositionAndRotation(pos, giro);
+        modelo.transform.localScale = Vector3.one * s;
+        modelo.transform.SetParent(jefe.transform, true);   // conserva el tamano en el mundo
+
+        var animator = modelo.GetComponent<Animator>();
+        if (animator == null) animator = modelo.AddComponent<Animator>();
+        animator.runtimeAnimatorController =
+            AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(rutaController);
+        animator.applyRootMotion = false;
+        modelo.AddComponent<AnimacionJefe>().jefe = jb;
+
+        Transform t = Buscar(modelo.transform, cuerpo);
+        if (t != null) jb.cuerpo = t.GetComponent<Renderer>();
+    }
+
+    // Limites reales en el mundo. Renderer.bounds de un SkinnedMeshRenderer recien instanciado
+    // no esta calculado todavia (salia una caja enorme y el modelo quedaba diminuto), asi que
+    // se hornea la malla deformada y se miden sus vertices.
+    static Bounds Limites(GameObject go)
+    {
+        bool hay = false;
+        Bounds b = new Bounds();
+        var temp = new Mesh();
+        foreach (Renderer r in go.GetComponentsInChildren<Renderer>())
+        {
+            Vector3[] vs;
+            Matrix4x4 m;
+            if (r is SkinnedMeshRenderer s)
+            {
+                s.BakeMesh(temp, true);           // ya incluye la escala del objeto
+                vs = temp.vertices;
+                m = Matrix4x4.TRS(s.transform.position, s.transform.rotation, Vector3.one);
+            }
+            else
+            {
+                MeshFilter mf = r.GetComponent<MeshFilter>();
+                if (mf == null || mf.sharedMesh == null) continue;
+                vs = mf.sharedMesh.vertices;
+                m = r.transform.localToWorldMatrix;
+            }
+            foreach (Vector3 v in vs)
+            {
+                Vector3 p = m.MultiplyPoint3x4(v);
+                if (!hay) { b = new Bounds(p, Vector3.zero); hay = true; }
+                else b.Encapsulate(p);
+            }
+        }
+        Object.DestroyImmediate(temp);
+        return b;
+    }
+
+    static Transform Buscar(Transform raiz, string nombre)
+    {
+        if (raiz.name == nombre) return raiz;
+        foreach (Transform h in raiz)
+        {
+            Transform r = Buscar(h, nombre);
+            if (r != null) return r;
+        }
+        return null;
     }
 
     static GameObject Capsula(string nombre, Vector3 escala, Color color)
