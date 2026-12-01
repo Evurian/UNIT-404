@@ -139,8 +139,11 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
         OnFaseCambiada = null;
     }
 
-    void OnEnable()  { GameEvents.OnPlayerDied += Reiniciar; }
-    void OnDisable() { GameEvents.OnPlayerDied -= Reiniciar; }
+    // Contrato comun (ACUERDOS 5): el jefe vuelve a la fase 1 cuando el jugador reaparece.
+    // OnPlayerRespawned llega en todos los casos (sin vidas, sin combustible, caida al vacio);
+    // OnPlayerDied solo en el primero.
+    void OnEnable()  { GameEvents.OnPlayerRespawned += Reiniciar; }
+    void OnDisable() { GameEvents.OnPlayerRespawned -= Reiniciar; }
 
     void Start()
     {
@@ -205,12 +208,22 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
         combate = StartCoroutine(Combate(0f));
     }
 
+    // Proyectiles de este jefe que siguen en el aire (tambien los reflejados):
+    // al reiniciar no deben golpear al jugador recien aparecido ni al jefe con la vida llena.
+    void BorrarProyectiles()
+    {
+        foreach (ProyectilJefe p in FindObjectsByType<ProyectilJefe>(FindObjectsSortMode.None))
+            if (p.Dueno == transform) Destroy(p.gameObject);
+    }
+
     // El jefe recupera toda su vida y vuelve a la fase 1 (GDD 5.6).
     public void Reiniciar()
     {
         if (Estado == EstadoJefe.Derrotado) return;
 
+        Debug.Log("[JefeBase] " + nombreJefe + " reiniciado: vida llena y fase 1.");
         DetenerCombate();
+        BorrarProyectiles();
         aturdibleDesde = 0f;
         Vida = vidaMaxima;
         FaseActual = 0;

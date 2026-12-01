@@ -16,6 +16,7 @@ public class ProyectilJefe : MonoBehaviour, IReflectable
     public float danoReflejado = 3f;
 
     public bool Reflejado { get; private set; }
+    public Transform Dueno => dueno;      // quien lo disparo (el jefe)
 
     Rigidbody rb;
     Vector3 direccion = Vector3.forward;
