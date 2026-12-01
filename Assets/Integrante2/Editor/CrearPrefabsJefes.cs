@@ -87,6 +87,8 @@ public static class CrearPrefabsJefes
             c.reloj = relojModelo.GetComponent<Renderer>();
             c.reloj.sharedMaterial = materialReloj;
         }
+        // Crin, cola de pelo y chispas no chocan: son mechones y particulas.
+        PonerCuerpo(go, modelo, "mane", "tail", "Crin", "Cola", "Chispas", "Ojo", "Parpado", "Reloj");
         return Guardar(go);
     }
 
@@ -108,6 +110,7 @@ public static class CrearPrefabsJefes
             a.ojosModelo = new[] { Buscar(modelo.transform, "Eye_L"), Buscar(modelo.transform, "Eye_R") }
                 .Where(x => x != null).Select(x => x.GetComponent<Renderer>()).Where(r => r != null).ToArray();
         }
+        PonerCuerpo(go, modelo, "Eye");
 
         // Las piezas que crea Configurar llevan materiales en memoria: cambiarlos por assets
         // para que el prefab no las muestre rosas.
@@ -130,8 +133,9 @@ public static class CrearPrefabsJefes
         t.Configurar();
         // Modelo de Blender (UNIT-404 > Integrante 2 > Configurar modelo > Tiamat). Si aun no esta,
         // el prefab se queda con la capsula de prueba.
-        PonerModelo(go, t, ConfigurarModeloTiamat.RutaFbx, ConfigurarModeloTiamat.RutaController,
-                    alturaModelo: 8f, giroY: 150f, cuerpo: "Tiamat_Body");
+        GameObject modelo = PonerModelo(go, t, ConfigurarModeloTiamat.RutaFbx, ConfigurarModeloTiamat.RutaController,
+                                        alturaModelo: 8f, giroY: 150f, cuerpo: "Tiamat_Body");
+        PonerCuerpo(go, modelo, "Fing", "Skirt", "Lid", "Jaw", "Eyes", "Crest", "IK_", "Pole");
         return Guardar(go);
     }
 
@@ -187,6 +191,17 @@ public static class CrearPrefabsJefes
         Transform t = Buscar(modelo.transform, cuerpo);
         if (t != null) jb.cuerpo = t.GetComponent<Renderer>();
         return modelo;
+    }
+
+    // Colliders en los huesos del modelo para que todo el cuerpo sea blanco y golpee al tocarlo
+    // (CollidersCuerpo y ContactoCuerpoJefe). La capsula del jefe se queda: tiene el tag Jefe y los
+    // ataques la usan como referencia. Chiyou aun no: sus armas se van a redisenar.
+    static void PonerCuerpo(GameObject jefe, GameObject modelo, params string[] excluir)
+    {
+        if (modelo == null) return;
+        int n = CollidersCuerpo.Poner(modelo, jefe.layer, excluir);
+        jefe.AddComponent<ContactoCuerpoJefe>();
+        Debug.Log("[Integrante2] " + jefe.name + ": " + n + " colliders en el cuerpo del modelo");
     }
 
     // Giro en Y que lleva la cara (promedio de las piezas nombradas) a la izquierda del centro.
