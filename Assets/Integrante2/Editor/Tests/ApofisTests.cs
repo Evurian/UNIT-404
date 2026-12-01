@@ -291,8 +291,42 @@ public class ApofisTests
         Assert.AreEqual(2, a.fases.Length);
         Assert.IsTrue(a.fases.All(f => f.ataques.All(x => x != null)), "los ataques de las fases estan en el prefab");
         Assert.AreEqual(4, a.antorchas.Count(t => t != null && t.transform.IsChildOf(prefab.transform)));
-        Assert.IsNotNull(a.ojos);
+        Assert.IsTrue(a.ojos != null || (a.ojosModelo != null && a.ojosModelo.Length == 2),
+                      "ojos de prueba o del modelo (lo unico que se ve a oscuras)");
         Assert.IsTrue(prefab.GetComponentsInChildren<Renderer>(true).All(r => r.sharedMaterial != null &&
                       AssetDatabase.Contains(r.sharedMaterial)), "materiales guardados como asset (si no, salen rosas)");
+    }
+
+    [UnityTest]
+    public IEnumerator PrefabConModelo_MiraALaIzquierdaYASusOjosNoSeLosTragaLaOscuridad()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Integrante2/Prefabs/Apofis.prefab");
+        Assert.IsNotNull(prefab);
+        if (prefab.transform.Find("Modelo") == null)
+            Assert.Ignore("El prefab aun usa la capsula de prueba: falta el modelo (Configurar modelo > Apofis).");
+
+        objetoJefe = (GameObject)Object.Instantiate(prefab, new Vector3(0f, 3f, 0f), Quaternion.identity);
+        Apofis a = objetoJefe.GetComponent<Apofis>();
+        Transform modelo = objetoJefe.transform.Find("Modelo");
+        yield return null;
+
+        Assert.IsNull(objetoJefe.GetComponent<MeshRenderer>(), "la capsula de prueba ya no se ve");
+        Animator anim = modelo.GetComponent<Animator>();
+        Assert.IsNotNull(anim.runtimeAnimatorController, "el Animator tiene el controller con el Idle");
+        Assert.IsTrue(a.cuerpo != null && a.cuerpo.transform.IsChildOf(modelo), "el cuerpo es una malla del modelo");
+        Assert.AreEqual(2, a.ojosModelo.Length);
+        Assert.IsTrue(a.ojosModelo.All(r => r != null && r.transform.IsChildOf(modelo)));
+
+        // Mira hacia la izquierda (la arena queda a su izquierda): los ojos, a la izquierda del jefe.
+        float ojosX = a.ojosModelo.Average(r => r.bounds.center.x);
+        Assert.Less(ojosX, a.Posicion.x - 0.5f, "la cabeza apunta hacia -X");
+
+        // A oscuras se ocultan el cuerpo y las puas, pero no los ojos.
+        a.pausaAlActivarse = 0f;
+        yield return LlevarALaOscuridad(a);
+        Assert.IsFalse(a.CuerpoVisible);
+        Assert.IsTrue(a.ojosModelo.All(r => r.enabled), "los ojos siguen visibles");
+        Assert.IsTrue(modelo.GetComponentsInChildren<Renderer>().Where(r => !a.EsOjo(r)).All(r => !r.enabled),
+                      "todo lo demas del modelo se oculta");
     }
 }

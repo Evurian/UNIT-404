@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -48,10 +49,22 @@ public static class CrearPrefabsJefes
 
     public static string CrearApofis()
     {
-        // Serpiente negra (GDD 8.2). Capsula de prueba hasta tener el modelo de Blender.
+        // Serpiente negra (GDD 8.2).
         GameObject go = Capsula("Apofis", new Vector3(3f, 3f, 3f), new Color(0.06f, 0.06f, 0.08f));
         Apofis a = go.AddComponent<Apofis>();
         a.Configurar();
+
+        // Modelo de Blender (Configurar modelo > Apofis). Mira hacia la izquierda segun sus ojos.
+        // Con el modelo, los ojos de prueba sobran: a oscuras se ven los del modelo.
+        GameObject modelo = PonerModelo(go, a, ConfigurarModeloApofis.RutaFbx, ConfigurarModeloApofis.RutaController,
+                                        alturaModelo: 7f, giroY: 0f, cuerpo: "Apophis_Body", "Eye_L", "Eye_R");
+        if (modelo != null)
+        {
+            if (a.ojos != null) Object.DestroyImmediate(a.ojos);
+            a.ojos = null;
+            a.ojosModelo = new[] { Buscar(modelo.transform, "Eye_L"), Buscar(modelo.transform, "Eye_R") }
+                .Where(x => x != null).Select(x => x.GetComponent<Renderer>()).Where(r => r != null).ToArray();
+        }
 
         // Las piezas que crea Configurar llevan materiales en memoria: cambiarlos por assets
         // para que el prefab no las muestre rosas.
@@ -82,11 +95,14 @@ public static class CrearPrefabsJefes
     // Pone el modelo animado como hijo del jefe, apoyado en la base del collider y con la altura
     // pedida (en metros). La capsula deja de verse pero su collider sigue siendo el del jefe.
     // giroY orienta el modelo: el jefe emerge a la derecha de la arena y mira hacia la izquierda.
-    static void PonerModelo(GameObject jefe, JefeBase jb, string rutaFbx, string rutaController,
-                            float alturaModelo, float giroY, string cuerpo)
+    // Si se dan "cara" (nombres de piezas de la cabeza, p. ej. los ojos), el giro se calcula para que
+    // la cara quede hacia la izquierda (-X) y giroY no se usa.
+    // Devuelve el modelo, o null si el FBX aun no existe (el prefab se queda con la capsula).
+    static GameObject PonerModelo(GameObject jefe, JefeBase jb, string rutaFbx, string rutaController,
+                                  float alturaModelo, float giroY, string cuerpo, params string[] cara)
     {
         var fbx = AssetDatabase.LoadAssetAtPath<GameObject>(rutaFbx);
-        if (fbx == null) return;
+        if (fbx == null) return null;
 
         Object.DestroyImmediate(jefe.GetComponent<MeshRenderer>());
         Object.DestroyImmediate(jefe.GetComponent<MeshFilter>());
@@ -99,6 +115,7 @@ public static class CrearPrefabsJefes
         modelo.transform.localScale = Vector3.one;
         Bounds b = Limites(modelo);
         float s = alturaModelo / Mathf.Max(b.size.y, 0.001f);
+        if (cara != null && cara.Length > 0) giroY = GiroHaciaLaIzquierda(modelo, b.center, cara);
 
         // Base del collider del jefe en el mundo (sin depender de Collider.bounds, que en el editor
         // sale desactualizado en un objeto recien creado).
@@ -126,6 +143,27 @@ public static class CrearPrefabsJefes
 
         Transform t = Buscar(modelo.transform, cuerpo);
         if (t != null) jb.cuerpo = t.GetComponent<Renderer>();
+        return modelo;
+    }
+
+    // Giro en Y que lleva la cara (promedio de las piezas nombradas) a la izquierda del centro.
+    static float GiroHaciaLaIzquierda(GameObject modelo, Vector3 centro, string[] cara)
+    {
+        Vector3 suma = Vector3.zero;
+        int n = 0;
+        foreach (string nombre in cara)
+        {
+            Transform p = Buscar(modelo.transform, nombre);
+            if (p == null) continue;
+            Renderer r = p.GetComponent<Renderer>();
+            suma += r != null ? r.bounds.center : p.position;
+            n++;
+        }
+        if (n == 0) return 0f;
+        Vector3 dir = suma / n - centro;
+        dir.y = 0f;
+        if (dir.sqrMagnitude < 0.0001f) return 0f;
+        return Vector3.SignedAngle(dir, Vector3.left, Vector3.up);
     }
 
     // Limites reales en el mundo. Renderer.bounds de un SkinnedMeshRenderer recien instanciado

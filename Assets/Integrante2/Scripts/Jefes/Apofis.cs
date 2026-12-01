@@ -30,14 +30,17 @@ public class Apofis : JefeBase
     public int antorchasParaAturdir = 2;
     [Tooltip("Segundos que lo aturde la luz (GDD: 2 s).")]
     public float aturdimientoPorLuz = 2f;
-    [Tooltip("Ojos rojos: es lo unico que se ve de Apofis a oscuras.")]
+    [Tooltip("Ojos rojos de prueba (capsula): es lo unico que se ve de Apofis a oscuras.")]
     public GameObject ojos;
+    [Tooltip("Ojos del modelo de Blender (Eye_L, Eye_R): tampoco se ocultan a oscuras.")]
+    public Renderer[] ojosModelo;
 
     // Posiciones por defecto de las antorchas, relativas al jefe (Apofis espera a la derecha de
     // la arena y mira hacia la izquierda). z = 0: en el plano del jugador, para poder dispararles.
+    // La primera queda a 5,5 m: el modelo enroscado ocupa unos 4,5 m a cada lado de su centro.
     public static readonly Vector3[] AntorchasPorDefecto =
     {
-        new Vector3(-2f, 1f, 0f), new Vector3(-6.5f, 3f, 0f), new Vector3(-11f, 3f, 0f), new Vector3(-15.5f, 1f, 0f)
+        new Vector3(-5.5f, 1f, 0f), new Vector3(-9f, 3.5f, 0f), new Vector3(-12.5f, 3.5f, 0f), new Vector3(-16f, 1f, 0f)
     };
 
     public bool Oscuro { get; private set; }
@@ -79,7 +82,13 @@ public class Apofis : JefeBase
         // Lo que se oculta a oscuras: todo menos los ojos.
         cuerpoVisible.Clear();
         foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
-            if (ojos == null || !r.transform.IsChildOf(ojos.transform)) cuerpoVisible.Add(r);
+            if (!EsOjo(r)) cuerpoVisible.Add(r);
+    }
+
+    public bool EsOjo(Renderer r)
+    {
+        if (ojos != null && r.transform.IsChildOf(ojos.transform)) return true;
+        return ojosModelo != null && System.Array.IndexOf(ojosModelo, r) >= 0;
     }
 
     void OnDestroy()
