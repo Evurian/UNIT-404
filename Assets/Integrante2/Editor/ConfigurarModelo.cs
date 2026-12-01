@@ -17,12 +17,16 @@ public static class ConfigurarModelo
         public string nombre;        // el mismo nombre que en Blender (asi se remapea)
         public bool dosCaras;        // piezas finas sin grosor (membranas)
         public float emision;        // multiplicador de la emision (HDR): 1 = como se horneo
+        // Sin mapa de emision y con emision negra: para piezas que brillan por script
+        // (_EmissionColor con MaterialPropertyBlock, p. ej. las armas de Chiyou).
+        public bool emisionPorScript;
 
-        public MaterialModelo(string nombre, bool dosCaras = false, float emision = 1f)
+        public MaterialModelo(string nombre, bool dosCaras = false, float emision = 1f, bool emisionPorScript = false)
         {
             this.nombre = nombre;
             this.dosCaras = dosCaras;
             this.emision = emision;
+            this.emisionPorScript = emisionPorScript;
         }
     }
 
@@ -88,8 +92,8 @@ public static class ConfigurarModelo
         m.SetTexture("_MetallicGlossMap", Tex(texturas + "_MetallicSmoothness"));
         m.SetFloat("_Smoothness", 1f);                 // con mapa: escala de la suavidad del alfa
         m.SetFloat("_SmoothnessTextureChannel", 0f);   // suavidad en el alfa del mapa de metal
-        m.SetTexture("_EmissionMap", Tex(texturas + "_emision"));
-        m.SetColor("_EmissionColor", Color.white * datos.emision);
+        m.SetTexture("_EmissionMap", datos.emisionPorScript ? null : Tex(texturas + "_emision"));
+        m.SetColor("_EmissionColor", datos.emisionPorScript ? Color.black : Color.white * datos.emision);
         m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         m.SetFloat("_Cull", datos.dosCaras ? 0f : 2f);  // 0 = Both, 2 = Back
         m.doubleSidedGI = datos.dosCaras;

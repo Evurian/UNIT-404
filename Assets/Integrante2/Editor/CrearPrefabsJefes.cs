@@ -36,9 +36,32 @@ public static class CrearPrefabsJefes
 
         // Modelo de Blender (Configurar modelo > Chiyou), del alto de la capsula (7 m) y con la
         // cara hacia la izquierda. Si aun no esta, el prefab se queda con la capsula de prueba.
-        PonerModelo(go, c, ConfigurarModeloChiyou.RutaFbx, ConfigurarModeloChiyou.RutaController,
-                    alturaModelo: 7f, giroY: 0f, cuerpo: "Chiyou_Body", "Chiyou_Head", "Chiyou_Jaw");
+        GameObject modelo = PonerModelo(go, c, ConfigurarModeloChiyou.RutaFbx, ConfigurarModeloChiyou.RutaController,
+                                        alturaModelo: 7f, giroY: 0f, cuerpo: "Chiyou_Body", "Chiyou_Head", "Chiyou_Jaw");
+        if (modelo != null) UsarArmasDelModelo(c, modelo);
         return Guardar(go);
+    }
+
+    // El modelo trae sus armas, cada una en su hueso (lanza en la mano izquierda, hacha en la derecha,
+    // espada en la boca del dragon de la hombrera): sustituyen a las piezas de prueba, tambien en los
+    // golpes que las hacen brillar. Si al FBX le falta alguna, se queda la de prueba.
+    static void UsarArmasDelModelo(Chiyou c, GameObject modelo)
+    {
+        var cambios = new System.Collections.Generic.Dictionary<Renderer, Renderer>();
+        Renderer Cambiar(Renderer vieja, string nombre)
+        {
+            Transform t = Buscar(modelo.transform, nombre);
+            Renderer nueva = t != null ? t.GetComponent<Renderer>() : null;
+            if (vieja == null || nueva == null) return vieja;
+            cambios[vieja] = nueva;
+            return nueva;
+        }
+        c.lanza = Cambiar(c.lanza, "Chiyou_Arma_Lanza");
+        c.hacha = Cambiar(c.hacha, "Chiyou_Arma_Hacha");
+        c.espada = Cambiar(c.espada, "Chiyou_Arma_Espada");
+        foreach (AtaqueBase a in c.GetComponents<AtaqueBase>())
+            if (a.arma != null && cambios.TryGetValue(a.arma, out Renderer nueva)) a.arma = nueva;
+        foreach (Renderer vieja in cambios.Keys) Object.DestroyImmediate(vieja.gameObject);
     }
 
     public static string CrearCronos()

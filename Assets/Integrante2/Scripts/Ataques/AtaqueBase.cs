@@ -19,6 +19,8 @@ public abstract class AtaqueBase : MonoBehaviour
     public AudioClip sonidoAnuncio;
     [Tooltip("Arma que brilla durante el anuncio (Chiyou). Opcional.")]
     public Renderer arma;
+    // Emision (HDR) del arma mientras anuncia: se ve incluso en la niebla de Chiyou.
+    public const float IntensidadBrilloArma = 2.5f;
 
     [Header("Despues del ataque")]
     [Tooltip("Segundos que el jefe queda expuesto despues de este ataque.")]
@@ -92,6 +94,9 @@ public abstract class AtaqueBase : MonoBehaviour
         {
             bloque.SetColor("_BaseColor", colorAnuncio);
             bloque.SetColor("_Color", colorAnuncio);
+            // Con textura el tinte sale oscuro: el brillo de verdad es la emision (solo se nota en
+            // materiales con emision activada, como Chiyou_Armas).
+            bloque.SetColor("_EmissionColor", colorAnuncio * IntensidadBrilloArma);
             arma.SetPropertyBlock(bloque);
         }
         else

@@ -288,9 +288,26 @@ public class ChiyouTests
 
         // Un solo material del atlas, guardado como asset (en el prefab: en la instancia, JefeBase
         // copia el material del cuerpo para sus destellos).
+        Chiyou cp = prefab.GetComponent<Chiyou>();
+        Renderer[] armasPrefab = { cp.lanza, cp.hacha, cp.espada };
         Assert.IsTrue(prefab.transform.Find("Modelo").GetComponentsInChildren<Renderer>().All(r =>
-                      r.sharedMaterial != null && r.sharedMaterial.name == "Chiyou_Atlas" &&
-                      AssetDatabase.Contains(r.sharedMaterial)), "todas las piezas usan Chiyou_Atlas");
+                      r.sharedMaterial != null && AssetDatabase.Contains(r.sharedMaterial) &&
+                      r.sharedMaterial.name == (armasPrefab.Contains(r) ? "Chiyou_Armas" : "Chiyou_Atlas")),
+                      "el cuerpo usa Chiyou_Atlas y las armas Chiyou_Armas (emision por script)");
+
+        // Las armas son las del modelo, cada una en su hueso, y los golpes las hacen brillar.
+        Assert.AreEqual("Chiyou_Arma_Lanza", c.lanza.name);
+        Assert.AreEqual("Chiyou_Arma_Hacha", c.hacha.name);
+        Assert.AreEqual("Chiyou_Arma_Espada", c.espada.name);
+        Assert.AreEqual("arma_lanza", c.lanza.transform.parent.name, "la lanza cuelga de su hueso (mano izquierda)");
+        Assert.AreEqual("hand.L", c.lanza.transform.parent.parent.name);
+        Assert.AreEqual("hand.R", c.hacha.transform.parent.parent.name);
+        Assert.AreEqual("dragon.R", c.espada.transform.parent.parent.name, "la espada, en la boca del dragon");
+        Assert.IsNull(objetoJefe.transform.Find("Lanza"), "sin piezas de prueba");
+        var armas = new[] { c.lanza, c.hacha, c.espada };
+        Assert.IsTrue(c.GetComponents<AtaqueBase>().Where(a => a.arma != null).All(a => armas.Contains(a.arma)),
+                      "cada golpe anuncia con un arma del modelo");
+        Assert.IsTrue(c.lanza.sharedMaterial.IsKeywordEnabled("_EMISSION"), "las armas pueden brillar");
 
         // En la niebla (fase 2) no se ve nada del modelo: alas, cabeza y armadura incluidas.
         yield return LlevarALaNiebla(c);

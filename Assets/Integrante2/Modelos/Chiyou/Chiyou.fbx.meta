@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Chiyou_Armas
+    second: {fileID: 2100000, guid: a4fb9f17f707945489c2c598733acce1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Chiyou_Atlas
     second: {fileID: 2100000, guid: 18a971b541a9b574ba8cd14610b1d3b2, type: 2}
   materials:
