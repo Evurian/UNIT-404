@@ -6,7 +6,7 @@ namespace Unit404.Integrante3.Jefes
 {
     /// <summary>
     /// Base común de los jefes 5 a 8 (GDD §8): máquina de estados por turnos con 3 fases, ventana de castigo,
-    /// reinicio a la fase 1 si el jugador muere y biblioteca de ataques (carga, proyectil, área, invocación y
+    /// reinicio a la fase 1 cuando el jugador reaparece y biblioteca de ataques (carga, proyectil, área, invocación y
     /// peligro del escenario). Cumple el contrato de combate del Integrante 1 (IDamageable, IStunnable).
     /// Todo lo que se mueve usa LocalTime para respetar el chip Ralentí cronal.
     /// </summary>
@@ -59,8 +59,9 @@ namespace Unit404.Integrante3.Jefes
             if (animator == null) animator = GetComponentInChildren<Animator>();
         }
 
-        protected virtual void OnEnable() => GameEvents.OnPlayerDied += Reiniciar;
-        protected virtual void OnDisable() => GameEvents.OnPlayerDied -= Reiniciar;
+        // Al reaparecer el jugador (Integrante 1) el jefe vuelve a la fase 1 con toda la vida (GDD §8).
+        protected virtual void OnEnable() => GameEvents.OnPlayerRespawned += Reiniciar;
+        protected virtual void OnDisable() => GameEvents.OnPlayerRespawned -= Reiniciar;
 
         protected virtual void Update()
         {
