@@ -63,6 +63,15 @@ Salida en `Assets/Integrante3/Art/<Cultura>/` (FBX y mapas a 2048, unos 93 MB po
 
 Tests: EditMode `JefesTests` (comportamiento y animador en cada escena) y PlayMode `CombateJefesTests` (cada jefe arranca, ataca y pasa por sus 3 fases sin errores).
 
+### Revisión de los jefes sin llegar volando (`RevisionNivel`)
+
+En el editor (y en builds de desarrollo, nunca en la final) cualquier escena con un jefe 5-8 trae un panel de revisión: botón **Revisión (F1)** arriba a la derecha. No hay que tocar las escenas: aparece solo.
+
+- **Cámara libre (F2):** WASD mover, Espacio/Ctrl subir/bajar, Shift rápido, botón derecho para mirar. El robot queda congelado mientras tanto.
+- **Robot a la arena (F3):** el jefe empieza a atacar. **Modo dios (F4):** el robot no recibe golpes.
+- **Jefe:** -10 % de vida (F5), **siguiente fase** (F6), aturdir 3 s para abrir la ventana de castigo (F7), reiniciar. Velocidad del juego x1/x0,5/x0,25/x2 (F8).
+- Muestra la vida con los cortes de fase (2/3 y 1/3), la fase, si está vulnerable y un registro de los cambios.
+
 ## 4. Contrato con los otros integrantes
 
 - **Integrante 1 (jugador):** el constructor pone en cada nivel su prefab `UNIT-404` en `PlayerStart`, `LevelSettings` (modo 3D y número de nivel) y `CameraFollow` en la `Main Camera`, igual que `InsertarJugador`. `ZonaCaida` usa su `PlayerRespawn.RespawnNow(true)` al caer al vacío (vidas, combustible y `OnPlayerRespawned`).
