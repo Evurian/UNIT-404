@@ -54,6 +54,23 @@ blender -b --factory-startup --python Assets/Integrante3/Art/Herramientas~/eleme
 
 Mapas a 512, unos 15 MB en total. El constructor (`Elementos`, como `ApplyElements` del Integrante 4) pone cada modelo como hijo de su primitiva llenando su caja: la primitiva conserva collider, tag y comportamiento, así el arte se mueve con los obstáculos y se oculta con los recolectables. Las puertas de checkpoint, que cruzan todo el camino, llevan una terminal a cada lado. La plataforma del portal se viste con la losa de la arena y el faro brilla en el acento. Tests: `ArteNivelesTests.Elemento_*`.
 
+### Paisaje de fondo, cielo y bruma
+
+`Art/Herramientas~/fondos_integrante3.py` usa `backdrops.py` de la skill (sin editarla): añade las cuatro culturas a sus colores y cambia en memoria su `build_layer` por uno que dibuja las culturas nuevas. Tres capas de 60 m por cultura (cerca, media, lejos), solo albedo.
+
+```
+blender -b --factory-startup --python Assets/Integrante3/Art/Herramientas~/fondos_integrante3.py -- --culture incas
+```
+
+| Nivel | Cerca | Media | Lejos |
+|---|---|---|---|
+| 5 Mayas | milpa, sacbé y selva | ciudad maya (pirámides, palacio, juego de pelota) | gran templo sobre colinas de selva |
+| 6 Aztecas | chinampas, tules y canoas | ciudad blanca sobre el lago, templo de Ehécatl, acueducto | Templo Mayor y volcanes nevados |
+| 7 Incas | valle del Urubamba y andenes con qolqas y llamas | Huayna Picchu entre nubes | cordillera nevada y mar de nubes |
+| 8 Archivo | estanterías gigantes, escaleras y mesas de lectura | pasillos de estanterías con pasarela y lámparas | torres de estanterías y un libro gigante flotando |
+
+El constructor (`Paisaje`, como `Backdrop`/`Terrain`/`CultureDayLook` del Integrante 4) repite las capas a los dos lados del camino, pone terreno fuera del camino y entre el camino y los límites (con la boca del cenote abierta), y da a cada cultura su cielo degradado y su bruma (tabla `Ambientes`). En el nivel 7 el camino va sobre una meseta de roca y el valle queda 30 m abajo, abierto bajo el puente. Test: `ArteNivelesTests.Paisaje_QuedaFueraDelCaminoYNoChoca`.
+
 ## 3. Jefes
 
 | Jefe | Carpeta | Clips |
