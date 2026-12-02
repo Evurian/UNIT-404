@@ -1,5 +1,6 @@
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -111,6 +112,13 @@ namespace Unit404.Integrante3.Herramientas
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(124f, 2f, 0f), new Vector3(1f, 4f, Fondo), true);
             var cmz = Comportamiento<JefeCamazotz>(Jefe(r, "Camazotz", "Camazotz/Modelos/Camazotz.fbx", new Vector3(148f, 0f, 0f), 3f), "Camazotz/Animacion/AC_Camazotz.controller");
             cmz.materialOjos = MaterialOjos(cmz.colorOjos);
+            // fase 3: grietas en las dos paredes de la caverna, por donde salen los murciélagos
+            var grietas = new System.Collections.Generic.List<Transform>();
+            foreach (int lado in new[] { -1, 1 })
+                foreach (float gx in new[] { 127f, 139f, 151f })
+                    grietas.Add(Grieta(r, "Grieta_Murcielagos_" + (grietas.Count + 1), new Vector3(gx + (lado > 0 ? 3f : 0f), lado > 0 ? 6.5f : 7.2f, lado * (ArenaFondo / 2f - 0.03f)), lado));
+            cmz.grietas = grietas.ToArray();
+            cmz.prefabMurcielago = PrefabMurcielago(cmz.materialOjos);
             Fragmentos(r, 126f, 156f, 3, 1.5f, -3f);
 
             // 5. Cima de la pirámide (x 160-190): portal de llegada
@@ -1307,6 +1315,92 @@ namespace Unit404.Integrante3.Herramientas
             m.SetColor("_BaseColor", color * 4f);
             EditorUtility.SetDirty(m);
             return m;
+        }
+
+        // Grieta en la pared de la caverna (lado -1: pared S, 1: pared N): tres tajos negros en zigzag y un hilo rojizo dentro
+        // que Camazotz enciende antes de que salgan los murciélagos. Sin collider; su eje Z apunta hacia la arena.
+        static Transform Grieta(Transform p, string nombre, Vector3 pos, int lado)
+        {
+            var g = new GameObject(nombre).transform;
+            g.SetParent(p, false);
+            g.SetPositionAndRotation(pos, Quaternion.LookRotation(new Vector3(0f, 0f, -lado)));
+            g.localScale = Vector3.one * 1.5f;   // ~4 m de alto: se lee desde el otro extremo de la caverna
+            var negro = MaterialUnlit("M_Grieta", new Color(0.01f, 0.01f, 0.012f));
+            var brillo = MaterialUnlit("M_Grieta_Brillo", new Color(0.35f, 0.08f, 0.04f));
+            (Vector3 pos, Vector3 tam, float giro)[] tajos = { (new Vector3(0f, 0.85f, 0f), new Vector3(0.32f, 1.1f, 0.06f), 14f),
+                (new Vector3(0.1f, 0f, 0f), new Vector3(0.42f, 1f, 0.06f), -9f), (new Vector3(0f, -0.85f, 0f), new Vector3(0.26f, 1f, 0.06f), 18f) };
+            foreach (var tj in tajos)
+            {
+                var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                c.name = "Tajo";
+                Object.DestroyImmediate(c.GetComponent<Collider>());
+                c.transform.SetParent(g, false);
+                c.transform.localPosition = tj.pos;
+                c.transform.localRotation = Quaternion.Euler(0f, 0f, tj.giro);
+                c.transform.localScale = tj.tam;
+                c.GetComponent<Renderer>().sharedMaterial = negro;
+                var b = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                b.name = "Brillo";
+                Object.DestroyImmediate(b.GetComponent<Collider>());
+                b.transform.SetParent(c.transform, false);
+                b.transform.localPosition = new Vector3(0f, 0f, 0.4f);
+                b.transform.localScale = new Vector3(0.25f, 0.85f, 0.3f);
+                b.GetComponent<Renderer>().sharedMaterial = brillo;
+            }
+            return g;
+        }
+
+        static Material MaterialUnlit(string nombre, Color color)
+        {
+            string ruta = Jefes + "Camazotz/Materiales/" + nombre + ".mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Unlit")); AssetDatabase.CreateAsset(m, ruta); }
+            m.SetColor("_BaseColor", color);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // Murciélago de los enjambres (Art/Herramientas~/murcielago_camazotz.py): prefab con el modelo y su aleteo, un
+        // trigger con tag Enemigo y MurcielagoCamazotz; los ojos con el material HDR de los de Camazotz.
+        static GameObject PrefabMurcielago(Material ojos)
+        {
+            string fbx = Jefes + "Camazotz/Modelos/CMZ_Murcielago.fbx";
+            if (AssetImporter.GetAtPath(fbx) == null) { Debug.LogWarning("Falta " + fbx + ": la fase 3 de Camazotz usará esferas"); return null; }
+            // JefesImportEditor lo importa como Generic y deja el clip "Aleteo" en bucle
+            var clip = AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<AnimationClip>().First(c => !c.name.StartsWith("__preview"));
+            string ruta = Jefes + "Camazotz/Animacion/AC_Murcielago.controller";
+            var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(ruta);
+            if (ctrl == null || !ctrl.animationClips.Contains(clip))
+            {
+                if (ctrl != null) AssetDatabase.DeleteAsset(ruta);
+                ctrl = AnimatorController.CreateAnimatorControllerAtPathWithClip(ruta, clip);
+                AssetDatabase.SaveAssets();
+            }
+
+            var raiz = new GameObject("Murcielago");
+            PonerTag(raiz, "Enemigo");
+            raiz.layer = Capa("Enemigo");
+            var esfera = raiz.AddComponent<SphereCollider>();
+            esfera.isTrigger = true;
+            esfera.radius = 0.4f;
+            raiz.AddComponent<Rigidbody>().isKinematic = true;
+            raiz.AddComponent<MurcielagoCamazotz>();
+            var modelo = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(fbx), raiz.transform);
+            modelo.name = "Modelo";
+            modelo.transform.localScale = Vector3.one * 1.5f;   // ~1 m de envergadura
+            var anim = modelo.GetComponent<Animator>();
+            if (anim == null) anim = modelo.AddComponent<Animator>();
+            anim.runtimeAnimatorController = ctrl;
+            anim.applyRootMotion = false;
+            foreach (var rend in modelo.GetComponentsInChildren<Renderer>())
+            {
+                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                rend.sharedMaterials = rend.sharedMaterials.Select(m => m != null && m.name.Contains("Ojo") ? ojos : m).ToArray();
+            }
+            if (!AssetDatabase.IsValidFolder(Jefes + "Camazotz/Prefabs")) AssetDatabase.CreateFolder(Jefes.TrimEnd('/') + "/Camazotz", "Prefabs");
+            var prefab = PrefabUtility.SaveAsPrefabAsset(raiz, Jefes + "Camazotz/Prefabs/PF_Murcielago.prefab");
+            Object.DestroyImmediate(raiz);
+            return prefab;
         }
 
         // El Libro gigante de El Olvido: el modelo 3D (libro.glb de los conceptos) a 11 x 1,4 x 14 m, con un collider de malla que

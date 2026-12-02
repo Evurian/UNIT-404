@@ -90,7 +90,7 @@ El constructor (`Props`, como `Prop`/`Gate` del Integrante 4) los pone como bloq
 
 ### Arenas de los jefes
 
-Las cuatro arenas (x 120-160) miden 16 m de ancho (`ArenaFondo`), el doble que el camino, y los jefes reciben ese ancho como límite (`arenaMedioZ = 8`). Nivel 5: caverna con paredes, techo, diez estalactitas y estalagmitas junto a las paredes. Nivel 8: suelo normal y el Libro abierto solo bajo El Olvido (bajo, para que pueda bajarse de él). Las brasas de la noche salen del suelo de la arena (altura del jefe).
+Las cuatro arenas (x 120-160) miden 16 m de ancho (`ArenaFondo`), el doble que el camino, y los jefes reciben ese ancho como límite (`arenaMedioZ = 8`). Nivel 5: caverna con paredes, techo, diez estalactitas, estalagmitas junto a las paredes, tres antorchas y seis grietas (`Grieta_Murcielagos_N`, tres por pared) por las que salen los murciélagos de la fase 3. Nivel 8: suelo normal y el Libro 3D (`Libro_Olvido`, de `OLV_Libro.fbx`) solo bajo El Olvido: 11 x 1,4 x 14 m, con el lomo a lo largo del avance del nivel y un collider de malla que sigue las páginas. Las brasas de la noche salen del suelo de la arena (altura del jefe).
 
 ## 3. Jefes
 
@@ -111,12 +111,16 @@ Las cuatro arenas (x 120-160) miden 16 m de ancho (`ArenaFondo`), el doble que e
 
 | Jefe | Fase 1 | Fase 2 | Fase 3 | Ventana de castigo |
 |---|---|---|---|---|
-| `JefeCamazotz` | Picadas y chillido que empuja | La caverna se apaga; solo se le ve al chillar o con la Onda de eco | Enjambres de murciélagos | Aturdido 3 s si falla la picada |
+| `JefeCamazotz` | Picadas y chillido que empuja | La caverna se apaga y él se funde con ella (silueta tenue con los ojos encendidos); se le ve entero al chillar o con la Onda de eco | Chilla y de dos grietas lejanas al robot salen murciélagos (`MurcielagoCamazotz`): revolotean delante de la grieta y luego se lanzan casi en línea recta | Aturdido 3 s si falla la picada |
 | `JefeTezcatlipoca` | Rayos de humo y garras | Jaguar que embiste | Espejos que hacen rebotar los rayos; romperlos le quita vida | Inmóvil mientras el espejo recarga |
 | `JefeSupay` | Bolas de fuego en arco y ráfagas hacia el abismo | La plaza se hunde y emergen amarus | Crece y llueven rocas ardientes | El tocado brilla al invocar |
-| `JefeOlvido` | Formas de Tiamat, Apofis y Cronos | Chiyou, Camazotz, Tezcatlipoca y Supay, más rápido | Forma real: golpe, páginas y pulso que borra la interfaz | La tinta se abre 2 s y deja ver el núcleo |
+| `JefeOlvido` | Formas de Tiamat, Apofis y Cronos | Chiyou, Camazotz, Tezcatlipoca y Supay, más rápido | Forma real quieta en el centro del Libro (si no está allí se derrite, se hunde y surge en el centro): golpe que hace brotar tinta bajo el robot, páginas y pulso que borra la interfaz | La tinta se abre 2 s y deja ver el núcleo |
 
-Tests: EditMode `JefesTests` (comportamiento y animador en cada escena) y PlayMode `CombateJefesTests` (cada jefe arranca, ataca y pasa por sus 3 fases sin errores).
+Golpes cuerpo a cuerpo: los jefes se paran al tocar al robot (no lo atraviesan), así que sus colliders no llegan a chocar; `JefeBase.Golpear()` pone un instante un trigger con tag `Jefe` sobre el robot y el contrato del Integrante 1 (`PlayerCollisions`) quita la vida, respeta la invulnerabilidad y la Embestida.
+
+Murciélago de los enjambres: `Jefes/Camazotz/Modelos/CMZ_Murcielago.fbx` (768 triángulos, rig de 5 huesos, clip `Aleteo` en bucle), hecho con `Art/Herramientas~/murcielago_camazotz.py`; el constructor monta `Jefes/Camazotz/Prefabs/PF_Murcielago.prefab` (trigger con tag `Enemigo`, `AC_Murcielago.controller`, ojos con `M_Camazotz_Ojos`).
+
+Tests: EditMode `JefesTests` (comportamiento y animador en cada escena), `MurcielagosTests` y `LianasTests`; PlayMode `CombateJefesTests` (cada jefe arranca, ataca y pasa por sus 3 fases sin errores), `MovimientoJefesTests`, `FasesCamazotzTests`, `EnjambreCamazotzTests`, `FasesOlvidoTests` y `DanoJefesTests`.
 
 ### Revisión de los jefes sin llegar volando (`RevisionNivel`)
 
