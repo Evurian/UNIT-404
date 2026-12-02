@@ -1,0 +1,340 @@
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+// Menu: UNIT-404 > Integrante 2 > Crear Observadores / Insertar Observadores en niveles
+// Personajes de Blender (Proyecto_IDSE/Observadores, procedurales: cuerpo base + vestuario por cultura,
+// rig compartido y 5 animaciones) para los Observadores de los niveles 1 y 2:
+//   Guardia_Meso (nivel 1), Sacerdote_Meso (ritual del nivel 1), Sacerdote_Egipcio y Arquero_Egipcio (nivel 2).
+// Crear: configura cada FBX (clips, materiales del atlas), su controller y Prefabs/Observadores/<nombre>.prefab.
+// Insertar: en cada NivelN, a cada capsula con tag Observador (la pone LevelSceneBuilder del Integrante 4):
+//   - oculta la capsula y ajusta su collider al tamano de una persona (conserva nombre, tag, capa);
+//   - le pone el personaje (hijo "Personaje", mirando al jugador, -X) y el campo de vision (hijo "Vision"
+//     con Observador: cono vertical de 7 m y 70 grados, como en la escena de prueba).
+// Se puede correr las veces que haga falta. Para no perderlos al regenerar los niveles, BuildAll puede
+// llamar a InsertarObservadores() despues de InsertarJefes.Run().
+//   Unity.exe -batchmode -quit -projectPath <proyecto> -executeMethod CrearObservadores.Todo
+public static class CrearObservadores
+{
+    public const string Carpeta = "Assets/Integrante2/Modelos/Observadores";
+    public const string CarpetaPrefabs = "Assets/Integrante2/Prefabs/Observadores";
+    public static readonly string[] Personajes = { "Guardia_Meso", "Sacerdote_Meso", "Sacerdote_Egipcio", "Arquero_Egipcio" };
+    public const float Alto = 1.8f;
+
+    public struct Clip
+    {
+        public string nombre; public int desde, hasta; public bool bucle;
+        public Clip(string n, int d, int h, bool b) { nombre = n; desde = d; hasta = h; bucle = b; }
+    }
+
+    // Mismos rangos que Observadores/scripts/animaciones.py (30 fps).
+    public static readonly Clip[] Clips =
+    {
+        new Clip("Quieto", 1, 97, true), new Clip("Patrulla", 101, 133, true), new Clip("Alerta", 141, 176, false),
+        new Clip("Golpe", 181, 194, false), new Clip("Caida", 201, 246, false), new Clip("Ataque", 251, 275, false),
+    };
+
+    // Que personaje va en cada capsula, por nivel y nombre (Guardia_1, Sacerdote_2, Arquero_1...).
+    public static string PersonajePara(int nivel, string nombreCapsula)
+    {
+        if (nombreCapsula.StartsWith("Guardia")) return "Guardia_Meso";
+        if (nombreCapsula.StartsWith("Arquero")) return "Arquero_Egipcio";
+        if (nombreCapsula.StartsWith("Sacerdote")) return nivel == 1 ? "Sacerdote_Meso" : "Sacerdote_Egipcio";
+        return null;
+    }
+
+    [MenuItem("UNIT-404/Integrante 2/Crear Observadores")]
+    public static void CrearTodos()
+    {
+        Material atlas = MaterialAtlas("MAT_Observadores_Atlas", false);
+        Material ojos = MaterialAtlas("MAT_Observadores_Ojos", true);
+        foreach (string n in Personajes) Crear(n, atlas, ojos);
+        AssetDatabase.SaveAssets();
+    }
+
+    public static void Todo()
+    {
+        CrearTodos();
+        InsertarObservadores();
+    }
+
+    static Material MaterialAtlas(string nombre, bool ojos)
+    {
+        string rutaTex = Carpeta + "/Texturas/Observadores_Atlas.png";
+        var ti = (TextureImporter)AssetImporter.GetAtPath(rutaTex);
+        if (ti != null && (ti.mipmapEnabled || ti.filterMode != FilterMode.Bilinear))
+        {
+            ti.mipmapEnabled = false;                  // celdas de color: sin mezclar vecinas al alejarse
+            ti.filterMode = FilterMode.Bilinear;
+            ti.SaveAndReimport();
+        }
+        string ruta = Carpeta + "/" + nombre + ".mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+        if (m == null)
+        {
+            m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(m, ruta);
+        }
+        m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(rutaTex));
+        m.SetColor("_BaseColor", Color.white);
+        m.SetFloat("_Metallic", 0f);
+        m.SetFloat("_Smoothness", ojos ? 0.7f : 0.2f);
+        if (ojos)
+        {
+            m.EnableKeyword("_EMISSION");              // ObservadorVisual la enciende al ver al jugador
+            m.SetColor("_EmissionColor", Color.black);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+        }
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    public static GameObject Crear(string nombre, Material atlas, Material ojos)
+    {
+        string rutaFbx = Carpeta + "/" + nombre + ".fbx";
+        var mi = AssetImporter.GetAtPath(rutaFbx) as ModelImporter;
+        if (mi == null) { Debug.LogError("[Observadores] Falta " + rutaFbx); return null; }
+
+        mi.animationType = ModelImporterAnimationType.Generic;
+        mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+        mi.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
+        mi.importAnimation = true;
+        mi.resampleCurves = false;
+        ModelImporterClipAnimation[] porDefecto = mi.defaultClipAnimations;
+        ModelImporterClipAnimation basePor = porDefecto.Length > 0 ? porDefecto[0] : new ModelImporterClipAnimation();
+        mi.clipAnimations = Clips.Select(c => new ModelImporterClipAnimation
+        {
+            name = c.nombre, takeName = basePor.takeName, firstFrame = c.desde, lastFrame = c.hasta,
+            loopTime = c.bucle, loopPose = false, lockRootRotation = true, lockRootHeightY = false,
+        }).ToArray();
+        mi.SearchAndRemapMaterials(ModelImporterMaterialName.BasedOnMaterialName, ModelImporterMaterialSearch.Local);
+        mi.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), "MAT_Observadores_Atlas"), atlas);
+        mi.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), "MAT_Observadores_Ojos"), ojos);
+        mi.SaveAndReimport();
+
+        RuntimeAnimatorController ctrl = CrearController(rutaFbx, Carpeta + "/" + nombre + ".controller");
+
+        // Prefab: raiz con los pies en el origen, personaje mirando a -X (al jugador).
+        var raiz = new GameObject(nombre);
+        GameObject modelo = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(rutaFbx));
+        modelo.name = "Modelo";
+        modelo.transform.SetParent(raiz.transform, false);
+        Transform frente = modelo.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Frente");
+        if (frente != null)
+        {
+            Vector3 d = frente.position - modelo.transform.position;
+            d.y = 0f;
+            if (d.sqrMagnitude > 1e-4f) modelo.transform.rotation = Quaternion.FromToRotation(d.normalized, Vector3.left) * modelo.transform.rotation;
+        }
+        else Debug.LogWarning("[Observadores] " + nombre + " sin vacio 'Frente': se deja sin girar");
+
+        var anim = modelo.GetComponent<Animator>() ?? modelo.AddComponent<Animator>();
+        anim.runtimeAnimatorController = ctrl;
+        anim.applyRootMotion = false;
+        anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+
+        var vis = raiz.AddComponent<ObservadorVisual>();
+        vis.animator = anim;
+        vis.cuerpo = modelo.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault();
+        vis.ranuraOjos = vis.cuerpo != null ? System.Array.FindIndex(vis.cuerpo.sharedMaterials, m => m == ojos) : 1;
+        foreach (Renderer r in modelo.GetComponentsInChildren<Renderer>(true))
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+
+        Directory.CreateDirectory(CarpetaPrefabs);
+        string ruta = CarpetaPrefabs + "/" + nombre + ".prefab";
+        PrefabUtility.SaveAsPrefabAsset(raiz, ruta);
+        Object.DestroyImmediate(raiz);
+        Debug.Log("[Observadores] Prefab creado: " + ruta);
+        return AssetDatabase.LoadAssetAtPath<GameObject>(ruta);
+    }
+
+    static RuntimeAnimatorController CrearController(string rutaFbx, string ruta)
+    {
+        var clips = AssetDatabase.LoadAllAssetsAtPath(rutaFbx).OfType<AnimationClip>()
+            .Where(c => !c.name.StartsWith("__preview__")).ToDictionary(c => c.name);
+        AssetDatabase.DeleteAsset(ruta);
+        var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ruta);
+        ctrl.AddParameter(ObservadorVisual.ParamAlerta, AnimatorControllerParameterType.Bool);
+        ctrl.AddParameter(ObservadorVisual.ParamPatrulla, AnimatorControllerParameterType.Bool);
+        ctrl.AddParameter(ObservadorVisual.ParamGolpe, AnimatorControllerParameterType.Trigger);
+        ctrl.AddParameter(ObservadorVisual.ParamCaida, AnimatorControllerParameterType.Trigger);
+        ctrl.AddParameter(ObservadorVisual.ParamAtaque, AnimatorControllerParameterType.Trigger);
+        AnimatorStateMachine sm = ctrl.layers[0].stateMachine;
+
+        AnimatorState Estado(string n)
+        {
+            AnimatorState e = sm.AddState(n);
+            if (clips.TryGetValue(n, out AnimationClip c)) e.motion = c;
+            else Debug.LogError("[Observadores] " + rutaFbx + " no trae el clip " + n);
+            return e;
+        }
+        AnimatorState quieto = Estado("Quieto"), patrulla = Estado("Patrulla"), alerta = Estado("Alerta"),
+                      golpe = Estado("Golpe"), caida = Estado("Caida"), ataque = Estado("Ataque");
+        sm.defaultState = quieto;
+
+        AnimatorStateTransition T(AnimatorState de, AnimatorState a, float dur)
+        {
+            AnimatorStateTransition t = de.AddTransition(a);
+            t.hasExitTime = false; t.hasFixedDuration = true; t.duration = dur;
+            return t;
+        }
+        // Patrulla manda sobre Alerta: un guardia que persigue al jugador camina (alerta y quieto = Alerta).
+        AnimatorStateTransition t;
+        t = T(quieto, alerta, 0.1f); t.AddCondition(AnimatorConditionMode.If, 0, ObservadorVisual.ParamAlerta); t.AddCondition(AnimatorConditionMode.IfNot, 0, ObservadorVisual.ParamPatrulla);
+        t = T(patrulla, alerta, 0.1f); t.AddCondition(AnimatorConditionMode.If, 0, ObservadorVisual.ParamAlerta); t.AddCondition(AnimatorConditionMode.IfNot, 0, ObservadorVisual.ParamPatrulla);
+        t = T(alerta, quieto, 0.4f); t.AddCondition(AnimatorConditionMode.IfNot, 0, ObservadorVisual.ParamAlerta); t.AddCondition(AnimatorConditionMode.IfNot, 0, ObservadorVisual.ParamPatrulla);
+        T(alerta, patrulla, 0.2f).AddCondition(AnimatorConditionMode.If, 0, ObservadorVisual.ParamPatrulla);
+        T(quieto, patrulla, 0.25f).AddCondition(AnimatorConditionMode.If, 0, ObservadorVisual.ParamPatrulla);
+        t = T(patrulla, quieto, 0.25f); t.AddCondition(AnimatorConditionMode.IfNot, 0, ObservadorVisual.ParamPatrulla); t.AddCondition(AnimatorConditionMode.IfNot, 0, ObservadorVisual.ParamAlerta);
+        AnimatorStateTransition g = sm.AddAnyStateTransition(golpe);
+        g.hasExitTime = false; g.duration = 0.05f; g.canTransitionToSelf = false;
+        g.AddCondition(AnimatorConditionMode.If, 0, ObservadorVisual.ParamGolpe);
+        AnimatorStateTransition vuelta = golpe.AddTransition(quieto);
+        vuelta.hasExitTime = true; vuelta.exitTime = 1f; vuelta.duration = 0.15f;
+        AnimatorStateTransition a = sm.AddAnyStateTransition(ataque);
+        a.hasExitTime = false; a.duration = 0.05f; a.canTransitionToSelf = false;
+        a.AddCondition(AnimatorConditionMode.If, 0, ObservadorVisual.ParamAtaque);
+        AnimatorStateTransition finAtaque = ataque.AddTransition(alerta);
+        finAtaque.hasExitTime = true; finAtaque.exitTime = 1f; finAtaque.duration = 0.1f;
+        AnimatorStateTransition c2 = sm.AddAnyStateTransition(caida);
+        c2.hasExitTime = false; c2.duration = 0.05f; c2.canTransitionToSelf = false;
+        c2.AddCondition(AnimatorConditionMode.If, 0, ObservadorVisual.ParamCaida);
+        AssetDatabase.SaveAssets();
+        return ctrl;
+    }
+
+    // ------------------------------------------------------------------ niveles
+    [MenuItem("UNIT-404/Integrante 2/Insertar Observadores en niveles")]
+    public static void InsertarObservadores()
+    {
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        foreach (string guid in AssetDatabase.FindAssets("t:Scene", new[] { "Assets" }))
+        {
+            string ruta = AssetDatabase.GUIDToAssetPath(guid);
+            int nivel = InsertarJefes.NumeroNivel(Path.GetFileNameWithoutExtension(ruta));
+            if (nivel != 1 && nivel != 2) continue;           // por ahora solo los niveles 1 y 2
+            Scene escena = EditorSceneManager.OpenScene(ruta, OpenSceneMode.Single);
+            int n = 0;
+            foreach (GameObject g in escena.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true))
+                                          .Select(t => t.gameObject).Where(o => o.CompareTag(Tags.Observador) && o.GetComponent<Observador>() == null).ToList())
+            {
+                string personaje = PersonajePara(nivel, g.name);
+                if (personaje == null) continue;
+                Apoyar(g, escena);
+                Vestir(g, personaje);
+                n++;
+            }
+            EditorSceneManager.MarkSceneDirty(escena);
+            EditorSceneManager.SaveScene(escena);
+            Debug.Log("[Observadores] " + escena.name + ": " + n + " Observadores con personaje y vision");
+        }
+    }
+
+    // Base (pies) de la capsula en el mundo, a partir de su CapsuleCollider (Collider.bounds no se
+    // actualiza en batchmode).
+    public static float BaseMundo(GameObject capsula)
+    {
+        var cap = capsula.GetComponent<CapsuleCollider>();
+        float baseLocal = cap != null ? cap.center.y - cap.height * 0.5f : -1f;
+        return capsula.transform.TransformPoint(new Vector3(0f, baseLocal, 0f)).y;
+    }
+
+    // Un Observador que flota (LevelSceneBuilder pone al Arquero_1 del nivel 2 a 3,5 m sobre el patio, sin
+    // nada debajo) se sube al bloque o muro mas cercano (1,5 a 8 m de ancho) y queda de pie en su centro.
+    // Si ya pisa algo, no se toca. Devuelve true si lo movio.
+    public static bool Apoyar(GameObject capsula, Scene escena)
+    {
+        float pies = BaseMundo(capsula);
+        float x = capsula.transform.position.x;
+        Bounds? mejor = null;
+        foreach (GameObject r in escena.GetRootGameObjects())
+        {
+            if (r.name == "Limites") continue;
+            foreach (Collider c in r.GetComponentsInChildren<Collider>(true))
+            {
+                if (c.isTrigger || c.gameObject == capsula || c.transform.IsChildOf(capsula.transform)) continue;
+                if (c.CompareTag(Tags.Observador) || c.CompareTag(Tags.Obstaculo) || c.CompareTag(Tags.Jefe)) continue;
+                var mr = c.GetComponent<Renderer>();
+                Bounds b = mr != null ? mr.bounds : c.bounds;
+                if (x >= b.min.x && x <= b.max.x && Mathf.Abs(b.max.y - pies) < 0.3f) return false;   // ya pisa algo
+                if (b.size.x < 1.5f || b.size.x > 8f || b.max.y < 0.5f) continue;                       // bloques, no suelos
+                if (mejor == null || Mathf.Abs(b.center.x - x) < Mathf.Abs(mejor.Value.center.x - x)) mejor = b;
+            }
+        }
+        if (mejor == null) return false;
+        Bounds m = mejor.Value;
+        capsula.transform.position += new Vector3(m.center.x - x, m.max.y - pies, 0f);
+        Debug.Log("[Observadores] " + capsula.name + " flotaba: ahora sobre el bloque de x " + m.min.x.ToString("0.0") + ".." + m.max.x.ToString("0.0") + " (alto " + m.max.y.ToString("0.0") + ")");
+        return true;
+    }
+
+    // Capsula de LevelSceneBuilder (primitiva de 2 m escalada): pies en su base.
+    public static void Vestir(GameObject capsula, string personaje)
+    {
+        foreach (string hijo in new[] { "Personaje", "Vision" })
+        {
+            Transform viejo = capsula.transform.Find(hijo);
+            if (viejo != null) Object.DestroyImmediate(viejo.gameObject);
+        }
+        Vector3 ls = capsula.transform.lossyScale;
+        var cap = capsula.GetComponent<CapsuleCollider>();
+        float baseLocal = cap != null ? cap.center.y - cap.height * 0.5f : -1f;
+        var inversa = new Vector3(1f / ls.x, 1f / ls.y, 1f / ls.z);
+
+        // Collider del tamano de una persona, con la base donde estaba (el jugador choca con el, no con 3 m de aire).
+        if (cap != null)
+        {
+            cap.direction = 1;
+            cap.radius = 0.32f / ls.x;
+            cap.height = Alto / ls.y;
+            cap.center = new Vector3(0f, baseLocal + cap.height * 0.5f, 0f);
+        }
+        var mr = capsula.GetComponent<MeshRenderer>();
+        if (mr != null) mr.enabled = false;
+
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CarpetaPrefabs + "/" + personaje + ".prefab");
+        if (prefab == null) { Debug.LogError("[Observadores] Falta el prefab de " + personaje + " (Crear Observadores)"); return; }
+        var p = (GameObject)PrefabUtility.InstantiatePrefab(prefab, capsula.transform);
+        p.name = "Personaje";
+        p.transform.localPosition = new Vector3(0f, baseLocal, 0f);
+        p.transform.rotation = Quaternion.identity;
+        p.transform.localScale = inversa;                  // la capsula esta escalada (1, 1.5, 1)
+        foreach (Transform t in p.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = capsula.layer;
+
+        var vision = new GameObject("Vision");
+        vision.tag = Tags.Observador;
+        vision.layer = capsula.layer;
+        vision.transform.SetParent(capsula.transform, false);
+        vision.transform.position = capsula.transform.TransformPoint(new Vector3(0f, baseLocal, 0f)) + Vector3.up * 1.6f;   // los ojos
+        vision.transform.rotation = Quaternion.LookRotation(Vector3.left);                                                 // mira al jugador
+        vision.transform.localScale = inversa;            // el cono no se deforma con la escala de la capsula
+        vision.AddComponent<SphereCollider>().isTrigger = true;
+        var obs = vision.AddComponent<Observador>();
+        obs.alcance = 7f;
+        obs.anguloVision = 70f;
+        obs.conoVertical = true;
+        p.GetComponent<ObservadorVisual>().observador = obs;
+
+        // Guardias y arqueros atacan (EnemigoHumano); los sacerdotes solo vigilan (el ritual los usara).
+        var viejoEnemigo = capsula.GetComponent<EnemigoHumano>();
+        if (viejoEnemigo != null) Object.DestroyImmediate(viejoEnemigo);
+        TipoEnemigo? tipo = TipoPara(personaje);
+        if (tipo == null) return;
+        var e = capsula.AddComponent<EnemigoHumano>();
+        e.Configurar(tipo.Value);
+        e.visual = p.GetComponent<ObservadorVisual>();
+        e.observador = obs;
+        e.personaje = p.transform;
+    }
+
+    public static TipoEnemigo? TipoPara(string personaje)
+    {
+        if (personaje == "Guardia_Meso") return TipoEnemigo.Lancero;
+        if (personaje == "Arquero_Egipcio") return TipoEnemigo.Arquero;
+        return null;
+    }
+}

@@ -32,8 +32,12 @@ public class Observador : MonoBehaviour
     public bool ViendoAlJugador => Time.time - ultimaVezVisto < 0.15f;
     public bool ConoVisible => mostrarCono || Time.time < visionHasta;
 
-    // El cuerpo del guardia (padre del objeto de vision): no tapa su propia vista.
-    Transform CuerpoPropio => transform.parent != null ? transform.parent : transform;
+    [Tooltip("Cuerpo del guardia (no tapa su propia vista). Vacio = el padre de este objeto.")]
+    public Transform cuerpo;
+
+    // El cuerpo del guardia: no tapa su propia vista. EnemigoHumano saca la vision del cuerpo (para que
+    // el Pulso no dane al guardia al tocar el cono) y la asigna aqui.
+    Transform CuerpoPropio => cuerpo != null ? cuerpo : (transform.parent != null ? transform.parent : transform);
 
     float ultimaVezVisto = -10f;
     float visionHasta = -10f;       // chip Vision: el cono se ve hasta este Time.time
