@@ -52,9 +52,11 @@ namespace Unit404.Integrante3.Herramientas
                 Solido(r, "Tronco_" + (i + 1), x, alto / 2f, 1f, alto, Madera, z, 1f);
                 Solido(r, "Copa_" + (i + 1), x, alto + 0.4f, 4f, 0.8f, Verde, z, 4f);
             }
-            Pendulo(r, "Liana_1", new Vector3(13f, 10f, 0f), 6f, 30f, 3.2f, 0f);
-            Pendulo(r, "Liana_2", new Vector3(22f, 10f, 1.5f), 6f, 35f, 2.8f, 0.3f);
-            Pendulo(r, "Liana_3", new Vector3(31f, 10f, -1.5f), 6f, 30f, 3.5f, 0.6f);
+            // las lianas se balancean de lado a lado, cruzando el camino (a lo largo chocaban con los anillos), con una
+            // piedra atada en la punta
+            Pendulo(r, "Liana_1", new Vector3(13f, 10f, 0f), 6f, 30f, 3.2f, 0f, eje: Vector3.right, piedra: true);
+            Pendulo(r, "Liana_2", new Vector3(22f, 10f, 0f), 6f, 35f, 2.8f, 0.3f, eje: Vector3.right, piedra: true);
+            Pendulo(r, "Liana_3", new Vector3(31f, 10f, 0f), 6f, 30f, 3.5f, 0.6f, eje: Vector3.right, piedra: true);
             Fragmentos(r, 4f, 36f, 5, 1.5f, 0f);
             Anillo(r, 18f, 6f); Anillo(r, 27f, 7.5f); Anillo(r, 37f, 6f);
             SenderoLateral(r, "Selva", 26f, 1f, 11f);
@@ -1261,16 +1263,21 @@ namespace Unit404.Integrante3.Herramientas
             return go;
         }
 
-        // Pivote fijo arriba y un bloque colgando de largo `largo` que se balancea en el plano XY.
-        static void Pendulo(Transform p, string nombre, Vector3 pivote, float largo, float angulo, float periodo, float desfase, float grosor = 0.4f)
+        // Pivote fijo arriba y un bloque colgando de largo `largo` que se balancea alrededor de `eje` (por defecto Z: en el
+        // plano XY; con Vector3.right cruza el camino de lado a lado). Con `piedra` lleva una roca atada en la punta.
+        static void Pendulo(Transform p, string nombre, Vector3 pivote, float largo, float angulo, float periodo, float desfase, float grosor = 0.4f,
+            Vector3? eje = null, bool piedra = false)
         {
             var piv = new GameObject(nombre);
             piv.transform.SetParent(p, false);
             piv.transform.position = pivote;
             var pend = piv.AddComponent<ObstaculoPendulo>();
             pend.angulo = angulo; pend.periodo = periodo; pend.desfase = desfase;
+            if (eje.HasValue) pend.eje = eje.Value;
             var cuerda = Etiquetado(piv.transform, nombre + "_Cuerpo", "Obstaculo", PrimitiveType.Cube, pivote + Vector3.down * largo / 2f, new Vector3(grosor, largo, grosor), false, Verde);
             cuerda.transform.SetParent(piv.transform, true);
+            if (piedra)
+                Etiquetado(piv.transform, "Roca_" + nombre, "Obstaculo", PrimitiveType.Sphere, pivote + Vector3.down * (largo + 0.35f), Vector3.one * 0.9f, false, Piedra);
         }
 
         static void Viento(Transform p, string nombre, Vector3 centro, Vector3 tam, Vector3 fuerza)

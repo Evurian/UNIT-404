@@ -34,14 +34,14 @@ el.NOMINAL.update({
     "stela": (1.0, 3.0, 1.0),         # Estela_Plaza (nivel 5)
     "canoe": (1.2, 0.6, 3.5),         # Canoa_ (nivel 6): cruza de lado a lado
     "stall": (3.0, 1.5, 2.5),         # Puesto_ (nivel 6): puesto del tianguis
-    "boulder": (1.4, 1.4, 1.4),       # Roca_ (nivel 7): esfera 1.4 que cae
+    "boulder": (1.4, 1.4, 1.4),       # Roca_ (nivel 7): esfera 1.4 que cae; Roca_Liana_ (nivel 5): piedra que cuelga
     "plank": (7.6, 0.4, 3.0),         # Puente_Tablon_ (nivel 7): tramo del puente de ichu
     "page": (1.0, 1.4, 0.05),         # Pagina_Voladora_ (nivel 8)
     "bookcase": (1.5, 7.0, 3.0),      # Estanteria_Movil_ (nivel 8): de dos caras, libros hacia ±X
     "lectern": (2.0, 1.5, 2.0),       # Atril_Libro_Restaurado (nivel 8)
 })
 el.EXTRA.update({
-    "mayas": ["ball", "stalactite", "vine", "stela"],
+    "mayas": ["ball", "stalactite", "vine", "stela", "boulder"],
     "aztecas": ["canoe", "stall"],
     "incas": ["boulder", "plank"],
     "archivo": ["page", "bookcase", "lectern"],
