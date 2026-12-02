@@ -103,4 +103,40 @@ public class PuertaArenaTests
         yield return Cuadros(3);
         Assert.AreEqual(EstadoJefe.Derrotado, jefe.Estado);
     }
+
+    // Bug visto jugando: el jefe mataba al jugador y este volvia al inicio del nivel, porque entro a la
+    // arena volando por encima del Checkpoint_2 (trigger de 1 x 4 m) y nunca lo toco.
+    [UnityTest]
+    public IEnumerator EntrarALaArena_SinTocarElCheckpoint_ReapareceEnLaArena()
+    {
+        var cp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        cp.name = "Checkpoint_2";
+        cp.tag = Tags.Checkpoint;
+        cp.transform.position = new Vector3(2f, 30f, 0f);      // lejos del camino del jugador
+        cp.GetComponent<Collider>().isTrigger = true;
+
+        jugador.AddComponent<Rigidbody>().useGravity = false;
+        var respawn = jugador.AddComponent<PlayerRespawn>();
+        yield return Cuadros(2);
+        Assert.AreEqual(-1, respawn.LastCheckpointIndex);
+
+        jugador.transform.position = new Vector3(10f, 1.5f, 0f);   // dentro de la arena
+        yield return Cuadros(3);
+        Assert.AreEqual(1, respawn.LastCheckpointIndex, "El checkpoint de la arena debe quedar como punto de reaparicion");
+        Assert.IsFalse(respawn.NearCheckpoint, "No debe quedar 'cerca' de la terminal");
+        Object.Destroy(cp);
+    }
+
+    [UnityTest]
+    public IEnumerator BuscarCheckpointArena_IgnoraLosDeFueraDeLaZona()
+    {
+        var fuera = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        fuera.name = "Checkpoint_1"; fuera.tag = Tags.Checkpoint; fuera.transform.position = new Vector3(-20f, 1f, 0f);
+        var dentro = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        dentro.name = "Checkpoint_2"; dentro.tag = Tags.Checkpoint; dentro.transform.position = new Vector3(3f, 1f, 0f);
+        Physics.SyncTransforms();
+        Assert.AreEqual(dentro.GetComponent<Collider>(), zonaObj.GetComponent<PuertaArena>().BuscarCheckpointArena());
+        Object.Destroy(fuera); Object.Destroy(dentro);
+        yield return null;
+    }
 }
