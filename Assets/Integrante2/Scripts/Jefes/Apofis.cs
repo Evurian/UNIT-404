@@ -40,6 +40,8 @@ public class Apofis : JefeBase
     public ProyectilJefe proyectilVeneno;
     [Tooltip("Ola de arena de las ondas por el suelo (Prefabs/Ola_Arena). Vacio = caja de prueba.")]
     public GameObject olaArena;
+    [Tooltip("Brasero de bronce de las antorchas (Prefabs/Antorcha_Apofis). Vacio = palo y esfera de prueba.")]
+    public GameObject modeloAntorcha;
 
     // Posiciones por defecto de las antorchas, relativas al jefe (Apofis espera a la derecha de
     // la arena y mira hacia la izquierda). z = 0: en el plano del jugador, para poder dispararles.
@@ -267,12 +269,27 @@ public class Apofis : JefeBase
         contenedor.position = transform.position;
         contenedor.SetParent(transform, true);        // conserva escala 1 en el mundo
 
+        float suelo = BaseDelCollider();
         antorchas = new Antorcha[AntorchasPorDefecto.Length];
         for (int i = 0; i < antorchas.Length; i++)
-            antorchas[i] = CrearAntorcha("AntorchaApofis_" + (i + 1), transform.position + AntorchasPorDefecto[i], contenedor);
+        {
+            Vector3 p = transform.position + AntorchasPorDefecto[i];
+            antorchas[i] = CrearAntorcha("AntorchaApofis_" + (i + 1), p, contenedor, modeloAntorcha, p.y - suelo);
+        }
     }
 
-    static Antorcha CrearAntorcha(string nombre, Vector3 posicion, Transform padre)
+    // Altura del suelo bajo Apofis: la base de su collider (Apofis se apoya en el suelo de la arena).
+    // Calculada a mano: Collider.bounds sale vacio en un objeto recien creado.
+    float BaseDelCollider()
+    {
+        Vector3 ls = transform.lossyScale;
+        Collider c = GetComponent<Collider>();
+        if (c is CapsuleCollider cap) return transform.position.y + (cap.center.y - cap.height * 0.5f) * ls.y;
+        if (c is BoxCollider caja) return transform.position.y + (caja.center.y - caja.size.y * 0.5f) * ls.y;
+        return transform.position.y - 1.5f * ls.y;
+    }
+
+    static Antorcha CrearAntorcha(string nombre, Vector3 posicion, Transform padre, GameObject modelo, float alturaSobreElSuelo)
     {
         var go = new GameObject(nombre);
         go.transform.SetParent(padre, false);
@@ -282,12 +299,28 @@ public class Apofis : JefeBase
         caja.isTrigger = true;
         caja.size = new Vector3(1.2f, 1.8f, 1.2f);
 
-        GameObject palo = PiezaPrueba.Crear(PrimitiveType.Cylinder, "Palo", go.transform, new Vector3(0f, -0.4f, 0f),
-                                new Vector3(0.15f, 0.5f, 0.15f));
-        PiezaPrueba.Colorear(palo, new Color(0.35f, 0.22f, 0.1f), false);
-        GameObject llama = PiezaPrueba.Crear(PrimitiveType.Sphere, "Llama", go.transform, new Vector3(0f, 0.35f, 0f),
-                                 Vector3.one * 0.45f);
-        PiezaPrueba.Colorear(llama, new Color(1f, 0.55f, 0.1f), true);
+        GameObject llama;
+        if (modelo != null)
+        {
+            // Brasero de bronce en un pie de papiro que llega al suelo. El modelo va un poco por detras
+            // del plano del jugador (asi no lo atraviesa); el blanco sigue en z = 0.
+            GameObject m = Instantiate(modelo, go.transform);
+            m.name = "Brasero";
+            m.transform.localPosition = Vector3.zero;
+            PieAntorcha pie = m.GetComponent<PieAntorcha>();
+            if (pie != null) pie.Ajustar(alturaSobreElSuelo);
+            Transform t = m.transform.Find("Llama");
+            llama = t != null ? t.gameObject : m;
+        }
+        else
+        {
+            GameObject palo = PiezaPrueba.Crear(PrimitiveType.Cylinder, "Palo", go.transform, new Vector3(0f, -0.4f, 0f),
+                                    new Vector3(0.15f, 0.5f, 0.15f));
+            PiezaPrueba.Colorear(palo, new Color(0.35f, 0.22f, 0.1f), false);
+            llama = PiezaPrueba.Crear(PrimitiveType.Sphere, "Llama", go.transform, new Vector3(0f, 0.35f, 0f),
+                                     Vector3.one * 0.45f);
+            PiezaPrueba.Colorear(llama, new Color(1f, 0.55f, 0.1f), true);
+        }
 
         var luzGo = new GameObject("Luz");
         luzGo.transform.SetParent(go.transform, false);

@@ -99,6 +99,7 @@ public static class CrearPrefabsJefes
         Apofis a = go.AddComponent<Apofis>();
         a.proyectilVeneno = CrearProyectiles.Veneno();    // antes de Configurar: el veneno lo copia
         a.olaArena = CrearOlas.Arena();
+        a.modeloAntorcha = CrearAntorchaApofis.Crear();
         a.Configurar();
 
         // Modelo de Blender (Configurar modelo > Apofis). Mira hacia la izquierda segun sus ojos.
