@@ -165,9 +165,21 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -5253006779169637984, guid: 8d4b52ebd1c7a544ca9a5a13b2bc653b, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: ea0d9e2867aa9af4f89d9116e8e07321, type: 2}
+    - target: {fileID: -5253006779169637984, guid: 8d4b52ebd1c7a544ca9a5a13b2bc653b, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 6a7593cd799e8e94681e99e195855285, type: 2}
+    - target: {fileID: -5253006779169637984, guid: 8d4b52ebd1c7a544ca9a5a13b2bc653b, type: 3}
       propertyPath: 'm_Materials.Array.data[2]'
       value: 
       objectReference: {fileID: 2100000, guid: 125d25a8ecfc4f34caabdd1fa9ddf009, type: 2}
+    - target: {fileID: -5253006779169637984, guid: 8d4b52ebd1c7a544ca9a5a13b2bc653b, type: 3}
+      propertyPath: 'm_Materials.Array.data[4]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b3d621db45e45ef46bde7b7ff08378e8, type: 2}
     - target: {fileID: 919132149155446097, guid: 8d4b52ebd1c7a544ca9a5a13b2bc653b, type: 3}
       propertyPath: m_Name
       value: Modelo

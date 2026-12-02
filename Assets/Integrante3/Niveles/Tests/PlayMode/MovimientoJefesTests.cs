@@ -56,14 +56,19 @@ namespace Unit404.Integrante3.Tests
             var campoLibro = jefe.GetType().GetField("zonaLibro");
             Bounds libro = campoLibro != null ? (Bounds)campoLibro.GetValue(jefe) : default;
 
-            float flotando = 0f, peorFlotando = 0f, peorDentro = float.MaxValue;
+            float flotando = 0f, peorFlotando = 0f, peorDentro = float.MaxValue, fueraDelLibro = 0f;
             for (float t = 0f; t < 16f; t += Time.deltaTime)
             {
                 Vector3 p = jefeGo.transform.position;
                 Assert.That(p.x, Is.InRange(x0 - 0.6f, x1 + 0.6f), nivel + ": el jefe se salió de la arena en X");
                 Assert.That(Mathf.Abs(p.z), Is.LessThanOrEqualTo(medioZ + 0.6f), nivel + ": el jefe se salió de la arena en Z");
                 if (libro.size.x > 0f)
-                    Assert.IsTrue(p.x >= libro.min.x - 0.3f && p.x <= libro.max.x + 0.3f && Mathf.Abs(p.z) <= libro.max.z + 0.3f, nivel + ": El Olvido se bajó del Libro");
+                {
+                    // en la fase 2 la picada de Camazotz sale del Libro hasta el robot y vuelve; en la fase 3 no se baja nunca
+                    bool encima = p.x >= libro.min.x - 0.3f && p.x <= libro.max.x + 0.3f && Mathf.Abs(p.z) <= libro.max.z + 0.3f;
+                    fueraDelLibro = encima ? 0f : fueraDelLibro + Time.deltaTime;
+                    Assert.Less(fueraDelLibro, fase == 2 ? 4f : 0.01f, nivel + ": El Olvido se bajó del Libro y no volvió");
+                }
                 Vector3 d = jugador.transform.position - p;
                 float alto = d.y; d.y = 0f;
                 if (alto > -1f && alto < 3f) peorDentro = Mathf.Min(peorDentro, d.magnitude);

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -51,10 +52,52 @@ namespace Unit404.Integrante3.Tests
                 yield return null;
             }
             Assert.IsTrue(volvio, "en la fase 3 El Olvido vuelve al centro del Libro con su forma real");
+            yield return new WaitForSeconds(1f);
+            float pie = float.MaxValue;   // su punto más bajo, con la pose de la animación
+            foreach (var smr in formaReal.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var m = new Mesh();
+                smr.BakeMesh(m, true);
+                foreach (var v in m.vertices) pie = Mathf.Min(pie, smr.transform.TransformPoint(v).y);
+            }
+            Assert.Less(pie - jefeGo.transform.position.y, 0.5f, "la forma real no flota sobre el Libro");
             // y ahí se queda: ya no camina hacia el robot
             yield return new WaitForSeconds(4f);
             Vector3 fin = jefeGo.transform.position - inicio; fin.y = 0f;
             Assert.Less(fin.magnitude, 0.3f, "la forma real no se mueve del centro del Libro");
+        }
+
+        [UnityTest]
+        public IEnumerator Fase2_LaPicadaDeCamazotzLlegaAlRobotFueraDelLibro()
+        {
+#if UNITY_EDITOR
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Integrante3/Niveles/Escenas/Nivel8_Archivo.unity", new LoadSceneParameters(LoadSceneMode.Single));
+#endif
+            yield return null;
+            var jugador = GameObject.FindWithTag("Player");
+            var jefeGo = GameObject.FindWithTag("Jefe");
+            var jefe = jefeGo.GetComponent(Base);
+            var libro = (Bounds)jefe.GetType().GetField("zonaLibro").GetValue(jefe);
+            jugador.GetComponent<Rigidbody>().isKinematic = true;
+            foreach (var c in jugador.GetComponentsInChildren<Collider>()) c.enabled = false;
+            jugador.transform.position = new Vector3(libro.min.x - 6f, 1f, 2f);   // en el suelo de la arena, lejos del Libro
+            for (int f = 0; f < 120 && !(bool)Base.GetProperty("Activo").GetValue(jefe); f++) yield return null;
+            Base.GetMethod("DanoDirecto").Invoke(jefe, new object[] { (float)Base.GetField("vidaMaxima").GetValue(jefe) * 0.4f });
+            // la próxima forma de la fase 2 es Camazotz (Chiyou, Camazotz, Tezcatlipoca, Supay)
+            jefe.GetType().GetField("indice", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(jefe, 1);
+
+            float masCerca = float.MaxValue;
+            for (float t = 0f; t < 20f && masCerca > 2.5f; t += Time.deltaTime)
+            {
+                Vector3 d = jugador.transform.position - jefeGo.transform.position; d.y = 0f;
+                masCerca = Mathf.Min(masCerca, d.magnitude);
+                yield return null;
+            }
+            Assert.LessOrEqual(masCerca, 2.5f, "la picada de Camazotz se quedó en el Libro y no llegó al robot");
+            for (float t = 0f; t < 6f; t += Time.deltaTime) yield return null;
+            Vector3 p = jefeGo.transform.position;
+            Assert.IsTrue(p.x >= libro.min.x - 0.3f && p.x <= libro.max.x + 0.3f, "después de la picada vuelve al Libro");
         }
     }
 }

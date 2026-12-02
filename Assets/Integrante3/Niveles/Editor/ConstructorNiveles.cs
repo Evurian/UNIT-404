@@ -312,6 +312,8 @@ namespace Unit404.Integrante3.Herramientas
             olv.formaReal = ModeloExtra(olv.transform, "FormaReal", "El_Olvido/Modelos/OLV_Forma.fbx", 4f);
             olv.animadorForma = Animador(olv.formaReal, "El_Olvido/Animacion/AC_Olvido_Forma.controller");
             Tinta(olv.formaReal, 4f, true, 1f);
+            // la forma real apoya donde la masa: colocada con la pose del FBX quedaba medio metro por encima en su reposo
+            olv.formaReal.transform.position += Vector3.down * (PieEnReposo(olv.formaReal, olv.animadorForma) - PieEnReposo(olv.masa, olv.animadorMasa));
             olv.formaReal.SetActive(false);
             (string nombre, string fbx, string ac, string prefijo)[] guardianes =
             {
@@ -1317,6 +1319,27 @@ namespace Unit404.Integrante3.Herramientas
             return m;
         }
 
+        // Punto más bajo de un modelo en la pose de su clip de reposo (los límites del FBX son los de la pose de importación,
+        // que no siempre coincide con la del juego).
+        static float PieEnReposo(GameObject modelo, Animator anim)
+        {
+            bool activo = modelo.activeSelf;
+            modelo.SetActive(true);
+            var clip = anim.runtimeAnimatorController.animationClips.FirstOrDefault(c => c.name.EndsWith("Reposo"));
+            if (clip != null) clip.SampleAnimation(anim.gameObject, 0f);
+            float min = float.MaxValue;
+            foreach (var smr in modelo.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var m = new Mesh();
+                smr.BakeMesh(m, true);
+                foreach (var v in m.vertices) min = Mathf.Min(min, smr.transform.TransformPoint(v).y);
+                Object.DestroyImmediate(m);
+            }
+            foreach (var mr in modelo.GetComponentsInChildren<MeshRenderer>()) min = Mathf.Min(min, mr.bounds.min.y);
+            modelo.SetActive(activo);
+            return min;
+        }
+
         // Grieta en la pared de la caverna (lado -1: pared S, 1: pared N): tres tajos negros en zigzag y un hilo rojizo dentro
         // que Camazotz enciende antes de que salgan los murciélagos. Sin collider; su eje Z apunta hacia la arena.
         static Transform Grieta(Transform p, string nombre, Vector3 pos, int lado)
@@ -1348,6 +1371,21 @@ namespace Unit404.Integrante3.Herramientas
                 b.GetComponent<Renderer>().sharedMaterial = brillo;
             }
             return g;
+        }
+
+        static Material MaterialMurcielago(string nombre, Color color, Color emision)
+        {
+            string ruta = Jefes + "Camazotz/Materiales/" + nombre + ".mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, ruta); }
+            m.SetColor("_BaseColor", color);
+            m.SetFloat("_Smoothness", 0.25f);
+            m.SetFloat("_Cull", 0f);   // la membrana se ve por las dos caras
+            m.EnableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor", emision);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;   // con EmissiveIsBlack URP apaga _EMISSION
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         static Material MaterialUnlit(string nombre, Color color)
@@ -1392,10 +1430,16 @@ namespace Unit404.Integrante3.Herramientas
             if (anim == null) anim = modelo.AddComponent<Animator>();
             anim.runtimeAnimatorController = ctrl;
             anim.applyRootMotion = false;
+            // materiales propios con un brillo leve (membrana rojiza, pelaje violáceo): en la caverna a oscuras se ven como
+            // siluetas encendidas y no solo por los ojos
+            var pelaje = MaterialMurcielago("M_Murcielago_Pelaje", new Color(0.12f, 0.11f, 0.13f), new Color(0.09f, 0.06f, 0.14f));
+            var membrana = MaterialMurcielago("M_Murcielago_Membrana", new Color(0.29f, 0.16f, 0.18f), new Color(0.65f, 0.13f, 0.08f));
+            var hueso = MaterialMurcielago("M_Murcielago_Hueso", new Color(0.16f, 0.1f, 0.11f), new Color(0.25f, 0.08f, 0.06f));
             foreach (var rend in modelo.GetComponentsInChildren<Renderer>())
             {
                 rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                rend.sharedMaterials = rend.sharedMaterials.Select(m => m != null && m.name.Contains("Ojo") ? ojos : m).ToArray();
+                rend.sharedMaterials = rend.sharedMaterials.Select(m => m == null ? null : m.name.Contains("Ojo") ? ojos : m.name.Contains("Membrana") ? membrana
+                    : m.name.Contains("Hueso") ? hueso : m.name.Contains("Pelaje") ? pelaje : m).ToArray();
             }
             if (!AssetDatabase.IsValidFolder(Jefes + "Camazotz/Prefabs")) AssetDatabase.CreateFolder(Jefes.TrimEnd('/') + "/Camazotz", "Prefabs");
             var prefab = PrefabUtility.SaveAsPrefabAsset(raiz, Jefes + "Camazotz/Prefabs/PF_Murcielago.prefab");

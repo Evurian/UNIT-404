@@ -157,14 +157,17 @@ namespace Unit404.Integrante3.Jefes
                 case "Chiyou":         // combinación de lanza, hacha y espada
                     for (int i = 0; i < 3; i++) { MirarJugador(); Animar("Ataque"); yield return Esperar(0.35f / r); yield return Carga(DentroDeArena(Vector3.MoveTowards(transform.position, new Vector3(PosJugador.x, suelo, PosJugador.z), 4f)), 10f * r); }
                     break;
-                case "Camazotz":       // picada y chillido
+                case "Camazotz":       // picada y chillido: la picada sale del Libro y llega al robot esté donde esté
                     Animar("Picada");
                     yield return CargaAerea(transform.position + Vector3.up * 5f, 8f * r);
                     yield return Esperar(0.4f / r);
-                    yield return CargaAerea(DentroDeArena(new Vector3(PosJugador.x, suelo, PosJugador.z), 1f), 15f * r);
+                    Vector3 picada = EnLaArena(PosJugador);
+                    picada.y = SueloBajo(picada);
+                    yield return CargaAerea(picada, 15f * r);
                     Animar("Chillido");
                     Empujar(transform.position, 9f, 12f);
                     yield return Esperar(0.6f / r);
+                    yield return VolverAlLibro(10f * r);
                     break;
                 case "Tezcatlipoca":   // rayos de humo
                     for (int i = 0; i < 3; i++) { MirarJugador(); Animar("RayoHumo"); yield return Esperar(0.4f / r); Proyectil(boca, (PosJugador + Vector3.up * 0.5f - boca).normalized * 14f * r, 0.5f, new Color(0.35f, 0.15f, 0.5f)); }
@@ -213,6 +216,24 @@ namespace Unit404.Integrante3.Jefes
             OnBorrarInterfaz?.Invoke(borrado);
             Empujar(transform.position, 8f, 10f);
             yield return VentanaDeCastigo(ventanaNucleo);          // el núcleo queda al descubierto tras el pulso
+        }
+
+        // Límites de la arena entera (no solo del Libro): para los ataques que salen de él.
+        Vector3 EnLaArena(Vector3 p) => base.DentroDeArena(p, 1f);
+
+        // Si un ataque lo dejó fuera del Libro, sube, vuela por encima hasta el punto del Libro más cercano y se posa.
+        IEnumerator VolverAlLibro(float velocidad)
+        {
+            if (zonaLibro.size.x <= 0f) yield break;
+            Vector3 destino = DentroDeArena(transform.position);
+            if (new Vector2(destino.x - transform.position.x, destino.z - transform.position.z).sqrMagnitude < 0.01f) yield break;
+            float alto = zonaLibro.max.y + 2.5f;
+            Animar("Vuelo_Idle");
+            yield return CargaAerea(new Vector3(transform.position.x, alto, transform.position.z), velocidad);
+            yield return CargaAerea(new Vector3(destino.x, alto, destino.z), velocidad);
+            destino.y = alto;
+            destino.y = SueloBajo(destino);                         // la página bajo él, buscada desde arriba
+            yield return CargaAerea(destino, velocidad);
         }
 
         // Suelo bajo un punto (el de la arena o las páginas del Libro): El Olvido está subido al Libro, así que su propia altura
