@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Jefe 2: Apofis, la serpiente del caos (GDD 8.2). Nivel 2, Egipto (Tebas), 2.5D.
-//   Fase 1: avanza en ondas por el suelo y escupe veneno en arco.
+//   Fase 1: ondas por el suelo (azota el enroscado y levanta olas de arena que se saltan), mordida
+//           (se desliza por el suelo y muerde, como una serpiente real: nunca salta) y veneno en arco.
 //   Fase 2 (desde la mitad de la vida): apaga las antorchas; solo se ven sus ojos
 //           y cae arena del techo, ademas de los ataques de la fase 1.
 //   Castigo: UNIT-404 enciende las antorchas con disparos; la luz aturde a Apofis 2 s.
@@ -182,17 +183,35 @@ public class Apofis : JefeBase
         CrearAntorchas();
         CrearOjos();
 
-        var ondas = gameObject.AddComponent<AtaqueCarga>();
+        // Ondas por el suelo: azota el enroscado contra el suelo y levanta una ola de arena que corre
+        // a ras de suelo hacia el jugador (se salta). Dos azotes seguidos. Apofis no se mueve.
+        var ondas = gameObject.AddComponent<AtaqueBarrido>();
         ondas.nombre = "Ondas por el suelo";
-        ondas.tiempoAnuncio = 1f;                    // se enrosca antes de lanzarse
+        ondas.tiempoAnuncio = 1f;                    // se echa atras y levanta el cuerpo
         ondas.colorAnuncio = new Color(1f, 0.3f, 0.2f);
-        ondas.ventanaCastigo = 1.5f;
-        ondas.velocidad = 10f;
-        ondas.distanciaMaxima = 16f;
-        ondas.radioGolpe = 2.5f;
-        ondas.amplitudOnda = 3f;
-        ondas.longitudOnda = 6f;
-        ondas.velocidadRegreso = 7f;
+        ondas.ventanaCastigo = 1.2f;
+        ondas.alcance = 20f;
+        ondas.velocidad = 12f;
+        ondas.alto = 1.5f;                           // baja: se esquiva saltando
+        ondas.grosor = 1.5f;
+        ondas.colorBarrido = new Color(0.95f, 0.75f, 0.4f, 0.5f);
+        ondas.repeticiones = 1;                      // segundo azote
+        ondas.retrasoRepeticion = 0.6f;
+        ondas.colorRepeticion = ondas.colorAnuncio;
+
+        // Mordida: se lanza desde el enroscado, se desliza un poco por el suelo y muerde; luego
+        // vuelve reptando. Como una serpiente real: nunca se despega del suelo.
+        var mordida = gameObject.AddComponent<AtaqueMordida>();
+        mordida.nombre = "Mordida";
+        mordida.tiempoAnuncio = 0.8f;                // se echa atras en S y cascabelea
+        mordida.colorAnuncio = new Color(1f, 0.15f, 0.1f);
+        mordida.ventanaCastigo = 1.5f;               // queda con la cabeza en el suelo
+        mordida.alcance = 7.5f;                      // hasta donde llega la cabeza en el clip (medido en Blender)
+        mordida.avance = 3f;
+        mordida.tiempoLanzarse = 0.3f;
+        mordida.tiempoMordida = 0.4f;
+        mordida.velocidadRegreso = 2.5f;
+        mordida.alto = 2.5f;
 
         var veneno = gameObject.AddComponent<AtaqueProyectil>();
         veneno.nombre = "Veneno en arco";
@@ -225,10 +244,10 @@ public class Apofis : JefeBase
 
         fases = new[]
         {
-            new FaseJefe { nombre = "Fase 1: ondas y veneno", empiezaConVida = 1f,
-                           ataques = new AtaqueBase[] { ondas, veneno }, pausaEntreAtaques = 1.2f },
+            new FaseJefe { nombre = "Fase 1: ondas, mordida y veneno", empiezaConVida = 1f,
+                           ataques = new AtaqueBase[] { ondas, mordida, veneno }, pausaEntreAtaques = 1.2f },
             new FaseJefe { nombre = "Fase 2: oscuridad y arena", empiezaConVida = 0.5f,
-                           ataques = new AtaqueBase[] { arena, veneno, ondas }, pausaEntreAtaques = 0.9f },
+                           ataques = new AtaqueBase[] { arena, mordida, veneno, ondas }, pausaEntreAtaques = 0.9f },
         };
     }
 

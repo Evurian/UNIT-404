@@ -109,6 +109,12 @@ public static class CrearPrefabsJefes
             a.ojos = null;
             a.ojosModelo = new[] { Buscar(modelo.transform, "Eye_L"), Buscar(modelo.transform, "Eye_R") }
                 .Where(x => x != null).Select(x => x.GetComponent<Renderer>()).Where(r => r != null).ToArray();
+
+            // Animaciones de accion: cada ataque con su clip; desaparece al terminar la muerte.
+            var anim = modelo.GetComponent<AnimacionJefe>();
+            anim.ataques = ConfigurarModeloApofis.Ataques;
+            PrepararGiro(anim, modelo, ConfigurarModeloApofis.RutaFbx, "Head");
+            a.tiempoOcultarAlMorir = ConfigurarModeloApofis.DuracionMuerte + 0.5f;
         }
         PonerCuerpo(go, modelo, "Eye");
 

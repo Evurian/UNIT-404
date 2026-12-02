@@ -5,7 +5,8 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-// Pruebas de Apofis (GDD 8.2): ondas, veneno en parabola, arena del techo, antorchas.
+// Pruebas de Apofis (GDD 8.2): ondas (olas de arena a ras de suelo), mordida, veneno en parabola,
+// arena del techo, antorchas.
 // Ejecutar: Window > General > Test Runner > EditMode > ApofisTests.
 public class ApofisTests
 {
@@ -104,12 +105,16 @@ public class ApofisTests
         Assert.AreEqual(0.5f, a.fases[1].empiezaConVida, 0.001f, "la fase 2 empieza a mitad de vida");
         Assert.AreEqual(1, a.faseOscura, "apaga las antorchas en la fase 2");
 
-        var ondas = Ataque<AtaqueCarga>(a.fases[0], "Ondas por el suelo");
+        var ondas = Ataque<AtaqueBarrido>(a.fases[0], "Ondas por el suelo");
+        var mordida = Ataque<AtaqueMordida>(a.fases[0], "Mordida");
         var veneno = Ataque<AtaqueProyectil>(a.fases[0], "Veneno en arco");
-        Assert.IsNotNull(ondas, "fase 1: avanza en ondas");
+        Assert.IsNotNull(ondas, "fase 1: ondas por el suelo");
+        Assert.IsNotNull(mordida, "fase 1: mordida");
         Assert.IsNotNull(veneno, "fase 1: escupe veneno");
-        Assert.Greater(ondas.amplitudOnda, 0f, "las ondas suben y bajan");
+        Assert.LessOrEqual(ondas.alto, 2f, "la ola es baja: se salta");
+        Assert.AreEqual(1, ondas.repeticiones, "dos azotes");
         Assert.Greater(veneno.gravedad, 0f, "el veneno cae en arco");
+        Assert.IsNull(a.GetComponent<AtaqueCarga>(), "Apofis ya no salta en ondas");
 
         var arena = Ataque<AtaqueArea>(a.fases[1], "Arena del techo");
         Assert.IsNotNull(arena, "fase 2: cae arena del techo");
@@ -147,30 +152,93 @@ public class ApofisTests
     }
 
     [UnityTest]
-    public IEnumerator Ondas_SubeYBajaYVuelveAlOrigen()
+    public IEnumerator Ondas_DosOlasARasDeSueloSinQueApofisSeMueva()
     {
         Apofis a = CrearApofis();
-        jugador.transform.position = new Vector3(-30f, 1f, 0f);
+        jugador.transform.position = new Vector3(-8f, 0.5f, 0f);     // en el suelo: le pega
         yield return null;
-        var ondas = Ataque<AtaqueCarga>(a.fases[0], "Ondas por el suelo");
+        var ondas = Ataque<AtaqueBarrido>(a.fases[0], "Ondas por el suelo");
         ondas.tiempoAnuncio = 0f;
-        ondas.velocidad = 30f;
-        ondas.velocidadRegreso = 30f;
+        ondas.velocidad = 40f;
+        ondas.retrasoRepeticion = 0.1f;
 
         Vector3 inicio = a.Posicion;
-        float yMaxima = inicio.y;
+        float movido = 0f;
         bool termino = false;
         a.StartCoroutine(Envolver(ondas.Ejecutar(a, jugador.transform), () => termino = true));
-        float limite = Time.time + 5f;
+        float limite = Time.time + 4f;
         while (!termino && Time.time < limite)
         {
-            yMaxima = Mathf.Max(yMaxima, a.Posicion.y);
+            movido = Mathf.Max(movido, Vector3.Distance(a.Posicion, inicio));
             yield return null;
         }
         Assert.IsTrue(termino);
-        Assert.Greater(yMaxima, inicio.y + ondas.amplitudOnda * 0.8f, "sube en ondas");
-        Assert.Less(Vector3.Distance(a.Posicion, inicio), 0.1f, "vuelve a su sitio");
-        Assert.AreEqual(0, golpesAlJugador, "el jugador estaba fuera de su alcance");
+        Assert.Less(movido, 0.01f, "Apofis se queda en su sitio (no salta)");
+        Assert.AreEqual(2, golpesAlJugador, "dos olas: le pegan las dos si no salta");
+    }
+
+    [UnityTest]
+    public IEnumerator Ondas_SaltandoSeEsquivan()
+    {
+        Apofis a = CrearApofis();
+        yield return null;
+        var ondas = Ataque<AtaqueBarrido>(a.fases[0], "Ondas por el suelo");
+        // Base del collider: y = 0 (capsula de 6 m centrada en 3). Por encima del alto + margen no toca.
+        jugador.transform.position = new Vector3(-8f, ondas.alto + ondas.margen + 0.5f, 0f);
+        ondas.tiempoAnuncio = 0f;
+        ondas.velocidad = 40f;
+        ondas.retrasoRepeticion = 0.1f;
+
+        bool termino = false;
+        a.StartCoroutine(Envolver(ondas.Ejecutar(a, jugador.transform), () => termino = true));
+        yield return EsperarHasta(() => termino, 4f);
+        Assert.IsTrue(termino);
+        Assert.AreEqual(0, golpesAlJugador, "la ola pasa por debajo");
+    }
+
+    [UnityTest]
+    public IEnumerator Mordida_SeDeslizaPorElSueloMuerdeYVuelve()
+    {
+        Apofis a = CrearApofis();
+        jugador.transform.position = new Vector3(-7f, 1f, 0f);      // dentro del alcance + avance
+        yield return null;
+        var mordida = Ataque<AtaqueMordida>(a.fases[0], "Mordida");
+        mordida.tiempoAnuncio = 0f;
+        mordida.velocidadRegreso = 20f;
+
+        Vector3 inicio = a.Posicion;
+        float maxAvance = 0f, maxAltura = 0f;
+        bool termino = false;
+        a.StartCoroutine(Envolver(mordida.Ejecutar(a, jugador.transform), () => termino = true));
+        float limite = Time.time + 4f;
+        while (!termino && Time.time < limite)
+        {
+            maxAvance = Mathf.Max(maxAvance, inicio.x - a.Posicion.x);
+            maxAltura = Mathf.Max(maxAltura, Mathf.Abs(a.Posicion.y - inicio.y));
+            yield return null;
+        }
+        Assert.IsTrue(termino);
+        Assert.AreEqual(mordida.avance, maxAvance, 0.3f, "se desliza hacia el jugador");
+        Assert.Less(maxAltura, 0.01f, "sin despegarse del suelo");
+        Assert.Less(Vector3.Distance(a.Posicion, inicio), 0.1f, "vuelve reptando a su sitio");
+        Assert.AreEqual(1, golpesAlJugador, "muerde una sola vez");
+    }
+
+    [UnityTest]
+    public IEnumerator Mordida_FueraDeAlcanceNoGolpea()
+    {
+        Apofis a = CrearApofis();
+        yield return null;
+        var mordida = Ataque<AtaqueMordida>(a.fases[0], "Mordida");
+        jugador.transform.position = new Vector3(-(mordida.alcance + mordida.avance + 3f), 1f, 0f);
+        mordida.tiempoAnuncio = 0f;
+        mordida.velocidadRegreso = 20f;
+
+        bool termino = false;
+        a.StartCoroutine(Envolver(mordida.Ejecutar(a, jugador.transform), () => termino = true));
+        yield return EsperarHasta(() => termino, 4f);
+        Assert.IsTrue(termino);
+        Assert.AreEqual(0, golpesAlJugador);
     }
 
     static IEnumerator Envolver(IEnumerator rutina, System.Action alTerminar)

@@ -15,7 +15,7 @@ public class AtaqueCarga : AtaqueBase
     [Tooltip("Capas contra las que se detiene la carga (paredes, suelo...).")]
     public LayerMask capasQueDetienen = ~0;
 
-    [Header("Ondas (Apofis avanzando por el suelo)")]
+    [Header("Ondas (opcional: la carga sube y baja en arcos)")]
     [Tooltip("Altura de las ondas en metros (0 = carga recta). El jefe sube y baja en arcos desde el suelo: " +
              "se esquiva pasando por debajo de un arco o por encima.")]
     public float amplitudOnda = 0f;
