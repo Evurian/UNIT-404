@@ -94,7 +94,7 @@ namespace Unit404.Integrante3.Jefes
             // Un jefe que no vuela vuelve al suelo si se ha quedado en el aire (p. ej. aturdido a mitad de un salto).
             if (!Vuela && Time.frameCount - ultimoFotogramaAereo > 2)
             {
-                float y = SueloEn(transform.position, 0.5f);
+                float y = SueloEn(transform.position, 1.5f);   // también si se ha quedado por debajo de una superficie curva (las páginas del Libro)
                 if (!float.IsNaN(y) && Mathf.Abs(transform.position.y - y) > 0.01f)
                 {
                     var p = transform.position;
@@ -238,7 +238,7 @@ namespace Unit404.Integrante3.Jefes
             if (d.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(d);
         }
 
-        protected Vector3 DentroDeArena(Vector3 p, float margen = 2f)
+        protected virtual Vector3 DentroDeArena(Vector3 p, float margen = 2f)
         {
             p.x = Mathf.Clamp(p.x, arenaInicioX + margen, arenaFinX - margen);
             p.z = Mathf.Clamp(p.z, -arenaMedioZ + 0.5f, arenaMedioZ - 0.5f);
@@ -283,9 +283,12 @@ namespace Unit404.Integrante3.Jefes
                 Vector3 p = transform.position;
                 Vector3 paso = Vector3.MoveTowards(p, destino, velocidad * LocalTime.Delta(p));
                 if (TocaAlJugador(paso)) { toco = true; EmpujarAlTocar(); break; }
-                float y = SueloEn(paso, 0.2f);
-                if (!float.IsNaN(y) && paso.y < y) paso.y = y;
+                float y = SueloEn(paso, 1f);
+                bool posado = !float.IsNaN(y) && paso.y < y;
+                if (posado) paso.y = y;
                 transform.position = paso;
+                // el destino quedaba bajo el suelo (p. ej. una página más alta): termina al llegar en planta
+                if (posado && new Vector2(destino.x - paso.x, destino.z - paso.z).sqrMagnitude < 0.0025f) break;
                 yield return null;
             }
             ultimoFotogramaAereo = Time.frameCount;

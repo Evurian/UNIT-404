@@ -38,6 +38,8 @@ namespace Unit404.Integrante3.Jefes
         };
         public float ventanaNucleo = 2f;
         public float velocidadFase2 = 1.5f;
+        [Tooltip("Zona del Libro gigante: El Olvido pelea sobre él y no se baja (sus ataques sí llegan a toda la arena).")]
+        public Bounds zonaLibro;
 
         /// <summary>0 = interfaz intacta, 1 = borrada del todo (fase 3). Lo escuchan el HUD (Integrante 4) y el jugador (Integrante 1).</summary>
         public static event Action<float> OnBorrarInterfaz;
@@ -58,6 +60,15 @@ namespace Unit404.Integrante3.Jefes
                 if (f.modelo != null) { f.animador = f.modelo.GetComponentInChildren<Animator>(); f.modelo.SetActive(false); }
             if (formaReal != null) formaReal.SetActive(false);
             Mostrar(masa, animadorMasa, "OLV_Masa_");
+        }
+
+        protected override Vector3 DentroDeArena(Vector3 p, float margen = 2f)
+        {
+            p = base.DentroDeArena(p, margen);
+            if (zonaLibro.size.x <= 0f) return p;
+            p.x = Mathf.Clamp(p.x, zonaLibro.min.x, zonaLibro.max.x);
+            p.z = Mathf.Clamp(p.z, zonaLibro.min.z, zonaLibro.max.z);
+            return p;
         }
 
         protected override IEnumerator Turno(int fase)

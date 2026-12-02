@@ -18,7 +18,12 @@ namespace Unit404.Integrante3.Tests
         static readonly System.Type Base = System.Type.GetType("Unit404.Integrante3.Jefes.JefeBase, Assembly-CSharp");
 
         [UnityTest]
-        public IEnumerator Jefe_NoAtraviesaAlRobotNiSeSaleNiFlota([ValueSource(nameof(Niveles))] string nivel)
+        public IEnumerator Jefe_NoAtraviesaAlRobotNiSeSaleNiFlota([ValueSource(nameof(Niveles))] string nivel) => Probar(nivel, 2);
+
+        [UnityTest]
+        public IEnumerator Jefe_EnFase3TampocoSeSaleNiFlota([ValueSource(nameof(Niveles))] string nivel) => Probar(nivel, 3);
+
+        IEnumerator Probar(string nivel, int fase)
         {
 #if UNITY_EDITOR
             yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
@@ -46,8 +51,10 @@ namespace Unit404.Integrante3.Tests
             // que arranque y pase a la fase 2: ahí están las embestidas largas (jaguar) y los saltos (El Olvido)
             for (int f = 0; f < 120 && !(bool)Base.GetProperty("Activo").GetValue(jefe); f++) yield return null;
             float vidaMax = (float)Base.GetField("vidaMaxima").GetValue(jefe);
-            Base.GetMethod("DanoDirecto").Invoke(jefe, new object[] { vidaMax * 0.4f });
-            Assert.AreEqual(2, (int)Base.GetProperty("Fase").GetValue(jefe));
+            Base.GetMethod("DanoDirecto").Invoke(jefe, new object[] { vidaMax * (fase == 2 ? 0.4f : 0.72f) });
+            Assert.AreEqual(fase, (int)Base.GetProperty("Fase").GetValue(jefe));
+            var campoLibro = jefe.GetType().GetField("zonaLibro");
+            Bounds libro = campoLibro != null ? (Bounds)campoLibro.GetValue(jefe) : default;
 
             float flotando = 0f, peorFlotando = 0f, peorDentro = float.MaxValue;
             for (float t = 0f; t < 16f; t += Time.deltaTime)
@@ -55,6 +62,8 @@ namespace Unit404.Integrante3.Tests
                 Vector3 p = jefeGo.transform.position;
                 Assert.That(p.x, Is.InRange(x0 - 0.6f, x1 + 0.6f), nivel + ": el jefe se salió de la arena en X");
                 Assert.That(Mathf.Abs(p.z), Is.LessThanOrEqualTo(medioZ + 0.6f), nivel + ": el jefe se salió de la arena en Z");
+                if (libro.size.x > 0f)
+                    Assert.IsTrue(p.x >= libro.min.x - 0.3f && p.x <= libro.max.x + 0.3f && Mathf.Abs(p.z) <= libro.max.z + 0.3f, nivel + ": El Olvido se bajó del Libro");
                 Vector3 d = jugador.transform.position - p;
                 float alto = d.y; d.y = 0f;
                 if (alto > -1f && alto < 3f) peorDentro = Mathf.Min(peorDentro, d.magnitude);
