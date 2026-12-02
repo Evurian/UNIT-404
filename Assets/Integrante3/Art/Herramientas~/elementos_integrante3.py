@@ -414,6 +414,78 @@ el.BUILDERS.update({"ball": ball, "stalactite": stalactite, "vine": vine, "stela
                     "boulder": boulder, "plank": plank, "page": page, "bookcase": bookcase, "lectern": lectern})
 
 
+# ======================= piezas aztecas del recorrido que seguían en color plano =======================
+el.NOMINAL.update({
+    "chinampa": (5.0, 1.2, 7.0),          # Chinampa_ (nivel 6): huerto flotante por el que se camina
+    "tlaloc": (3.0, 4.0, 2.0),            # Adoratorio_Tlaloc (cima del nivel 6)
+    "huitzilopochtli": (3.0, 4.0, 2.0),   # Adoratorio_Huitzilopochtli
+})
+el.EXTRA["aztecas"] = el.EXTRA["aztecas"] + ["chinampa", "tlaloc", "huitzilopochtli"]
+
+
+def chinampa(c, body, trim, glow):
+    """Chinampa: tierra de lodo y césped contenida por estacas de ahuejote y varas trenzadas; arriba surcos de maíz y
+    cempasúchil pintados a ras (todo dentro de la caja: se camina por encima)."""
+    w, h, d = n("chinampa")
+    z0 = -h / 2
+    lodo = mat("aztecas_lodo", "#4A3A2A")
+    cesped = mat("aztecas_cesped", "#5E8A3E")
+    surco = mat("aztecas_surco", "#3E5A2A")
+    flor = mat("aztecas_flor", "#D9A030")
+    vara = mat("aztecas_vara", "#7A6040")
+    parts = [box(lodo, w * 0.94, d * 0.94, h * 0.85, base_z=z0), box(cesped, w * 0.96, d * 0.96, h * 0.15 - 0.01, base_z=z0 + h * 0.85)]
+    for k in range(int(d / 0.7)):  # surcos alternos: maíz (verde oscuro) y flores
+        y = -d / 2 + 0.5 + k * 0.7
+        parts.append(box(flor if k % 3 == 2 else surco, w * 0.86, 0.22, 0.01, 0, y, h / 2 - 0.012))
+    for sx in (-1, 1):  # estacas en los bordes largos y cortos
+        for i in range(int(d / 0.8) + 1):
+            parts.append(cyl(vara, 0.07, h * 0.98, 6, cx=sx * (w / 2 - 0.08), cy=-d / 2 + 0.1 + i * (d - 0.2) / int(d / 0.8), base_z=z0))
+    for sy in (-1, 1):
+        for i in range(int(w / 0.8) + 1):
+            parts.append(cyl(vara, 0.07, h * 0.98, 6, cx=-w / 2 + 0.1 + i * (w - 0.2) / int(w / 0.8), cy=sy * (d / 2 - 0.08), base_z=z0))
+    for zt in (z0 + 0.3, z0 + 0.65):  # varas trenzadas entre las estacas
+        for sx in (-1, 1):
+            parts.append(box(vara, 0.05, d * 0.97, 0.06, sx * (w / 2 - 0.05), 0, zt))
+        for sy in (-1, 1):
+            parts.append(box(vara, w * 0.97, 0.05, 0.06, 0, sy * (d / 2 - 0.05), zt))
+    return parts
+
+
+def _adoratorio(c, trim, glow, color, franjas):
+    """Adoratorio de la cima del Templo Mayor: base, muros con puertas a los dos lados (±X), franjas de color, techo con
+    almenas. Cabe entero en su caja (3 x 2 de planta, 4 de alto)."""
+    w, h, d = n("tlaloc")
+    z0 = -h / 2
+    oscuro = mat("aztecas_puerta", "#1E1610")
+    parts = [box(trim, w, d, 0.3, base_z=z0), box(color, w * 0.9, d * 0.9, h * 0.55, base_z=z0 + 0.3)]
+    for sx in (-1, 1):  # puertas en las dos caras largas del recorrido
+        parts.append(box(oscuro, 0.06, d * 0.4, h * 0.35, sx * w * 0.45, 0, z0 + 0.3))
+    for k, m in enumerate(franjas):  # franjas pintadas
+        parts.append(box(m, w * 0.92, d * 0.92, 0.14, base_z=z0 + 0.3 + h * 0.4 + k * 0.2))
+    parts.append(box(trim, w * 0.96, d * 0.96, 0.25, base_z=z0 + 0.3 + h * 0.55))                 # cornisa
+    techo_z = z0 + 0.55 + h * 0.55
+    parts.append(box(color, w * 0.8, d * 0.75, h - (techo_z - z0) - 0.45, base_z=techo_z))      # techo alto
+    for i in range(5):  # almenas
+        parts.append(box(trim, w * 0.12, d * 0.7, 0.4, -w * 0.32 + i * w * 0.16, 0, h / 2 - 0.42))
+    parts.append(box(glow, w * 0.82, d * 0.77, 0.05, base_z=techo_z + 0.1))                     # banda del acento
+    return parts
+
+
+def tlaloc(c, body, trim, glow):
+    azul = mat("aztecas_azul_tlaloc", "#2E6FA8")
+    blanco = mat("aztecas_blanco", "#EDE6D6")
+    return _adoratorio(c, trim, glow, azul, [blanco, azul, blanco])
+
+
+def huitzilopochtli(c, body, trim, glow):
+    rojo = mat("aztecas_rojo_huitzi", "#A33A2C")
+    blanco = mat("aztecas_blanco", "#EDE6D6")
+    return _adoratorio(c, trim, glow, rojo, [blanco, rojo, blanco])
+
+
+el.BUILDERS.update({"chinampa": chinampa, "tlaloc": tlaloc, "huitzilopochtli": huitzilopochtli})
+
+
 if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     cultura = a[a.index("--culture") + 1]
