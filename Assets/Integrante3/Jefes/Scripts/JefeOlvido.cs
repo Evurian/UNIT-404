@@ -8,7 +8,8 @@ namespace Unit404.Integrante3.Jefes
     /// El Olvido (jefe final, GDD §8.8), sobre el Libro gigante del Archivo.
     /// Fase 1: toma la forma de Tiamat, Apofis y Cronos y repite su ataque más conocido.
     /// Fase 2: Chiyou, Camazotz, Tezcatlipoca y Supay, cada vez más rápido.
-    /// Fase 3: forma real (páginas arrancadas y núcleo de luz); borra poco a poco la interfaz (OnBorrarInterfaz).
+    /// Fase 3: forma real (páginas arrancadas y núcleo de luz) quieta en el centro del Libro: si la fase 2 lo dejó en otro
+    /// sitio se derrite, se hunde en las páginas y vuelve a surgir allí. Borra poco a poco la interfaz (OnBorrarInterfaz).
     /// Ventana de castigo: en cada cambio de forma la tinta se abre 2 s y deja ver el núcleo.
     /// Las formas sin modelo (guardianes 1-4 del Integrante 2) las hace la masa de tinta con el ataque de ese guardián;
     /// basta con asignar el modelo en `formas` para que aparezca cubierto de tinta.
@@ -150,7 +151,7 @@ namespace Unit404.Integrante3.Jefes
                     break;
                 case "Cronos":         // barrido con la hoz, anunciado por un destello
                     Animar("Ataque");
-                    Peligro(new Vector3(PosJugador.x, suelo + 0.6f, 0f), new Vector3(3f, 1.2f, arenaMedioZ * 2f), 0.9f / r, 0.4f, new Color(0.9f, 0.85f, 0.6f));
+                    Peligro(new Vector3(PosJugador.x, SueloBajo(PosJugador) + 0.6f, 0f), new Vector3(3f, 1.2f, arenaMedioZ * 2f), 0.9f / r, 0.4f, new Color(0.9f, 0.85f, 0.6f));
                     yield return Esperar(1.3f / r);
                     break;
                 case "Chiyou":         // combinación de lanza, hacha y espada
@@ -173,7 +174,8 @@ namespace Unit404.Integrante3.Jefes
                     yield return Esperar(0.5f / r);
                     for (int i = 0; i < 4; i++)
                     {
-                        Vector3 p = i % 2 == 0 ? new Vector3(PosJugador.x, suelo, PosJugador.z) : PuntoAlAzarEnArena();
+                        Vector3 p = i % 2 == 0 ? PosJugador : PuntoAlAzarEnArena();
+                        p.y = SueloBajo(p);
                         Peligro(p + Vector3.up * 0.05f, new Vector3(2.5f, 0.1f, 2.5f), 0.9f / r, 0.5f, new Color(1f, 0.35f, 0.05f));
                         Proyectil(p + Vector3.up * 12f, Vector3.down * 13f, 0.9f, new Color(1f, 0.35f, 0.05f));
                         yield return Esperar(0.35f / r);
@@ -187,19 +189,13 @@ namespace Unit404.Integrante3.Jefes
 
         IEnumerator TurnoFormaReal()
         {
-            if (actual != formaReal)
-            {
-                Animar("Hundirse");
-                yield return Esperar(0.8f);
-                Mostrar(formaReal, animadorForma, "OLV_Forma_");
-                var t = formaReal.GetComponent<TintaOlvido>();
-                if (t != null) t.Formar(1f);
-                yield return Esperar(1f);
-            }
+            Vector3 centro = posicionInicial - transform.position; centro.y = 0f;
+            if (actual != formaReal || centro.magnitude > 0.5f) yield return VolverAlCentro();
             MirarJugador();
-            Animar("Golpe");
-            yield return Esperar(0.5f);
-            yield return Carga(DentroDeArena(Vector3.MoveTowards(transform.position, new Vector3(PosJugador.x, suelo, PosJugador.z), 4f)), 9f);
+            Animar("Golpe");                                         // golpea el Libro y la tinta brota bajo el robot
+            Vector3 bajo = PosJugador; bajo.y = SueloBajo(bajo) + 1f;
+            Peligro(bajo, new Vector3(2.6f, 2f, 2.6f), 0.9f, 0.5f, new Color(0.25f, 0.1f, 0.45f));
+            yield return Esperar(1.4f);
 
             Animar("Lanzar_Paginas");
             yield return Esperar(0.6f);
@@ -217,6 +213,31 @@ namespace Unit404.Integrante3.Jefes
             OnBorrarInterfaz?.Invoke(borrado);
             Empujar(transform.position, 8f, 10f);
             yield return VentanaDeCastigo(ventanaNucleo);          // el núcleo queda al descubierto tras el pulso
+        }
+
+        // Suelo bajo un punto (el de la arena o las páginas del Libro): El Olvido está subido al Libro, así que su propia altura
+        // no sirve para colocar los peligros junto al robot.
+        float SueloBajo(Vector3 p)
+        {
+            float y = SueloEn(p, 1f);
+            return float.IsNaN(y) ? suelo : y;
+        }
+
+        // Se derrite en tinta, se hunde en las páginas, reaparece en el centro del Libro (donde empezó) y la forma real se
+        // vuelve a formar.
+        IEnumerator VolverAlCentro()
+        {
+            yield return Derretir(actual);
+            Mostrar(masa, animadorMasa, "OLV_Masa_");
+            Animar("Hundirse");
+            yield return Esperar(0.8f);
+            transform.SetPositionAndRotation(posicionInicial, rotacionInicial);
+            Animar("Surgir");
+            yield return Esperar(0.8f);
+            Mostrar(formaReal, animadorForma, "OLV_Forma_");
+            var t = formaReal.GetComponent<TintaOlvido>();
+            if (t != null) t.Formar(1f);
+            yield return Esperar(1f);
         }
 
         void Restaurar()

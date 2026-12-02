@@ -294,7 +294,7 @@ namespace Unit404.Integrante3.Herramientas
             var olv = Comportamiento<JefeOlvido>(Jefe(r, "El_Olvido", "El_Olvido/Modelos/OLV_Masa.fbx", new Vector3(148f, 1f, 0f), 3f), "El_Olvido/Animacion/AC_Olvido_Masa.controller");
             olv.masa = olv.transform.Find("Modelo").gameObject;
             var zona = libro.GetComponent<Renderer>().bounds;
-            zona.Expand(new Vector3(-3f, 0f, -3f));   // margen para que el cuerpo no asome por el borde
+            zona.Expand(new Vector3(-4f, 0f, -4f));   // margen para que el cuerpo no asome por el borde
             olv.zonaLibro = zona;
             Physics.SyncTransforms();
             if (Physics.Raycast(new Vector3(148f, 5f, 0f), Vector3.down, out RaycastHit sobreLibro, 10f, LayerMask.GetMask("Entorno"), QueryTriggerInteraction.Ignore))
@@ -1309,15 +1309,16 @@ namespace Unit404.Integrante3.Herramientas
             return m;
         }
 
-        // El Libro gigante de El Olvido: el modelo 3D (libro.glb de los conceptos) aplanado a 14 x 0,8 x 11 m, con un collider de
-        // malla que sigue las páginas curvas, así El Olvido y el robot se apoyan en ellas.
+        // El Libro gigante de El Olvido: el modelo 3D (libro.glb de los conceptos) a 11 x 1,4 x 14 m, con un collider de malla que
+        // sigue las páginas curvas, así El Olvido y el robot se apoyan en ellas. Girado para que el lomo siga el avance del
+        // nivel y la cabeza del libro quede al fondo: el robot lo lee derecho al llegar.
         static GameObject LibroOlvido(Transform p, Vector3 pos)
         {
             var modelo = AssetDatabase.LoadAssetAtPath<GameObject>(Jefes + "El_Olvido/Modelos/OLV_Libro.fbx");
             var libro = (GameObject)PrefabUtility.InstantiatePrefab(modelo, p);
             libro.name = "Libro_Olvido";
-            libro.transform.position = pos;
-            libro.transform.localScale = new Vector3(14f, 0.8f / 0.14f, 14f);
+            libro.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, -90f, 0f));
+            libro.transform.localScale = new Vector3(14f, 1.4f / 0.14f, 14f);
             libro.layer = Capa("Entorno");
             string ruta = Jefes + "El_Olvido/Materiales/M_Olvido_Libro.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(ruta);
