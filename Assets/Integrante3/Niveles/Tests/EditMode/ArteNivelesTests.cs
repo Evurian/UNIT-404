@@ -48,5 +48,43 @@ namespace Unit404.Integrante3.Tests
                 Assert.IsNull(kit.GetComponentInChildren<Collider>(), kit.name + " no debe traer collider propio");
             }
         }
+
+        // ---- Elementos de juego (elementos_integrante3.py): hijos "Kit_" de su primitiva, que sigue siendo el collider ----
+
+        static Transform[] Elementos(string nivel)
+        {
+            EditorSceneManager.OpenScene(Carpeta + nivel + ".unity");
+            var raiz = GameObject.Find("Nivel").transform;
+            var els = raiz.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("Kit_") && t.parent.GetComponent<MeshFilter>() != null).ToArray();
+            if (els.Length == 0) Assert.Ignore(nivel + " aún no tiene elementos de su cultura");
+            return els;
+        }
+
+        [TestCaseSource(nameof(Niveles))]
+        public void Elemento_LlenaSuColliderSinSobresalir(string nivel)
+        {
+            foreach (var el in Elementos(nivel))
+            {
+                var primitiva = el.parent;
+                var col = primitiva.GetComponent<Collider>();
+                Assert.IsNotNull(col, el.name + " no cuelga de una primitiva con collider");
+                Assert.IsFalse(primitiva.GetComponent<MeshRenderer>().enabled, primitiva.name + " sigue visible bajo su elemento");
+                Assert.IsNull(el.GetComponentInChildren<Collider>(), el.name + " no debe traer collider propio");
+                var rs = el.GetComponentsInChildren<Renderer>();
+                Bounds vis = rs[0].bounds; foreach (var r in rs) vis.Encapsulate(r.bounds);
+                Bounds caja = col.bounds; caja.Expand(0.1f);
+                Assert.IsTrue(caja.Contains(vis.min) && caja.Contains(vis.max), el.name + " sobresale de " + primitiva.name);
+            }
+        }
+
+        [TestCaseSource(nameof(Niveles))]
+        public void Elemento_TodoRecolectableYPuntoDeControlTieneArte(string nivel)
+        {
+            Elementos(nivel);
+            foreach (string tag in new[] { "Fragmento", "Glifo", "Propulsor", "Checkpoint" })
+                foreach (var go in GameObject.FindGameObjectsWithTag(tag))
+                    Assert.IsTrue(go.transform.Cast<Transform>().Any(t => t.name.StartsWith("Kit_")), go.name + " (" + tag + ") sigue siendo una primitiva de color");
+            Assert.IsNotNull(GameObject.Find("PortalArco"), "falta el arco del portal");
+        }
     }
 }

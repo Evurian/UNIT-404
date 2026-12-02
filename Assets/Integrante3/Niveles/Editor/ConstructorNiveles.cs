@@ -336,6 +336,7 @@ namespace Unit404.Integrante3.Herramientas
             Jugador(escena, inicio, nivel);
             Limites(start);
             Vestir(nombre.Substring(nombre.IndexOf('_') + 1));
+            Elementos(nombre.Substring(nombre.IndexOf('_') + 1));
             Interfaz(nivel, nombre);
 
             System.IO.Directory.CreateDirectory(Carpeta);
@@ -430,7 +431,7 @@ namespace Unit404.Integrante3.Herramientas
         const string Arte = "Assets/Integrante3/Art/";
 
         // Piezas con forma o color propios (árboles, chinampas, libro, adoratorios...) que se quedan como están.
-        static readonly string[] SinKit = { "Tronco_", "Copa_", "Chinampa_", "Cenote_", "Puesto_", "Libro_", "Atril", "Adoratorio_", "Puente_", "Charco" };
+        static readonly string[] SinKit = { "Tronco_", "Copa_", "Chinampa_", "Cenote_", "Puesto_", "Libro_", "Atril", "Adoratorio_", "Puente_", "Charco", "Estela_" };
 
         public static string PiezaDelKit(string bloque, Vector3 tam)
         {
@@ -525,6 +526,149 @@ namespace Unit404.Integrante3.Herramientas
             Vector3 s = kit.transform.localScale;
             s.y *= (tope - base0) / (vis.max.y - base0);
             kit.transform.localScale = s;
+        }
+
+        // ======================= Arte: elementos de juego (elements.py de la skill) =======================
+        // Como ApplyElements del Integrante 4: la primitiva conserva su collider, tag y comportamiento, y el modelo de su
+        // cultura va de hijo llenando la misma caja (localScale = unidad de la primitiva / tamaño modelado), así se mueve
+        // con los obstáculos y se oculta con los recolectables. Salen de Art/Herramientas~/elementos_integrante3.py.
+
+        public static string ArteElemento(GameObject go)
+        {
+            switch (go.tag)
+            {
+                case "Fragmento": return "crystal";
+                case "Propulsor": return "ring";
+                case "Glifo": return "tablet";
+                case "Checkpoint": return "checkpoint";
+            }
+            string n = go.name;
+            if (n.StartsWith("Pelota_")) return "ball";
+            if (n.StartsWith("Estalactita_")) return "stalactite";
+            if (n.StartsWith("Liana_")) return "vine";
+            if (n.StartsWith("Estela_")) return "stela";
+            if (n.StartsWith("Canoa_")) return "canoe";
+            if (n.StartsWith("Puesto_")) return "stall";
+            if (n.StartsWith("Roca_")) return "boulder";
+            if (n.StartsWith("Puente_Tablon_")) return "plank";
+            if (n.StartsWith("Pagina_Voladora_")) return "page";
+            if (n.StartsWith("Estanteria_Movil_")) return "bookcase";
+            if (n.StartsWith("Atril_")) return "lectern";
+            return null;
+        }
+
+        // Tamaño al que se modeló cada elemento (ejes de Unity): igual que NOMINAL en elements.py y elementos_integrante3.py.
+        public static Vector3 TamElemento(string arte)
+        {
+            switch (arte)
+            {
+                case "crystal": return new Vector3(0.6f, 0.6f, 0.6f);
+                case "ring": return new Vector3(2.5f, 0.3f, 2.5f);
+                case "tablet": return new Vector3(0.7f, 1f, 0.2f);
+                case "checkpoint": return new Vector3(1f, 4f, 1f);
+                case "ball": return new Vector3(1.2f, 1.2f, 1.2f);
+                case "stalactite": return new Vector3(0.8f, 3f, 0.8f);
+                case "vine": return new Vector3(0.4f, 6f, 0.4f);
+                case "stela": return new Vector3(1f, 3f, 1f);
+                case "canoe": return new Vector3(1.2f, 0.6f, 3.5f);
+                case "stall": return new Vector3(3f, 1.5f, 2.5f);
+                case "boulder": return new Vector3(1.4f, 1.4f, 1.4f);
+                case "plank": return new Vector3(7.6f, 0.4f, 3f);
+                case "page": return new Vector3(1f, 1.4f, 0.05f);
+                case "bookcase": return new Vector3(1.5f, 7f, 3f);
+                case "lectern": return new Vector3(2f, 1.5f, 2f);
+                default: return Vector3.one;
+            }
+        }
+
+        static void Elementos(string cultura)
+        {
+            string prefijo = cultura.ToLowerInvariant(), carpeta = Arte + cultura + "/";
+            if (!AssetDatabase.IsValidFolder(Arte + cultura)) return;
+            var objetivos = GameObject.Find("Nivel").GetComponentsInChildren<MeshRenderer>()
+                .Select(r => r.gameObject).Where(g => !g.name.StartsWith("Kit_") && ArteElemento(g) != null).ToArray();
+            foreach (var go in objetivos)
+            {
+                string arte = ArteElemento(go);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(carpeta + prefijo + "_" + arte + ".fbx");
+                if (prefab == null) { Debug.LogWarning("Integrante 3: falta el elemento " + prefijo + "_" + arte); continue; }
+                var mat = MaterialKit(cultura, prefijo + "_" + arte);
+                Vector3 unidad = go.GetComponent<MeshFilter>().sharedMesh.name == "Cylinder" ? new Vector3(1f, 2f, 1f) : Vector3.one, tam = TamElemento(arte);
+                Vector3 s = go.transform.localScale;
+                if (arte == "checkpoint" && s.z > 2f * tam.z)
+                {
+                    // Puerta de punto de control que cruza todo el camino: dos terminales sin estirar, una a cada lado.
+                    // tamaño real del modelo (ancho y fondo sin estirar, alto = el de la puerta): mundo = s * escala * tam
+                    foreach (int lado in new[] { -1, 1 })
+                    {
+                        var t = Elemento(prefab, go, mat, "Kit_" + go.name + (lado < 0 ? "_I" : "_D"));
+                        t.transform.localPosition = new Vector3(0f, 0f, lado * (0.5f - tam.z * 0.5f / s.z));
+                        t.transform.localScale = new Vector3(1f / s.x, 1f / tam.y, 1f / s.z);
+                    }
+                }
+                else
+                {
+                    var k = Elemento(prefab, go, mat, "Kit_" + go.name);
+                    k.transform.localScale = new Vector3(unidad.x / tam.x, unidad.y / tam.y, unidad.z / tam.z);
+                }
+                go.GetComponent<MeshRenderer>().enabled = false;
+            }
+
+            // Arco del portal sobre la plataforma de llegada: solo decoración, cruza el camino (Z, mundos 3D).
+            var pad = GameObject.Find("PortalLlegada");
+            var arco = AssetDatabase.LoadAssetAtPath<GameObject>(carpeta + prefijo + "_arch.fbx");
+            if (pad == null || arco == null) { Debug.LogWarning("Integrante 3: falta el arco " + prefijo + "_arch"); return; }
+            var a = (GameObject)PrefabUtility.InstantiatePrefab(arco, pad.transform.parent);
+            a.name = "PortalArco";
+            a.transform.position = pad.transform.position - Vector3.up * pad.transform.localScale.y / 2f;
+            a.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            Pintar(a, 0, MaterialKit(cultura, prefijo + "_arch"));
+
+            // La plataforma de llegada se viste con la losa de la arena (grietas del acento) y el faro brilla en el acento.
+            var losa = AssetDatabase.LoadAssetAtPath<GameObject>(carpeta + prefijo + "_platform.fbx");
+            if (losa != null)
+            {
+                Vector3 t = pad.transform.localScale, nom = TamNominal("platform");
+                Colocar(losa, pad.transform, MaterialKit(cultura, prefijo + "_arena_platform"), new Vector3(t.x / nom.x, t.y / nom.y, t.z / nom.z),
+                        pad.transform.position - Vector3.up * t.y / 2f);
+                pad.GetComponent<MeshRenderer>().enabled = false;
+            }
+            var faro = GameObject.Find("PortalFaro");
+            if (faro != null && Acentos.TryGetValue(cultura, out string hex) && ColorUtility.TryParseHtmlString(hex, out Color acento))
+            {
+                var m = Mat(acento);
+                m.EnableKeyword("_EMISSION");
+                m.SetColor("_EmissionColor", acento * 2.5f);
+                faro.GetComponent<Renderer>().sharedMaterial = m;
+                faro.transform.localScale = new Vector3(0.25f, faro.transform.localScale.y, 0.25f);
+            }
+        }
+
+        // Acento emisivo de cada cultura (el mismo de PALETTE en kits_integrante3.py).
+        static readonly System.Collections.Generic.Dictionary<string, string> Acentos = new System.Collections.Generic.Dictionary<string, string>
+        {
+            { "Mayas", "#33D17A" }, { "Aztecas", "#21C7E0" }, { "Incas", "#FFC233" }, { "Archivo", "#9B7BFF" },
+        };
+
+        static GameObject Elemento(GameObject prefab, GameObject padre, Material mat, string nombre)
+        {
+            var kit = (GameObject)PrefabUtility.InstantiatePrefab(prefab, padre.transform);
+            kit.name = nombre;
+            kit.transform.localPosition = Vector3.zero;
+            kit.transform.localRotation = Quaternion.identity;
+            Pintar(kit, padre.layer, mat);
+            return kit;
+        }
+
+        static void Pintar(GameObject kit, int capa, Material mat)
+        {
+            foreach (var t in kit.GetComponentsInChildren<Transform>()) t.gameObject.layer = capa;
+            foreach (var kr in kit.GetComponentsInChildren<Renderer>())
+            {
+                var mats = kr.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) mats[i] = mat;
+                kr.sharedMaterials = mats;
+            }
         }
 
         // Material Lit por juego de mapas horneados (como KitMaterial del Integrante 4): albedo con suavidad en el alfa,
