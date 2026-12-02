@@ -14,6 +14,8 @@ public class Tiamat : JefeBase
     [Header("Tiamat")]
     [Tooltip("Puntos fijos del borde desde donde lanza las esferas de la fase 2.")]
     public Transform[] puntosBorde;
+    [Tooltip("Bola de agua del chorro y de las esferas (Prefabs/Proyectil_Agua). Vacio = esfera de prueba.")]
+    public ProyectilJefe proyectilAgua;
 
     // Posiciones por defecto de los puntos del borde, relativas al jefe (Tiamat emerge a la
     // derecha de la arena y mira hacia la izquierda).
@@ -56,6 +58,7 @@ public class Tiamat : JefeBase
         chorro.rafagas = 3;
         chorro.tiempoEntreRafagas = 0.3f;
         chorro.apuntarAlJugador = true;
+        chorro.prefab = proyectilAgua;
 
         var coletazo = gameObject.AddComponent<AtaqueBarrido>();
         coletazo.nombre = "Coletazo";
@@ -80,6 +83,7 @@ public class Tiamat : JefeBase
         esferas.rafagas = 2;
         esferas.tiempoEntreRafagas = 0.6f;
         esferas.apuntarAlJugador = true;
+        esferas.prefab = proyectilAgua;
 
         fases = new[]
         {

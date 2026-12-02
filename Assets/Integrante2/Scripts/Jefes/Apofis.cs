@@ -36,6 +36,8 @@ public class Apofis : JefeBase
     public GameObject ojos;
     [Tooltip("Ojos del modelo de Blender (Eye_L, Eye_R): tampoco se ocultan a oscuras.")]
     public Renderer[] ojosModelo;
+    [Tooltip("Bola de veneno del ataque en arco (Prefabs/Proyectil_Veneno). Vacio = esfera de prueba.")]
+    public ProyectilJefe proyectilVeneno;
 
     // Posiciones por defecto de las antorchas, relativas al jefe (Apofis espera a la derecha de
     // la arena y mira hacia la izquierda). z = 0: en el plano del jugador, para poder dispararles.
@@ -229,6 +231,7 @@ public class Apofis : JefeBase
         veneno.rafagas = 2;
         veneno.tiempoEntreRafagas = 0.5f;
         veneno.apuntarAlJugador = true;
+        veneno.prefab = proyectilVeneno;
 
         var arena = gameObject.AddComponent<AtaqueArea>();
         arena.nombre = "Arena del techo";

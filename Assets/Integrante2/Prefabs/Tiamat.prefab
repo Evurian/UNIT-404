@@ -5076,6 +5076,7 @@ MonoBehaviour:
   - {fileID: 6958302227392532582}
   - {fileID: 1179598798789573910}
   - {fileID: 9178271205094046520}
+  proyectilAgua: {fileID: 967760267217845097, guid: 749663fd956cad94f8623eea2ea335cd, type: 3}
 --- !u!114 &6186069657597153857
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5097,7 +5098,7 @@ MonoBehaviour:
   repeticiones: 0
   retrasoRepeticion: 1
   colorRepeticion: {r: 0.7, g: 0.5, b: 1, a: 1}
-  prefab: {fileID: 0}
+  prefab: {fileID: 967760267217845097, guid: 749663fd956cad94f8623eea2ea335cd, type: 3}
   puntosDeDisparo: []
   velocidad: 14
   tamano: 0.6
@@ -5161,7 +5162,7 @@ MonoBehaviour:
   repeticiones: 0
   retrasoRepeticion: 1
   colorRepeticion: {r: 0.7, g: 0.5, b: 1, a: 1}
-  prefab: {fileID: 0}
+  prefab: {fileID: 967760267217845097, guid: 749663fd956cad94f8623eea2ea335cd, type: 3}
   puntosDeDisparo:
   - {fileID: 6815293479329569420}
   - {fileID: 6958302227392532582}

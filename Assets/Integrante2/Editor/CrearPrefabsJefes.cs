@@ -97,6 +97,7 @@ public static class CrearPrefabsJefes
         // Serpiente negra (GDD 8.2).
         GameObject go = Capsula("Apofis", new Vector3(3f, 3f, 3f), new Color(0.06f, 0.06f, 0.08f));
         Apofis a = go.AddComponent<Apofis>();
+        a.proyectilVeneno = CrearProyectiles.Veneno();    // antes de Configurar: el veneno lo copia
         a.Configurar();
 
         // Modelo de Blender (Configurar modelo > Apofis). Mira hacia la izquierda segun sus ojos.
@@ -136,6 +137,7 @@ public static class CrearPrefabsJefes
     {
         GameObject go = Capsula("Tiamat", new Vector3(3f, 3f, 3f), new Color(0.08f, 0.2f, 0.45f));
         Tiamat t = go.AddComponent<Tiamat>();
+        t.proyectilAgua = CrearProyectiles.Agua();        // antes de Configurar: los ataques lo copian
         t.Configurar();
         // Modelo de Blender (UNIT-404 > Integrante 2 > Configurar modelo > Tiamat). Si aun no esta,
         // el prefab se queda con la capsula de prueba.

@@ -136,7 +136,7 @@ public static class ConfigurarModelo
     }
 
     // URP Lit opaco o transparente (mezcla alfa, sin escribir profundidad).
-    static void Superficie(Material m, bool transparente)
+    public static void Superficie(Material m, bool transparente)
     {
         m.SetFloat("_Surface", transparente ? 1f : 0f);
         m.SetFloat("_Blend", 0f);                                           // Alpha

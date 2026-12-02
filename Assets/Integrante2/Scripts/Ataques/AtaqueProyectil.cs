@@ -124,7 +124,14 @@ public class AtaqueProyectil : AtaqueBase
     ProyectilJefe Crear(Vector3 posicion)
     {
         if (prefab != null)
-            return Instantiate(prefab, posicion, Quaternion.identity);
+        {
+            // Los prefabs de proyectil miden 1 m: el tamano del ataque sigue mandando (y con el
+            // collider, la dificultad). El tag Enemigo es el que golpea al jugador.
+            ProyectilJefe p = Instantiate(prefab, posicion, Quaternion.identity);
+            p.transform.localScale = Vector3.one * tamano;
+            p.tag = Tags.Enemigo;
+            return p;
+        }
 
         GameObject go = GameObject.CreatePrimitive(formaPrueba);
         go.name = "Proyectil (prueba)";
