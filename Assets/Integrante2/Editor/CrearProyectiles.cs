@@ -2,7 +2,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
-// Menu: UNIT-404 > Integrante 2 > Crear proyectiles
+// Menu: UNIT-404 > Integrante 2 > Crear proyectiles   (las olas: CrearOlas)
 // Crea los prefabs de las bolas de los jefes con la malla de Blender (Modelos/Proyectiles/Bola.fbx,
 // 1,5k tris; base generada con IA por el usuario, ver Proyecto_IDSE/Proyectiles):
 //   Prefabs/Proyectil_Agua.prefab    chorro y esferas de agua de Tiamat
@@ -29,6 +29,7 @@ public static class CrearProyectiles
     //   -executeMethod CrearProyectiles.CrearConJefes
     public static void CrearConJefes()
     {
+        CrearOlas.CrearTodos();
         CrearPrefabsJefes.CrearTiamat();
         CrearPrefabsJefes.CrearApofis();
         AssetDatabase.SaveAssets();
@@ -52,7 +53,7 @@ public static class CrearProyectiles
 
     static ProyectilJefe Crear(string ruta, string nombre, Material material, Vector3 giro, float pulso)
     {
-        PrepararFbx();
+        PrepararFbx(RutaFbx);
         Mesh malla = AssetDatabase.LoadAllAssetsAtPath(RutaFbx).OfType<Mesh>().FirstOrDefault();
         if (malla == null)
         {
@@ -93,20 +94,24 @@ public static class CrearProyectiles
         return AssetDatabase.LoadAssetAtPath<ProyectilJefe>(ruta);
     }
 
-    static void PrepararFbx()
+    internal static void PrepararFbx(string rutaFbx)
     {
-        var mi = AssetImporter.GetAtPath(RutaFbx) as ModelImporter;
+        var mi = AssetImporter.GetAtPath(rutaFbx) as ModelImporter;
         if (mi == null) return;
+        // bakeAxisConversion: el giro de Blender (Z arriba) queda en la malla y no en el objeto,
+        // porque los prefabs usan solo la malla (sin eso la ola sale acostada).
         bool cambio = mi.materialImportMode != ModelImporterMaterialImportMode.None
-                      || mi.importAnimation || mi.animationType != ModelImporterAnimationType.None;
+                      || mi.importAnimation || mi.animationType != ModelImporterAnimationType.None
+                      || !mi.bakeAxisConversion;
         if (!cambio) return;
+        mi.bakeAxisConversion = true;
         mi.materialImportMode = ModelImporterMaterialImportMode.None;
         mi.importAnimation = false;
         mi.animationType = ModelImporterAnimationType.None;
         mi.SaveAndReimport();
     }
 
-    static Material Material(string nombre, string textura, bool transparente, Color color, Color emision, float suavidad)
+    internal static Material Material(string nombre, string textura, bool transparente, Color color, Color emision, float suavidad)
     {
         string ruta = CarpetaMateriales + nombre + ".mat";
         var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);

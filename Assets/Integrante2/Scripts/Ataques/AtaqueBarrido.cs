@@ -22,6 +22,9 @@ public class AtaqueBarrido : AtaqueBase
     [Tooltip("Holgura para el tamano del jugador.")]
     public float margen = 0.5f;
     public Color colorBarrido = new Color(0.2f, 0.6f, 1f, 0.45f);
+    [Tooltip("Aspecto de la franja (ola de agua, ola de arena; prefab de 1 m con OlaVisual). " +
+             "Se escala a fondo x alto x grosor. Vacio = caja transparente de prueba.")]
+    public GameObject prefabOla;
 
     GameObject indicador;
 
@@ -38,12 +41,19 @@ public class AtaqueBarrido : AtaqueBase
         Vector3 inicio = jefe.Posicion;
         inicio.y = baseY + alturaSobreLaBase + alto * 0.5f;
 
-        indicador = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        if (prefabOla != null)
+        {
+            indicador = Instantiate(prefabOla, inicio, giro);
+        }
+        else
+        {
+            indicador = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            DestroyImmediate(indicador.GetComponent<Collider>());   // solo se ve, no choca
+            indicador.GetComponent<Renderer>().material = MaterialPrueba.Transparente(colorBarrido);
+        }
         indicador.name = "Barrido (" + (string.IsNullOrEmpty(nombre) ? "aviso" : nombre) + ")";
-        DestroyImmediate(indicador.GetComponent<Collider>());   // solo se ve, no choca
         indicador.transform.rotation = giro;
         indicador.transform.localScale = new Vector3(fondo, alto, grosor);
-        indicador.GetComponent<Renderer>().material = MaterialPrueba.Transparente(colorBarrido);
 
         bool golpeo = false;
         float recorrido = 0f;
@@ -77,7 +87,13 @@ public class AtaqueBarrido : AtaqueBase
     public override void Detener()
     {
         base.Detener();
-        if (indicador != null) Destroy(indicador);
+        if (indicador != null)
+        {
+            // La ola se hunde y se borra sola; la caja de prueba se borra ya.
+            OlaVisual ola = indicador.GetComponentInChildren<OlaVisual>();
+            if (ola != null) ola.Deshacer(indicador);
+            else Destroy(indicador);
+        }
         indicador = null;
     }
 }

@@ -16,6 +16,8 @@ public class Tiamat : JefeBase
     public Transform[] puntosBorde;
     [Tooltip("Bola de agua del chorro y de las esferas (Prefabs/Proyectil_Agua). Vacio = esfera de prueba.")]
     public ProyectilJefe proyectilAgua;
+    [Tooltip("Ola de agua del coletazo (Prefabs/Ola_Agua). Vacio = caja de prueba.")]
+    public GameObject olaAgua;
 
     // Posiciones por defecto de los puntos del borde, relativas al jefe (Tiamat emerge a la
     // derecha de la arena y mira hacia la izquierda).
@@ -68,6 +70,7 @@ public class Tiamat : JefeBase
         coletazo.alcance = 35f;
         coletazo.velocidad = 16f;
         coletazo.alto = 2f;
+        coletazo.prefabOla = olaAgua;
 
         var esferas = gameObject.AddComponent<AtaqueProyectil>();
         esferas.nombre = "Esferas de agua";

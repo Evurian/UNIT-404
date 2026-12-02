@@ -38,6 +38,8 @@ public class Apofis : JefeBase
     public Renderer[] ojosModelo;
     [Tooltip("Bola de veneno del ataque en arco (Prefabs/Proyectil_Veneno). Vacio = esfera de prueba.")]
     public ProyectilJefe proyectilVeneno;
+    [Tooltip("Ola de arena de las ondas por el suelo (Prefabs/Ola_Arena). Vacio = caja de prueba.")]
+    public GameObject olaArena;
 
     // Posiciones por defecto de las antorchas, relativas al jefe (Apofis espera a la derecha de
     // la arena y mira hacia la izquierda). z = 0: en el plano del jugador, para poder dispararles.
@@ -197,6 +199,7 @@ public class Apofis : JefeBase
         ondas.velocidad = 12f;
         ondas.alto = 1.5f;                           // baja: se esquiva saltando
         ondas.grosor = 1.5f;
+        ondas.prefabOla = olaArena;
         ondas.colorBarrido = new Color(0.95f, 0.75f, 0.4f, 0.5f);
         ondas.repeticiones = 1;                      // segundo azote
         ondas.retrasoRepeticion = 0.6f;

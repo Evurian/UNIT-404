@@ -5077,6 +5077,7 @@ MonoBehaviour:
   - {fileID: 1179598798789573910}
   - {fileID: 9178271205094046520}
   proyectilAgua: {fileID: 967760267217845097, guid: 749663fd956cad94f8623eea2ea335cd, type: 3}
+  olaAgua: {fileID: 2578581189254278210, guid: 6e9a99614023393468b18caaa71ad651, type: 3}
 --- !u!114 &6186069657597153857
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5141,6 +5142,7 @@ MonoBehaviour:
   fondo: 6
   margen: 0.5
   colorBarrido: {r: 0.2, g: 0.6, b: 1, a: 0.45}
+  prefabOla: {fileID: 2578581189254278210, guid: 6e9a99614023393468b18caaa71ad651, type: 3}
 --- !u!114 &7303847872285153409
 MonoBehaviour:
   m_ObjectHideFlags: 0
