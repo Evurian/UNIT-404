@@ -413,8 +413,23 @@ public static class CrearPrefabsJefes
         return m;
     }
 
+    // Marcos del HUD del Integrante 4 (UiSkin los genera en esta carpeta).
+    const string CarpetaUiIntegrante4 = "Assets/Integrante4/Art/UI/";
+
+    // Barra de vida del jefe arriba al centro, con el aspecto del HUD del Integrante 4.
+    static void PonerBarraVida(GameObject go)
+    {
+        if (go.GetComponent<JefeBase>() == null) return;
+        var barra = go.GetComponent<BarraVidaJefe>();
+        if (barra == null) barra = go.AddComponent<BarraVidaJefe>();
+        barra.marco = AssetDatabase.LoadAssetAtPath<Sprite>(CarpetaUiIntegrante4 + "ui_panel.png");
+        barra.fondoBarra = AssetDatabase.LoadAssetAtPath<Sprite>(CarpetaUiIntegrante4 + "ui_bar.png");
+        barra.relleno = AssetDatabase.LoadAssetAtPath<Sprite>(CarpetaUiIntegrante4 + "ui_fill.png");
+    }
+
     static string Guardar(GameObject go)
     {
+        PonerBarraVida(go);
         Carpeta(CarpetaPrefabs);
         string ruta = CarpetaPrefabs + "/" + go.name + ".prefab";
         PrefabUtility.SaveAsPrefabAsset(go, ruta);

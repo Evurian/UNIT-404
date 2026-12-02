@@ -14,7 +14,8 @@ using UnityEngine;
 //
 // Las antorchas vienen en el prefab (hijo "Antorchas") y al empezar se sueltan del jefe para
 // quedarse fijas en la arena. Si el nivel tiene sus propias antorchas, basta con arrastrarlas
-// al campo "antorchas" y borrar las del prefab.
+// al campo "antorchas" y borrar las del prefab. Se llaman AntorchaApofis_N: el nivel 2 ya tiene
+// sus propias "Antorcha_N" (obstaculos con arte de Egipto) y GameObject.Find las confundiria.
 // Si "fases" esta vacio al empezar, se configura sola con los valores del GDD.
 public class Apofis : JefeBase
 {
@@ -262,7 +263,7 @@ public class Apofis : JefeBase
 
         antorchas = new Antorcha[AntorchasPorDefecto.Length];
         for (int i = 0; i < antorchas.Length; i++)
-            antorchas[i] = CrearAntorcha("Antorcha_" + (i + 1), transform.position + AntorchasPorDefecto[i], contenedor);
+            antorchas[i] = CrearAntorcha("AntorchaApofis_" + (i + 1), transform.position + AntorchasPorDefecto[i], contenedor);
     }
 
     static Antorcha CrearAntorcha(string nombre, Vector3 posicion, Transform padre)

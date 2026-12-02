@@ -1,0 +1,106 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+// PuertaArena: activa al jefe al entrar y, si el jefe se reinicia con el jugador ya dentro de la
+// arena (reaparece en un checkpoint pasada la puerta), lo vuelve a activar sin tener que salir.
+// Ejecutar: Window > General > Test Runner > EditMode > PuertaArenaTests.
+public class PuertaArenaTests
+{
+    GameObject jugador, jefeObj, zonaObj;
+
+    [UnitySetUp]
+    public IEnumerator Preparar()
+    {
+        // Escena vacia: si otra prueba dejo abierto un nivel, entraria en Play con su jugador y su jefe.
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
+        yield return new EnterPlayMode();
+        jugador = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        jugador.name = "JugadorPrueba";
+        jugador.tag = Tags.Player;
+        jugador.transform.position = new Vector3(-30f, 1f, 0f);      // fuera de la arena
+
+        var p = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Integrante2/Prefabs/Tiamat.prefab");
+        if (p == null) Assert.Ignore("Falta el prefab de Tiamat");
+        jefeObj = Object.Instantiate(p, new Vector3(28f, 3f, 0f), Quaternion.identity);
+
+        // Arena de x 0 a 38, como en los niveles (puerta en 122, final en 160).
+        zonaObj = new GameObject("ActivadorJefe");
+        var caja = zonaObj.AddComponent<BoxCollider>();
+        caja.isTrigger = true;
+        caja.center = new Vector3(19f, 4.5f, 0f);
+        caja.size = new Vector3(38f, 11f, 2f);
+        zonaObj.SetActive(false);                    // configurar antes de Awake
+        var puerta = zonaObj.AddComponent<PuertaArena>();
+        puerta.mostrarFranja = false;
+        puerta.jefe = jefeObj.GetComponent<JefeBase>();
+        zonaObj.SetActive(true);
+    }
+
+    [UnityTearDown]
+    public IEnumerator Limpiar()
+    {
+        Object.Destroy(zonaObj);
+        Object.Destroy(jefeObj);
+        Object.Destroy(jugador);
+        foreach (ProyectilJefe p in Object.FindObjectsByType<ProyectilJefe>(FindObjectsSortMode.None))
+            Object.Destroy(p.gameObject);
+        yield return null;
+        yield return new ExitPlayMode();
+    }
+
+    static IEnumerator Cuadros(int n)
+    {
+        int f = Time.frameCount + n;
+        while (Time.frameCount < f) yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator FueraDeLaArena_ElJefeEspera()
+    {
+        JefeBase jefe = jefeObj.GetComponent<JefeBase>();
+        yield return Cuadros(3);
+        Assert.AreEqual(EstadoJefe.Inactivo, jefe.Estado);
+    }
+
+    [UnityTest]
+    public IEnumerator DentroDeLaArena_SeActiva()
+    {
+        JefeBase jefe = jefeObj.GetComponent<JefeBase>();
+        jugador.transform.position = new Vector3(2f, 1.5f, 0f);
+        yield return Cuadros(3);
+        Assert.AreNotEqual(EstadoJefe.Inactivo, jefe.Estado);
+    }
+
+    // El bug que se vio jugando el nivel 1: tras quedarse sin combustible, el jugador reaparecio en
+    // el Checkpoint_2 (dentro de la arena), Tiamat se reinicio y ya no volvio a atacar.
+    [UnityTest]
+    public IEnumerator ReaparecerDentroDeLaArena_ElJefeReiniciadoVuelveAPelear()
+    {
+        JefeBase jefe = jefeObj.GetComponent<JefeBase>();
+        jugador.transform.position = new Vector3(2f, 1.5f, 0f);
+        yield return Cuadros(3);
+        Assert.AreNotEqual(EstadoJefe.Inactivo, jefe.Estado, "empieza la pelea");
+        jefe.TakeDamage(10f);
+
+        GameEvents.RaisePlayerRespawned();                 // reaparece en el checkpoint, sin salir de la arena
+        Assert.AreEqual(EstadoJefe.Inactivo, jefe.Estado, "el jefe se reinicia");
+        Assert.AreEqual(jefe.vidaMaxima, jefe.Vida, "con la vida llena");
+        yield return Cuadros(3);
+        Assert.AreNotEqual(EstadoJefe.Inactivo, jefe.Estado, "y vuelve a pelear sin que el jugador salga y entre");
+        Assert.AreEqual(0, jefe.FaseActual, "desde la fase 1");
+    }
+
+    [UnityTest]
+    public IEnumerator Derrotado_NoSeReactiva()
+    {
+        JefeBase jefe = jefeObj.GetComponent<JefeBase>();
+        jugador.transform.position = new Vector3(2f, 1.5f, 0f);
+        yield return Cuadros(3);
+        jefe.TakeDamage(jefe.vidaMaxima);
+        yield return Cuadros(3);
+        Assert.AreEqual(EstadoJefe.Derrotado, jefe.Estado);
+    }
+}

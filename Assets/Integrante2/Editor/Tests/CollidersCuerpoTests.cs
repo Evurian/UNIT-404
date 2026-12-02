@@ -98,6 +98,8 @@ public class CollidersCuerpoTests
     public IEnumerator Preparar()
     {
         if (TestContext.CurrentContext.Test.Name.StartsWith("Prefabs_")) yield break;
+        // Escena vacia: si otra prueba dejo abierto un nivel, entraria en Play con su jugador y su jefe.
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
         yield return new EnterPlayMode();
         golpesAlJugador = 0;
         GameEvents.OnPlayerHit += ContarGolpe;

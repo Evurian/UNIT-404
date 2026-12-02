@@ -18,6 +18,8 @@ public class RalentiCronalTests
     [UnitySetUp]
     public IEnumerator Preparar()
     {
+        // Escena vacia: si otra prueba dejo abierto un nivel, entraria en Play con su jugador y su jefe.
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
         yield return new EnterPlayMode();
         centroCampo = new GameObject("CentroRalenti");     // en el origen
         objetoJefe = new GameObject("JefePrueba");
