@@ -153,7 +153,8 @@ namespace Unit404.Integrante3
         {
             if (jefe == null || robot == null) return;
             // apoyado en el suelo de la arena (no flotando): así se ve cómo se le acerca el jefe
-            Vector3 destino = new Vector3(jefe.arenaInicioX + 4f, jefe.transform.position.y + 1f, 0f);
+            float xr = Mathf.Clamp(jefe.transform.position.x - 8f, jefe.arenaInicioX + 2f, jefe.arenaFinX - 2f);
+            Vector3 destino = new Vector3(xr, jefe.transform.position.y + 1f, 0f);
             if (Physics.Raycast(new Vector3(destino.x, jefe.transform.position.y + 3f, 0f), Vector3.down, out RaycastHit hit, 20f,
                                 LayerMask.GetMask("Entorno"), QueryTriggerInteraction.Ignore)) destino.y = hit.point.y + 1f;
             if (rbRobot != null)

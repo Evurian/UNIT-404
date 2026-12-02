@@ -84,6 +84,16 @@ namespace Unit404.Integrante3.Herramientas
             Solido(r, "Techo_Caverna", 140f, 12.5f, 40f, 1f, Piedra, 0f, ArenaFondo + 4f);
             foreach (int lado in new[] { -1, 1 })   // paredes de roca de la caverna
                 Solido(r, "Muro_Caverna_" + (lado < 0 ? "S" : "N"), 140f, 6f, 40f, 12f, Muro, lado * (ArenaFondo / 2f + 0.5f), 1f);
+            for (int i = 0; i < 3; i++)   // antorchas de la caverna: iluminan las dos paredes por igual
+            {
+                var luz = new GameObject("Luz_Caverna_" + (i + 1)).AddComponent<Light>();
+                luz.transform.SetParent(r, false);
+                luz.transform.position = new Vector3(127f + i * 13f, 8f, 0f);
+                luz.type = LightType.Point;
+                luz.range = 18f;
+                luz.intensity = 3f;
+                luz.color = new Color(1f, 0.78f, 0.55f);
+            }
             float[] zs = { -5.5f, -1.5f, 2.5f, 6f, -3.5f, 0.5f, 4.5f, -6f, 1.5f, -2.5f };
             for (int i = 0; i < 10; i++)   // estalactitas por todo el techo, de varios largos
             {
@@ -276,12 +286,16 @@ namespace Unit404.Integrante3.Herramientas
 
             // 4. Centro del Archivo (x 120-160): el Libro gigante abierto como suelo y la arena de El Olvido
             Solido(r, "Suelo_Centro_Archivo", 140f, -0.5f, 40f, 1f, null, 0f, ArenaFondo);
-            Solido(r, "Libro_Tapa", 148f, 0.1f, 13f, 0.2f, new Color(0.35f, 0.18f, 0.12f), 0f, 10f);   // el Libro bajo El Olvido
-            Solido(r, "Libro_Pagina_Izq", 148f, 0.35f, 12f, 0.3f, papel, -2.35f, 4.5f);
-            Solido(r, "Libro_Pagina_Der", 148f, 0.35f, 12f, 0.3f, papel, 2.35f, 4.5f);
+            var libro = LibroOlvido(r, new Vector3(148f, 0f, 0f));   // el Libro gigante (modelo 3D) bajo El Olvido
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(122f, 2.5f, 0f), new Vector3(1f, 4f, Fondo), true);
-            var olv = Comportamiento<JefeOlvido>(Jefe(r, "El_Olvido", "El_Olvido/Modelos/OLV_Masa.fbx", new Vector3(148f, 0.5f, 0f), 3f), "El_Olvido/Animacion/AC_Olvido_Masa.controller");
+            var olv = Comportamiento<JefeOlvido>(Jefe(r, "El_Olvido", "El_Olvido/Modelos/OLV_Masa.fbx", new Vector3(148f, 1f, 0f), 3f), "El_Olvido/Animacion/AC_Olvido_Masa.controller");
             olv.masa = olv.transform.Find("Modelo").gameObject;
+            var zona = libro.GetComponent<Renderer>().bounds;
+            zona.Expand(new Vector3(-3f, 0f, -3f));   // margen para que el cuerpo no asome por el borde
+            olv.zonaLibro = zona;
+            Physics.SyncTransforms();
+            if (Physics.Raycast(new Vector3(148f, 5f, 0f), Vector3.down, out RaycastHit sobreLibro, 10f, LayerMask.GetMask("Entorno"), QueryTriggerInteraction.Ignore))
+                olv.transform.position = new Vector3(148f, sobreLibro.point.y, 0f);   // de pie sobre las páginas
             olv.animadorMasa = olv.animator;
             Tinta(olv.masa, 3f, false, 1.4f);
             olv.formaReal = ModeloExtra(olv.transform, "FormaReal", "El_Olvido/Modelos/OLV_Forma.fbx", 4f);
@@ -992,7 +1006,7 @@ namespace Unit404.Integrante3.Herramientas
             contra.type = LightType.Directional;
             contra.color = new Color(0.7f, 0.8f, 1f);
             contra.intensity = 0.25f;
-            contra.transform.rotation = Quaternion.Euler(18f, 180f, 0f);   // desde detrás del paisaje hacia la cámara
+            contra.transform.rotation = Quaternion.Euler(18f, -90f, 0f);   // desde el fondo de la arena hacia la cámara: roza las dos paredes por igual
 
             var dia = new GameObject("PostProceso").AddComponent<UnityEngine.Rendering.Volume>();
             dia.isGlobal = true; dia.weight = 1f; dia.sharedProfile = Perfil(cultura, false);
@@ -1006,12 +1020,14 @@ namespace Unit404.Integrante3.Herramientas
 
             var a = new GameObject("AmbienteArena").AddComponent<AmbienteArena>();
             a.arenaInicioX = ArenaInicioX; a.arenaFinX = ArenaFinX;
+            a.lucesArena = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.name.StartsWith("Luz_Caverna")).ToArray();
             a.sol = sol; a.contraluz = contra; a.camara = cam; a.brasas = brasas; a.volumenDia = dia; a.volumenNoche = noche;
             a.solDia = sol.color; a.solDiaIntensidad = sol.intensity;
             a.contraluzDia = contra.color; a.contraluzDiaIntensidad = contra.intensity;
             a.ambienteDia = RenderSettings.ambientLight; a.brumaDia = RenderSettings.fogColor; a.brumaDiaDensidad = RenderSettings.fogDensity;
             a.solNoche = Color.Lerp(new Color(0.5f, 0.55f, 0.75f), acento, 0.15f);
             a.contraluzNoche = acento;
+            a.contraluzNocheIntensidad = 1.6f;
             a.ambienteNoche = Color.Lerp(new Color(0.03f, 0.03f, 0.04f), acento, 0.08f);
             a.brumaNoche = Color.Lerp(new Color(0.01f, 0.01f, 0.015f), acento, 0.06f);
             a.brumaNocheDensidad = 0.02f;
@@ -1271,6 +1287,29 @@ namespace Unit404.Integrante3.Herramientas
             PonerTag(go, "Contaminacion");
             go.GetComponent<Collider>().isTrigger = true;
             go.GetComponent<Renderer>().enabled = false;
+        }
+
+        // El Libro gigante de El Olvido: el modelo 3D (libro.glb de los conceptos) aplanado a 14 x 0,8 x 11 m, con un collider de
+        // malla que sigue las páginas curvas, así El Olvido y el robot se apoyan en ellas.
+        static GameObject LibroOlvido(Transform p, Vector3 pos)
+        {
+            var modelo = AssetDatabase.LoadAssetAtPath<GameObject>(Jefes + "El_Olvido/Modelos/OLV_Libro.fbx");
+            var libro = (GameObject)PrefabUtility.InstantiatePrefab(modelo, p);
+            libro.name = "Libro_Olvido";
+            libro.transform.position = pos;
+            libro.transform.localScale = new Vector3(14f, 0.8f / 0.14f, 14f);
+            libro.layer = Capa("Entorno");
+            string ruta = Jefes + "El_Olvido/Materiales/M_Olvido_Libro.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (mat == null) { mat = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(mat, ruta); }
+            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "El_Olvido/Texturas/OLV_Libro_albedo.png"));
+            mat.color = Color.white;
+            mat.SetFloat("_Smoothness", 0.15f);
+            EditorUtility.SetDirty(mat);
+            var rend = libro.GetComponent<MeshRenderer>();
+            rend.sharedMaterial = mat;
+            libro.AddComponent<MeshCollider>().sharedMesh = libro.GetComponent<MeshFilter>().sharedMesh;
+            return libro;
         }
 
         // Pieza solo visual, sin collider (agua, fondos).

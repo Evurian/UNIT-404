@@ -23,6 +23,9 @@ namespace Unit404.Integrante3
         public GameObject brasas;
         public Volume volumenDia;
         public Volume volumenNoche;
+        [Tooltip("Luces propias de la arena (antorchas de la caverna): las apaga la oscuridad que pide un jefe.")]
+        public Light[] lucesArena = new Light[0];
+        float[] intensidadLuces;
 
         [Header("Recorrido: día de la cultura")]
         public Color solDia = Color.white;
@@ -66,7 +69,11 @@ namespace Unit404.Integrante3
         void AlVencer() => jefeVencido = true;
         void AlReaparecer() => oscuridad = 0f;
 
-        void Start() => Aplicar(Noche = 0f);
+        void Start()
+        {
+            intensidadLuces = System.Array.ConvertAll(lucesArena, l => l != null ? l.intensity : 0f);
+            Aplicar(Noche = 0f);
+        }
 
         /// <summary>¿Toca noche? Solo con el robot dentro de la arena y el jefe vivo.</summary>
         public static bool EsNoche(float x, float inicio, float fin, bool vencido) => !vencido && x >= inicio && x <= fin;
@@ -108,6 +115,9 @@ namespace Unit404.Integrante3
             if (volumenDia != null) volumenDia.weight = 1f - t;
             if (volumenNoche != null) volumenNoche.weight = t;
             if (brasas != null && brasas.activeSelf != t > 0.05f) brasas.SetActive(t > 0.05f);
+            if (intensidadLuces != null)
+                for (int i = 0; i < lucesArena.Length; i++)
+                    if (lucesArena[i] != null) lucesArena[i].intensity = intensidadLuces[i] * (1f - oscuridad * 0.9f);
         }
     }
 }
