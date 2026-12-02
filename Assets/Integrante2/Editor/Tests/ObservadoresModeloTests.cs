@@ -79,6 +79,21 @@ public class ObservadoresModeloTests
         finally { Object.DestroyImmediate(p); }
     }
 
+    // Enemigos repartidos por el recorrido (no solo en x 40-80) y ninguno en la arena del jefe.
+    [TestCase("Assets/Integrante4/Scenes/Nivel1_Mesopotamia.unity", 5)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", 5)]
+    public void Nivel_EnemigosRepartidosFueraDeLaArena(string escena, int cuantos)
+    {
+        EditorSceneManager.OpenScene(escena);
+        float[] xs = Object.FindObjectsByType<EnemigoHumano>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Select(e => e.transform.position.x).OrderBy(x => x).ToArray();
+        Assert.AreEqual(cuantos, xs.Length, "enemigos en el nivel");
+        Assert.IsTrue(xs.All(x => x < CrearObservadores.InicioArena), "ninguno en la arena del jefe: " + string.Join(", ", xs));
+        Assert.GreaterOrEqual(xs.Count(x => x >= 40f && x < 80f), 1, "en la ciudad / el patio");
+        Assert.GreaterOrEqual(xs.Count(x => x >= 80f && x < 120f), 2, "en el tramo antes de la arena");
+        Assert.LessOrEqual(xs.Count(x => x < 40f), 1, "el tutorial casi libre");
+    }
+
     [Test]
     public void Niveles_AlternanHombreYMujer()
     {
@@ -113,11 +128,14 @@ public class ObservadoresModeloTests
         finally { Object.DestroyImmediate(p); Object.DestroyImmediate(vision); }
     }
 
-    [TestCase("Assets/Integrante4/Scenes/Nivel1_Mesopotamia.unity", "Guardia_Meso", 1)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel1_Mesopotamia.unity", "Guardia_Meso", 2)]
     [TestCase("Assets/Integrante4/Scenes/Nivel1_Mesopotamia.unity", "Guardia_Meso_Mujer", 1)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel1_Mesopotamia.unity", "Sacerdote_Meso", 1)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel1_Mesopotamia.unity", "Sacerdote_Meso_Mujer", 1)]
     [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", "Sacerdote_Egipcio", 1)]
-    [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", "Sacerdote_Egipcio_Mujer", 1)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", "Sacerdote_Egipcio_Mujer", 2)]
     [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", "Arquero_Egipcio_Mujer", 1)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", "Arquero_Egipcio", 1)]
     public void Nivel_CapsulasConPersonajeYVision(string escena, string personaje, int cuantos)
     {
         Prefab(personaje);

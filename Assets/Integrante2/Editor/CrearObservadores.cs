@@ -269,6 +269,49 @@ public static class CrearObservadores
     }
 
     // ------------------------------------------------------------------ niveles
+    // Enemigos de mas, repartidos por el recorrido (nunca en la arena, x >= 120) y sin hacer dificil el nivel:
+    // pocos, lentos o a distancia, en sitios con espacio para esquivarlos. LevelSceneBuilder solo ponia
+    // enemigos en el tramo de x 40-80. 'suelo' = altura de lo que pisan (para la base de la capsula).
+    public struct Puesto
+    {
+        public int nivel; public string nombre; public float x, suelo; public string donde;
+        public Puesto(int n, string nom, float x, float s, string d) { nivel = n; nombre = nom; this.x = x; suelo = s; donde = d; }
+    }
+
+    public const float InicioArena = 120f;
+
+    public static readonly Puesto[] Puestos =
+    {
+        // Nivel 1, Mesopotamia
+        new Puesto(1, "Sacerdote_1", 24f, 3.5f, "terraza flotante de la orilla (Terraza_Orilla, x 21-27)"),
+        new Puesto(1, "Guardia_3", 100f, 0f, "suelo de la escalinata, bajo las terrazas (hasta Estaca_2)"),
+        new Puesto(1, "Sacerdote_2", 98f, 6f, "Terraza_3 del zigurat (x 95-101)"),
+        // Nivel 2, Egipto (el muelle ya lo recorre la patrulla de Sacerdote_1, de x 22 a 53)
+        new Puesto(2, "Sacerdote_3", 95f, 0f, "sala de columnas, entre Columna_2 y Columna_3"),
+        new Puesto(2, "Arquero_2", 107f, 0f, "sala de columnas, entre Columna_4 y Columna_5"),
+    };
+
+    // Crea las capsulas de los Puestos del nivel que falten (como Guard() de LevelSceneBuilder: capsula de
+    // 2 m escalada a 3 m, tag Observador, capa Enemigo, dentro de "Nivel"). Devuelve cuantas creo.
+    public static int AgregarPuestos(Scene escena, int nivel)
+    {
+        GameObject raiz = escena.GetRootGameObjects().FirstOrDefault(r => r.name == "Nivel");
+        if (raiz == null) return 0;
+        int n = 0;
+        foreach (Puesto p in Puestos.Where(p => p.nivel == nivel))
+        {
+            if (raiz.GetComponentsInChildren<Transform>(true).Any(t => t.name == p.nombre && t.CompareTag(Tags.Observador))) continue;
+            var g = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            g.name = p.nombre;
+            g.tag = Tags.Observador;
+            g.layer = LayerMask.NameToLayer("Enemigo");
+            g.transform.SetParent(raiz.transform, false);
+            g.transform.position = new Vector3(p.x, p.suelo + 1.5f, 0f);
+            g.transform.localScale = new Vector3(1f, 1.5f, 1f);
+            n++;
+        }
+        return n;
+    }
     [MenuItem("UNIT-404/Integrante 2/Insertar Observadores en niveles")]
     public static void InsertarObservadores()
     {
@@ -279,6 +322,8 @@ public static class CrearObservadores
             int nivel = InsertarJefes.NumeroNivel(Path.GetFileNameWithoutExtension(ruta));
             if (nivel != 1 && nivel != 2) continue;           // por ahora solo los niveles 1 y 2
             Scene escena = EditorSceneManager.OpenScene(ruta, OpenSceneMode.Single);
+            int nuevos = AgregarPuestos(escena, nivel);
+            if (nuevos > 0) Debug.Log("[Observadores] " + escena.name + ": " + nuevos + " enemigos nuevos repartidos por el recorrido");
             int n = 0;
             foreach (GameObject g in escena.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true))
                                           .Select(t => t.gameObject).Where(o => o.CompareTag(Tags.Observador) && o.GetComponent<Observador>() == null).ToList())

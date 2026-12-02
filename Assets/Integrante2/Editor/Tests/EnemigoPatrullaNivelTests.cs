@@ -13,10 +13,10 @@ using UnityEngine.TestTools;
 public class EnemigoPatrullaNivelTests
 {
     [UnityTest]
-    public IEnumerator Nivel1_GuardiasPatrullanDeMuroAMuro() => Revisar("Assets/Integrante4/Scenes/Nivel1_Mesopotamia.unity", 2);
+    public IEnumerator Nivel1_EnemigosPatrullanDeMuroAMuro() => Revisar("Assets/Integrante4/Scenes/Nivel1_Mesopotamia.unity", 5);
 
     [UnityTest]
-    public IEnumerator Nivel2_SacerdotesYArqueraPatrullan() => Revisar("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", 3);
+    public IEnumerator Nivel2_EnemigosPatrullanDeMuroAMuro() => Revisar("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", 5);
 
     static IEnumerator Revisar(string escena, int cuantos)
     {
@@ -40,6 +40,8 @@ public class EnemigoPatrullaNivelTests
                 Assert.LessOrEqual(e.LimiteIzq, x + 0.01f, e.name);
                 Assert.GreaterOrEqual(e.LimiteDer, x - 0.01f, e.name);
                 Assert.Less(e.LimiteDer - e.LimiteIzq, e.alcanceMuro * 2f - 0.5f, e.name + ": encuentra muro o borde a algun lado");
+                Assert.Less(e.LimiteDer, CrearObservadores.InicioArena, e.name + ": no entra en la arena del jefe");
+                Assert.Greater(e.LimiteIzq, 3f, e.name + ": no llega al punto de inicio del jugador");
             }
         }
         finally { }
