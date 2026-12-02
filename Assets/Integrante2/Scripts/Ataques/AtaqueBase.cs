@@ -95,7 +95,7 @@ public abstract class AtaqueBase : MonoBehaviour
             bloque.SetColor("_BaseColor", colorAnuncio);
             bloque.SetColor("_Color", colorAnuncio);
             // Con textura el tinte sale oscuro: el brillo de verdad es la emision (solo se nota en
-            // materiales con emision activada, como Chiyou_Armas).
+            // materiales con emision activada, como Chiyou_Hacha).
             bloque.SetColor("_EmissionColor", colorAnuncio * IntensidadBrilloArma);
             arma.SetPropertyBlock(bloque);
         }

@@ -4,7 +4,7 @@ using UnityEngine;
 // Combinacion: encadena varios ataques (golpes), cada uno con su propio anuncio (el brillo de su
 // arma). La ventana de castigo llega al terminar toda la combinacion.
 // Los golpes son componentes AtaqueBase del jefe que NO estan en las fases: solo los usa la combinacion.
-// Ejemplo: Chiyou (lanza, hacha y espada).
+// Ejemplo: Chiyou (embestida, hachazo y tajo con su hacha).
 public class AtaqueCombinacion : AtaqueBase
 {
     [Header("Combinacion")]
@@ -15,6 +15,9 @@ public class AtaqueCombinacion : AtaqueBase
     public float pausaEntreGolpes = 0.25f;
 
     AtaqueBase golpeEnCurso;
+
+    // Golpe que se esta ejecutando (null en las pausas): AnimacionJefe anima cada golpe con su clip.
+    public AtaqueBase GolpeEnCurso => golpeEnCurso;
 
     // El anuncio de la combinacion es el de cada golpe: aqui solo una pausa corta (tiempoAnuncio).
     protected override IEnumerator Golpear(JefeBase jefe, Transform objetivo)

@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Jefe 4: Chiyou, el dios de la guerra (GDD 8.4). Nivel 4, China (dinastia Han), 3D.
-//   Fase 1: ataca con lanza, hacha y espada en combinaciones; cada golpe lo anuncia el brillo
-//           de su arma (lanza = estocada, hacha = golpe al suelo alrededor, espada = tajo barrido).
+// Rediseno (2026-12-02): una sola arma, el hacha (antes lanza, hacha y espada).
+//   Fase 1: ataca con el hacha en combinaciones de tres golpes; cada golpe lo anuncia el brillo del
+//           hacha, de un color distinto: embestida con el hacha por delante (celeste), hachazo al
+//           suelo alrededor (naranja) y tajo horizontal barrido (rojo).
 //   Fase 2 (desde la mitad de la vida): levanta una niebla espesa y ataca desde dentro de ella.
-//           Su cuerpo no se ve; solo brilla el arma del golpe que viene.
-//   Castigo: tras cada combinacion clava sus armas en el suelo y queda expuesto 2 s
+//           Su cuerpo no se ve; solo brilla el hacha cuando anuncia el golpe que viene.
+//   Castigo: tras cada combinacion clava el hacha en el suelo y queda expuesto 2 s
 //            (solo recibe dano en la ventana de castigo; en la niebla, entonces se le ve).
 //   Recompensa: chip Cronoespada (la entrega el Integrante 1 al escuchar OnBossDefeated).
 //
@@ -19,9 +21,7 @@ public class Chiyou : JefeBase
     public static event Action<Chiyou, bool> OnNieblaCambiada;
 
     [Header("Chiyou")]
-    public Renderer lanza;
     public Renderer hacha;
-    public Renderer espada;
     [Tooltip("Indice de la fase en que levanta la niebla (1 = fase 2).")]
     public int faseNiebla = 1;
     public float radioNiebla = 16f;
@@ -86,7 +86,7 @@ public class Chiyou : JefeBase
         OnNieblaCambiada?.Invoke(this, niebla);
     }
 
-    // En la niebla: el cuerpo solo se ve cuando esta expuesto; cada arma, cuando anuncia su golpe.
+    // En la niebla: el cuerpo solo se ve cuando esta expuesto; el hacha, tambien cuando anuncia un golpe.
     void ActualizarVisibilidad()
     {
         bool cuerpo = Expuesto;
@@ -112,19 +112,17 @@ public class Chiyou : JefeBase
 
     IEnumerable<Renderer> Armas()
     {
-        yield return lanza;
         yield return hacha;
-        yield return espada;
     }
 
     bool EsArma(Renderer r)
     {
-        return r != null && (r == lanza || r == hacha || r == espada);
+        return r != null && r == hacha;
     }
 
     // ---------------------------------------------------------------- configuracion
 
-    // Crea las armas, los golpes, las combinaciones y las fases. Reemplaza lo que hubiera.
+    // Crea el hacha, los golpes, las combinaciones y las fases. Reemplaza lo que hubiera.
     public void Configurar()
     {
         nombreJefe = "Chiyou";
@@ -138,9 +136,10 @@ public class Chiyou : JefeBase
         CrearArmas();
 
         // Golpes (no van en las fases: los usan las combinaciones).
+        // Embestida: se lanza hacia el jugador con el hacha por delante.
         var estocada = gameObject.AddComponent<AtaqueCarga>();
-        estocada.nombre = "Lanza";
-        estocada.arma = lanza;
+        estocada.nombre = "Embestida";
+        estocada.arma = hacha;
         estocada.tiempoAnuncio = 0.7f;
         estocada.colorAnuncio = new Color(0.4f, 0.9f, 1f);
         estocada.velocidad = 24f;
@@ -149,7 +148,7 @@ public class Chiyou : JefeBase
         estocada.velocidadRegreso = 10f;
 
         var hachazo = gameObject.AddComponent<AtaqueArea>();
-        hachazo.nombre = "Hacha";
+        hachazo.nombre = "Hachazo";
         hachazo.arma = hacha;
         hachazo.tiempoAnuncio = 0.8f;
         hachazo.colorAnuncio = new Color(1f, 0.55f, 0.15f);
@@ -159,8 +158,9 @@ public class Chiyou : JefeBase
         hachazo.duracionActiva = 0.3f;
 
         var tajo = gameObject.AddComponent<AtaqueBarrido>();
-        tajo.nombre = "Espada";
-        tajo.arma = espada;
+        // Tajo horizontal: la onda del barrido del hacha recorre el suelo.
+        tajo.nombre = "Tajo";
+        tajo.arma = hacha;
         tajo.tiempoAnuncio = 0.6f;
         tajo.colorAnuncio = new Color(1f, 0.25f, 0.25f);
         tajo.alcance = 14f;
@@ -170,21 +170,21 @@ public class Chiyou : JefeBase
 
         fases = new[]
         {
-            new FaseJefe { nombre = "Fase 1: lanza, hacha y espada", empiezaConVida = 1f, pausaEntreAtaques = 1.2f,
+            new FaseJefe { nombre = "Fase 1: el hacha", empiezaConVida = 1f, pausaEntreAtaques = 1.2f,
                            ataques = new AtaqueBase[]
                            {
-                               Combinacion("Lanza y espada", 1f, estocada, tajo),
-                               Combinacion("Hacha y lanza", 1f, hachazo, estocada),
-                               Combinacion("Espada, hacha y lanza", 1f, tajo, hachazo, estocada),
+                               Combinacion("Embestida y tajo", 1f, estocada, tajo),
+                               Combinacion("Hachazo y embestida", 1f, hachazo, estocada),
+                               Combinacion("Tajo, hachazo y embestida", 1f, tajo, hachazo, estocada),
                            } },
             new FaseJefe { nombre = "Fase 2: desde la niebla", empiezaConVida = 0.5f, pausaEntreAtaques = 1f,
                            ordenAleatorio = true,
                            ataques = new AtaqueBase[]
                            {
-                               Combinacion("Lanza y espada (niebla)", 0.75f, estocada, tajo),
-                               Combinacion("Hacha y lanza (niebla)", 0.75f, hachazo, estocada),
-                               Combinacion("Espada, hacha y lanza (niebla)", 0.75f, tajo, hachazo, estocada),
-                               Combinacion("Lanza, lanza y hacha (niebla)", 0.75f, estocada, estocada, hachazo),
+                               Combinacion("Embestida y tajo (niebla)", 0.75f, estocada, tajo),
+                               Combinacion("Hachazo y embestida (niebla)", 0.75f, hachazo, estocada),
+                               Combinacion("Tajo, hachazo y embestida (niebla)", 0.75f, tajo, hachazo, estocada),
+                               Combinacion("Embestida, embestida y hachazo (niebla)", 0.75f, estocada, estocada, hachazo),
                            } },
         };
     }
@@ -195,7 +195,7 @@ public class Chiyou : JefeBase
         c.nombre = nombre;
         c.tiempoAnuncio = 0.3f;                      // se pone en guardia; cada golpe tiene su brillo
         c.colorAnuncio = new Color(0.9f, 0.75f, 0.4f);
-        c.ventanaCastigo = 2f;                       // clava las armas en el suelo
+        c.ventanaCastigo = 2f;                       // clava el hacha en el suelo
         c.golpes = golpes;
         c.escalaAnuncioGolpes = escalaAnuncio;
         return c;
@@ -203,31 +203,17 @@ public class Chiyou : JefeBase
 
     void CrearArmas()
     {
-        foreach (string n in new[] { "Lanza", "Hacha", "Espada" })
+        foreach (string n in new[] { "Lanza", "Hacha", "Espada" })   // tambien las de la version con 3 armas
         {
             Transform viejo = transform.Find(n);
             if (viejo != null) Borrar(viejo.gameObject);
         }
 
-        // Sustitutos: "varios brazos, cada uno con un arma distinta" alrededor de la capsula.
-        Color bronce = new Color(0.55f, 0.42f, 0.2f);
-        GameObject l = PiezaPrueba.Crear(PrimitiveType.Cylinder, "Lanza", transform,
-                                         new Vector3(-0.65f, 0.15f, -0.25f), new Vector3(0.15f, 2.2f, 0.15f));
-        l.transform.localRotation = Quaternion.Euler(0f, 0f, 70f);
-        PiezaPrueba.Colorear(l, bronce, false);
-
+        // Sustituto hasta que el prefab ponga el modelo: una hoja de hacha de bronce junto a la capsula.
         GameObject h = PiezaPrueba.Crear(PrimitiveType.Cube, "Hacha", transform,
-                                         new Vector3(0.65f, 0.25f, -0.25f), new Vector3(1f, 1f, 0.15f));
-        PiezaPrueba.Colorear(h, bronce, false);
-
-        GameObject e = PiezaPrueba.Crear(PrimitiveType.Cube, "Espada", transform,
-                                         new Vector3(-0.55f, 0.5f, -0.35f), new Vector3(0.15f, 2.4f, 0.08f));
-        e.transform.localRotation = Quaternion.Euler(0f, 0f, -20f);
-        PiezaPrueba.Colorear(e, new Color(0.7f, 0.68f, 0.6f), false);
-
-        lanza = l.GetComponent<Renderer>();
+                                         new Vector3(-0.65f, 0.25f, -0.25f), new Vector3(1f, 1f, 0.15f));
+        PiezaPrueba.Colorear(h, new Color(0.55f, 0.42f, 0.2f), false);
         hacha = h.GetComponent<Renderer>();
-        espada = e.GetComponent<Renderer>();
     }
 
     static void Borrar(UnityEngine.Object o)

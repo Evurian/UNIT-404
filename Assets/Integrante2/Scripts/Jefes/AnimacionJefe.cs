@@ -6,6 +6,7 @@ using UnityEngine;
 //  - Ritmo: la animacion sigue el tiempo local del jefe (Ralenti Cronal) y se congela aturdido.
 //  - Ataques: al empezar un ataque se pasa a su estado (lista "ataques": nombre del ataque ->
 //    estado del Animator). El clip dura lo mismo que anuncio + golpe + castigo y vuelve solo al Idle.
+//    En una combinacion (Chiyou) cuenta cada golpe: se anima el golpe en curso, no la combinacion.
 //  - Golpe: cuando el jefe pierde vida se reproduce "Golpe" en la capa aditiva "Golpe".
 //  - Muerte: al ser derrotado se pasa a "Muerte" (JefeBase.tiempoOcultarAlMorir deja verla).
 //  - Al reiniciarse la pelea (el jugador murio) vuelve al Idle.
@@ -105,6 +106,7 @@ public class AnimacionJefe : MonoBehaviour
         Voltear();
 
         AtaqueBase ataque = jefe.AtaqueEnCurso;
+        if (ataque is AtaqueCombinacion combo) ataque = combo.GolpeEnCurso;
         if (ataque != null && ataque != ataqueAnterior)
         {
             string estado = EstadoDe(ataque.nombre);

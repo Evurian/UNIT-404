@@ -28,23 +28,28 @@ public static class CrearPrefabsJefes
         GameObject go = Capsula("Chiyou", new Vector3(3f, 3.5f, 3f), new Color(0.4f, 0.25f, 0.12f));
         Chiyou c = go.AddComponent<Chiyou>();
         c.Configurar();
-        // Las armas brillan con MaterialPropertyBlock; su material base se guarda como asset.
-        Material bronce = Material("Chiyou_Arma_Bronce", new Color(0.55f, 0.42f, 0.2f));
-        c.lanza.sharedMaterial = bronce;
-        c.hacha.sharedMaterial = bronce;
-        c.espada.sharedMaterial = Material("Chiyou_Arma_Espada", new Color(0.7f, 0.68f, 0.6f));
+        // El hacha brilla con MaterialPropertyBlock; su material base se guarda como asset.
+        c.hacha.sharedMaterial = Material("Chiyou_Arma_Bronce", new Color(0.55f, 0.42f, 0.2f));
 
         // Modelo de Blender (Configurar modelo > Chiyou), del alto de la capsula (7 m) y con la
         // cara hacia la izquierda. Si aun no esta, el prefab se queda con la capsula de prueba.
         GameObject modelo = PonerModelo(go, c, ConfigurarModeloChiyou.RutaFbx, ConfigurarModeloChiyou.RutaController,
                                         alturaModelo: 7f, giroY: 0f, cuerpo: "Chiyou_Body", "Chiyou_Head", "Chiyou_Jaw");
-        if (modelo != null) UsarArmasDelModelo(c, modelo);
+        if (modelo != null)
+        {
+            UsarArmasDelModelo(c, modelo);
+            // Animaciones de accion: cada golpe del hacha con su clip; desaparece al terminar la muerte.
+            var anim = modelo.GetComponent<AnimacionJefe>();
+            anim.ataques = ConfigurarModeloChiyou.Ataques;
+            PrepararGiro(anim, modelo, ConfigurarModeloChiyou.RutaFbx, "head");
+            c.tiempoOcultarAlMorir = ConfigurarModeloChiyou.DuracionMuerte + 0.5f;
+        }
         return Guardar(go);
     }
 
-    // El modelo trae sus armas, cada una en su hueso (lanza en la mano izquierda, hacha en la derecha,
-    // espada en la boca del dragon de la hombrera): sustituyen a las piezas de prueba, tambien en los
-    // golpes que las hacen brillar. Si al FBX le falta alguna, se queda la de prueba.
+    // El modelo trae su hacha en el hueso arma_hacha (mano izquierda, la que ve la camara del juego):
+    // sustituye a la pieza de prueba, tambien en los golpes que la hacen brillar. Si al FBX le falta,
+    // se queda la de prueba.
     static void UsarArmasDelModelo(Chiyou c, GameObject modelo)
     {
         var cambios = new System.Collections.Generic.Dictionary<Renderer, Renderer>();
@@ -56,9 +61,7 @@ public static class CrearPrefabsJefes
             cambios[vieja] = nueva;
             return nueva;
         }
-        c.lanza = Cambiar(c.lanza, "Chiyou_Arma_Lanza");
         c.hacha = Cambiar(c.hacha, "Chiyou_Arma_Hacha");
-        c.espada = Cambiar(c.espada, "Chiyou_Arma_Espada");
         foreach (AtaqueBase a in c.GetComponents<AtaqueBase>())
             if (a.arma != null && cambios.TryGetValue(a.arma, out Renderer nueva)) a.arma = nueva;
         foreach (Renderer vieja in cambios.Keys) Object.DestroyImmediate(vieja.gameObject);

@@ -118,12 +118,21 @@ public class ChiyouTests
                 var combo = a as AtaqueCombinacion;
                 Assert.IsNotNull(combo, a.nombre + ": cada ataque es una combinacion");
                 Assert.GreaterOrEqual(combo.golpes.Length, 2, combo.nombre + ": al menos 2 golpes");
-                Assert.AreEqual(2f, combo.ventanaCastigo, 0.001f, "clava las armas y queda expuesto 2 s");
-                Assert.IsTrue(combo.golpes.All(g => g.arma != null), combo.nombre + ": cada golpe lo anuncia su arma");
+                Assert.AreEqual(2f, combo.ventanaCastigo, 0.001f, "clava el hacha y queda expuesto 2 s");
+                Assert.IsTrue(combo.golpes.All(g => g.arma == c.hacha), combo.nombre + ": cada golpe lo anuncia el hacha");
             }
 
-        var armas = c.fases[0].ataques.Cast<AtaqueCombinacion>().SelectMany(x => x.golpes).Select(g => g.arma).Distinct();
-        CollectionAssert.AreEquivalent(new[] { c.lanza, c.hacha, c.espada }, armas.ToArray(), "lanza, hacha y espada");
+        var golpes = c.fases[0].ataques.Cast<AtaqueCombinacion>().SelectMany(x => x.golpes).Distinct().ToArray();
+        CollectionAssert.AreEquivalent(new[] { "Embestida", "Hachazo", "Tajo" }, golpes.Select(g => g.nombre).ToArray(),
+                                       "tres golpes con el hacha");
+        Assert.AreEqual(3, golpes.Select(g => g.colorAnuncio).Distinct().Count(),
+                        "cada golpe brilla de un color distinto: con una sola arma, el color dice cual viene");
+        Assert.IsInstanceOf<AtaqueCarga>(golpes.First(g => g.nombre == "Embestida"));
+        Assert.IsInstanceOf<AtaqueArea>(golpes.First(g => g.nombre == "Hachazo"));
+        Assert.IsInstanceOf<AtaqueBarrido>(golpes.First(g => g.nombre == "Tajo"));
+        Assert.AreEqual(1, c.GetComponentsInChildren<Renderer>(true).Count(r => r.name == "Hacha"), "una sola arma");
+        Assert.IsNull(c.transform.Find("Lanza"));
+        Assert.IsNull(c.transform.Find("Espada"));
         Assert.IsTrue(c.fases[1].ataques.Cast<AtaqueCombinacion>().All(x => x.escalaAnuncioGolpes < 1f),
                       "en la niebla los anuncios son mas cortos");
     }
@@ -184,16 +193,16 @@ public class ChiyouTests
 
         Assert.IsNotNull(c.Niebla, "niebla en la arena");
         Assert.IsFalse(c.CuerpoVisible, "dentro de la niebla no se le ve");
-        Assert.IsFalse(c.lanza.enabled || c.hacha.enabled || c.espada.enabled, "ni las armas (sin anuncio)");
+        Assert.IsFalse(c.hacha.enabled, "ni el hacha (sin anuncio)");
     }
 
     [UnityTest]
-    public IEnumerator Niebla_SoloSeVeElArmaQueVaAGolpear()
+    public IEnumerator Niebla_SoloSeVeElHachaCuandoAnuncia()
     {
         Chiyou c = CrearChiyou();
         yield return LlevarALaNiebla(c);
 
-        AtaqueBase hachazo = c.GetComponents<AtaqueBase>().First(a => a.nombre == "Hacha");
+        AtaqueBase hachazo = c.GetComponents<AtaqueBase>().First(a => a.nombre == "Hachazo");
         hachazo.enabled = true;
         hachazo.tiempoAnuncio = 1f;
         c.StartCoroutine(hachazo.Ejecutar(c, jugador.transform));
@@ -201,8 +210,7 @@ public class ChiyouTests
         yield return CuadrosDelJuego(2);
 
         Assert.IsTrue(c.hacha.enabled, "el hacha brilla en la niebla");
-        Assert.IsFalse(c.lanza.enabled || c.espada.enabled, "las otras armas no se ven");
-        Assert.IsFalse(c.CuerpoVisible, "el cuerpo tampoco");
+        Assert.IsFalse(c.CuerpoVisible, "el cuerpo no");
     }
 
     [UnityTest]
@@ -211,8 +219,8 @@ public class ChiyouTests
         Chiyou c = CrearChiyou();
         yield return LlevarALaNiebla(c);
 
-        // Una sola combinacion rapida (hacha y lanza) para llegar pronto a la ventana de castigo.
-        var combo = c.fases[1].ataques.Cast<AtaqueCombinacion>().First(x => x.nombre.StartsWith("Hacha y lanza"));
+        // Una sola combinacion rapida (hachazo y embestida) para llegar pronto a la ventana de castigo.
+        var combo = c.fases[1].ataques.Cast<AtaqueCombinacion>().First(x => x.nombre.StartsWith("Hachazo y embestida"));
         foreach (AtaqueBase g in combo.golpes) { g.enabled = true; g.tiempoAnuncio = 0.1f; }
         combo.tiempoAnuncio = 0.05f;
         combo.enabled = true;
@@ -225,7 +233,7 @@ public class ChiyouTests
         Assert.AreEqual(EstadoJefe.Castigo, c.Estado, "tras la combinacion queda en castigo");
         yield return CuadrosDelJuego(2);
         Assert.IsTrue(c.CuerpoVisible, "expuesto se le ve en la niebla");
-        Assert.IsTrue(c.lanza.enabled && c.hacha.enabled && c.espada.enabled, "con sus armas clavadas");
+        Assert.IsTrue(c.hacha.enabled, "con el hacha clavada");
 
         c.TakeDamage(5f);
         Assert.AreEqual(vida - 5f, c.Vida, 0.001f, "expuesto recibe dano");
@@ -242,7 +250,7 @@ public class ChiyouTests
         yield return CuadrosDelJuego(3);
         Assert.IsFalse(c.EnNiebla);
         Assert.IsTrue(niebla == null, "la niebla se borra");
-        Assert.IsTrue(c.CuerpoVisible && c.lanza.enabled && c.hacha.enabled && c.espada.enabled, "todo vuelve a verse");
+        Assert.IsTrue(c.CuerpoVisible && c.hacha.enabled, "todo vuelve a verse");
     }
 
     // ---------------------------------------------------------------- prefab
@@ -291,25 +299,24 @@ public class ChiyouTests
         // Un solo material del atlas, guardado como asset (en el prefab: en la instancia, JefeBase
         // copia el material del cuerpo para sus destellos).
         Chiyou cp = prefab.GetComponent<Chiyou>();
-        Renderer[] armasPrefab = { cp.lanza, cp.hacha, cp.espada };
         Assert.IsTrue(prefab.transform.Find("Modelo").GetComponentsInChildren<Renderer>().All(r =>
                       r.sharedMaterial != null && AssetDatabase.Contains(r.sharedMaterial) &&
-                      r.sharedMaterial.name == (armasPrefab.Contains(r) ? "Chiyou_Armas" : "Chiyou_Atlas")),
-                      "el cuerpo usa Chiyou_Atlas y las armas Chiyou_Armas (emision por script)");
+                      r.sharedMaterial.name == (r == cp.hacha ? "Chiyou_Hacha" : "Chiyou_Atlas")),
+                      "el cuerpo usa Chiyou_Atlas y el hacha Chiyou_Hacha (texturas propias, emision por script)");
+        Assert.IsNotNull(cp.hacha.sharedMaterial.GetTexture("_BaseMap"), "el hacha lleva su textura");
+        Assert.AreEqual("Hacha_color", cp.hacha.sharedMaterial.GetTexture("_BaseMap").name);
 
-        // Las armas son las del modelo, cada una en su hueso, y los golpes las hacen brillar.
-        Assert.AreEqual("Chiyou_Arma_Lanza", c.lanza.name);
+        // Una sola arma: el hacha del modelo, en su hueso de la mano izquierda (la que ve la camara).
         Assert.AreEqual("Chiyou_Arma_Hacha", c.hacha.name);
-        Assert.AreEqual("Chiyou_Arma_Espada", c.espada.name);
-        Assert.AreEqual("arma_lanza", c.lanza.transform.parent.name, "la lanza cuelga de su hueso (mano izquierda)");
-        Assert.AreEqual("hand.L", c.lanza.transform.parent.parent.name);
-        Assert.AreEqual("hand.R", c.hacha.transform.parent.parent.name);
-        Assert.AreEqual("dragon.R", c.espada.transform.parent.parent.name, "la espada, en la boca del dragon");
-        Assert.IsNull(objetoJefe.transform.Find("Lanza"), "sin piezas de prueba");
-        var armas = new[] { c.lanza, c.hacha, c.espada };
-        Assert.IsTrue(c.GetComponents<AtaqueBase>().Where(a => a.arma != null).All(a => armas.Contains(a.arma)),
-                      "cada golpe anuncia con un arma del modelo");
-        Assert.IsTrue(c.lanza.sharedMaterial.IsKeywordEnabled("_EMISSION"), "las armas pueden brillar");
+        Assert.AreEqual("arma_hacha", c.hacha.transform.parent.name);
+        Assert.AreEqual("hand.L", c.hacha.transform.parent.parent.name, "en la mano izquierda");
+        Assert.IsFalse(modelo.GetComponentsInChildren<Renderer>(true).Any(r => r.name == "Chiyou_Arma_Lanza" ||
+                       r.name == "Chiyou_Arma_Espada"), "sin lanza ni espada");
+        Assert.IsNull(objetoJefe.transform.Find("Hacha"), "sin pieza de prueba");
+        Assert.IsTrue(c.GetComponents<AtaqueBase>().Where(a => a.arma != null).All(a => a.arma == c.hacha),
+                      "cada golpe anuncia con el hacha del modelo");
+        Assert.IsTrue(c.hacha.sharedMaterial.IsKeywordEnabled("_EMISSION"), "el hacha puede brillar");
+        Assert.Greater(c.hacha.bounds.size.y, 1.5f, "el hacha se ve (mas de 1,5 m de alto en un jefe de 7 m)");
 
         // En la niebla (fase 2) no se ve nada del modelo: alas, cabeza y armadura incluidas.
         yield return LlevarALaNiebla(c);

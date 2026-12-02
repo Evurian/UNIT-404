@@ -23,6 +23,7 @@ GameObject:
   - component: {fileID: 2663803450708191750}
   - component: {fileID: 4716001008919887142}
   - component: {fileID: 8699790489611772816}
+  - component: {fileID: 7204265612604286718}
   m_Layer: 8
   m_Name: Chiyou
   m_TagString: Jefe
@@ -208,7 +209,7 @@ MonoBehaviour:
   nombreJefe: Chiyou
   vidaMaxima: 90
   fases:
-  - nombre: 'Fase 1: lanza, hacha y espada'
+  - nombre: 'Fase 1: el hacha'
     empiezaConVida: 1
     ataques:
     - {fileID: 465889153150572424}
@@ -237,9 +238,8 @@ MonoBehaviour:
   colorDano: {r: 1, g: 1, b: 1, a: 1}
   sonidoGolpeRecibido: {fileID: 0}
   sonidoDerrota: {fileID: 0}
-  lanza: {fileID: 6283901573313364468}
-  hacha: {fileID: 7264148907475245444}
-  espada: {fileID: 7743437138287976898}
+  tiempoOcultarAlMorir: 3.4583333
+  hacha: {fileID: 7001741176266798345}
   faseNiebla: 1
   radioNiebla: 16
   colorNiebla: {r: 0.75, g: 0.78, b: 0.8, a: 0.55}
@@ -255,11 +255,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b3533eab551e1654b9eb4e43e48c5e19, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AtaqueCarga
-  nombre: Lanza
+  nombre: Embestida
   tiempoAnuncio: 0.7
   colorAnuncio: {r: 0.4, g: 0.9, b: 1, a: 1}
   sonidoAnuncio: {fileID: 0}
-  arma: {fileID: 6283901573313364468}
+  arma: {fileID: 7001741176266798345}
   ventanaCastigo: 2
   repeticiones: 0
   retrasoRepeticion: 1
@@ -287,11 +287,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7bd646ac7e8a8264889b2b941e6c4317, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AtaqueArea
-  nombre: Hacha
+  nombre: Hachazo
   tiempoAnuncio: 0.8
   colorAnuncio: {r: 1, g: 0.55, b: 0.15, a: 1}
   sonidoAnuncio: {fileID: 0}
-  arma: {fileID: 7264148907475245444}
+  arma: {fileID: 7001741176266798345}
   ventanaCastigo: 2
   repeticiones: 0
   retrasoRepeticion: 1
@@ -316,11 +316,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b542b6e9b1686a04b91ed126fef844ae, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AtaqueBarrido
-  nombre: Espada
+  nombre: Tajo
   tiempoAnuncio: 0.6
   colorAnuncio: {r: 1, g: 0.25, b: 0.25, a: 1}
   sonidoAnuncio: {fileID: 0}
-  arma: {fileID: 7743437138287976898}
+  arma: {fileID: 7001741176266798345}
   ventanaCastigo: 2
   repeticiones: 0
   retrasoRepeticion: 1
@@ -333,6 +333,7 @@ MonoBehaviour:
   fondo: 10
   margen: 0.5
   colorBarrido: {r: 0.2, g: 0.6, b: 1, a: 0.45}
+  prefabOla: {fileID: 0}
 --- !u!114 &465889153150572424
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -345,7 +346,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aab97f526f7c91c4cac6204c59d965fb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AtaqueCombinacion
-  nombre: Lanza y espada
+  nombre: Embestida y tajo
   tiempoAnuncio: 0.3
   colorAnuncio: {r: 0.9, g: 0.75, b: 0.4, a: 1}
   sonidoAnuncio: {fileID: 0}
@@ -371,7 +372,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aab97f526f7c91c4cac6204c59d965fb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AtaqueCombinacion
-  nombre: Hacha y lanza
+  nombre: Hachazo y embestida
   tiempoAnuncio: 0.3
   colorAnuncio: {r: 0.9, g: 0.75, b: 0.4, a: 1}
   sonidoAnuncio: {fileID: 0}
@@ -397,7 +398,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aab97f526f7c91c4cac6204c59d965fb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AtaqueCombinacion
-  nombre: Espada, hacha y lanza
+  nombre: Tajo, hachazo y embestida
   tiempoAnuncio: 0.3
   colorAnuncio: {r: 0.9, g: 0.75, b: 0.4, a: 1}
   sonidoAnuncio: {fileID: 0}
@@ -424,7 +425,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aab97f526f7c91c4cac6204c59d965fb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AtaqueCombinacion
-  nombre: Lanza y espada (niebla)
+  nombre: Embestida y tajo (niebla)
   tiempoAnuncio: 0.3
   colorAnuncio: {r: 0.9, g: 0.75, b: 0.4, a: 1}
   sonidoAnuncio: {fileID: 0}
@@ -450,7 +451,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aab97f526f7c91c4cac6204c59d965fb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AtaqueCombinacion
-  nombre: Hacha y lanza (niebla)
+  nombre: Hachazo y embestida (niebla)
   tiempoAnuncio: 0.3
   colorAnuncio: {r: 0.9, g: 0.75, b: 0.4, a: 1}
   sonidoAnuncio: {fileID: 0}
@@ -476,7 +477,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aab97f526f7c91c4cac6204c59d965fb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AtaqueCombinacion
-  nombre: Espada, hacha y lanza (niebla)
+  nombre: Tajo, hachazo y embestida (niebla)
   tiempoAnuncio: 0.3
   colorAnuncio: {r: 0.9, g: 0.75, b: 0.4, a: 1}
   sonidoAnuncio: {fileID: 0}
@@ -503,7 +504,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aab97f526f7c91c4cac6204c59d965fb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AtaqueCombinacion
-  nombre: Lanza, lanza y hacha (niebla)
+  nombre: Embestida, embestida y hachazo (niebla)
   tiempoAnuncio: 0.3
   colorAnuncio: {r: 0.9, g: 0.75, b: 0.4, a: 1}
   sonidoAnuncio: {fileID: 0}
@@ -518,6 +519,28 @@ MonoBehaviour:
   - {fileID: 8844663620534627381}
   escalaAnuncioGolpes: 0.75
   pausaEntreGolpes: 0.25
+--- !u!114 &7204265612604286718
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811983729885175748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d42b6cd2db3768d46a0b891b6f6f51fc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BarraVidaJefe
+  marco: {fileID: 21300000, guid: 28dd37e655e39dae796b319fc6703da9, type: 3}
+  fondoBarra: {fileID: 21300000, guid: 0ac4460a7d619a571a263ba2b10a4098, type: 3}
+  relleno: {fileID: 21300000, guid: 3396d5ec9ad4b44319b373c2d7363cb1, type: 3}
+  colorVida: {r: 0.85, g: 0.18, b: 0.12, a: 1}
+  colorRastro: {r: 1, g: 0.92, b: 0.7, a: 1}
+  colorTexto: {r: 0.85882354, g: 0.77254903, b: 0.5803922, a: 1}
+  colorVulnerable: {r: 0.45, g: 0.95, b: 1, a: 1}
+  esperaRastro: 0.4
+  velocidadRastro: 0.6
+  duracionAviso: 2.5
 --- !u!1001 &8869531808007423257
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -528,7 +551,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.18885468
+      value: 0.18885466
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
       propertyPath: m_LocalScale.y
@@ -536,11 +559,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.18885468
+      value: 0.18885466
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.2875835
+      value: -0.2004044
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
       propertyPath: m_LocalPosition.y
@@ -548,11 +571,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.0060507595
+      value: -0.0072582713
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.71556145
+      value: 0.71711296
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
       propertyPath: m_LocalRotation.x
@@ -560,7 +583,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0.69854975
+      value: -0.69695693
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
       propertyPath: m_LocalRotation.z
@@ -578,9 +601,33 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -4220624938969124572, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.10443622
+      objectReference: {fileID: 0}
+    - target: {fileID: -4220624938969124572, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.009294937
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
       propertyPath: m_Name
       value: Modelo
+      objectReference: {fileID: 0}
+    - target: {fileID: 3871055233736807832, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.02087301
+      objectReference: {fileID: 0}
+    - target: {fileID: 3871055233736807832, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.1298891
+      objectReference: {fileID: 0}
+    - target: {fileID: 4414975295195038529, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.114586934
+      objectReference: {fileID: 0}
+    - target: {fileID: 4414975295195038529, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.14551201
       objectReference: {fileID: 0}
     - target: {fileID: 5866666021909216657, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
       propertyPath: m_Controller
@@ -594,19 +641,9 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 4403468891485222459}
   m_SourcePrefab: {fileID: 100100000, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
---- !u!23 &6283901573313364468 stripped
+--- !u!23 &7001741176266798345 stripped
 MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 3180120780567676141, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
-  m_PrefabInstance: {fileID: 8869531808007423257}
-  m_PrefabAsset: {fileID: 0}
---- !u!23 &7264148907475245444 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 2295033566483258525, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
-  m_PrefabInstance: {fileID: 8869531808007423257}
-  m_PrefabAsset: {fileID: 0}
---- !u!23 &7743437138287976898 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: -8043183594065664805, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+  m_CorrespondingSourceObject: {fileID: 1890885873500958736, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
   m_PrefabInstance: {fileID: 8869531808007423257}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &8635513738969135176 stripped
@@ -628,6 +665,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimacionJefe
   jefe: {fileID: 3267422263271394058}
   velocidadAturdido: 0
+  ataques:
+  - ataque: Embestida
+    estado: Embestida
+  - ataque: Hachazo
+    estado: Hachazo
+  - ataque: Tajo
+    estado: Tajo
+  mezcla: 0.15
+  voltearHaciaElJugador: 1
+  frenteLocal: {x: -1, y: 0, z: 0}
+  velocidadGiro: 90
+  anguloParaGiroAnimado: 100
+  duracionGiro: 1.458334
+  sentidoGiro: -1
+  margen2_5D: 1.5
 --- !u!137 &8770085800219867550 stripped
 SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: -9033250267079705465, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}

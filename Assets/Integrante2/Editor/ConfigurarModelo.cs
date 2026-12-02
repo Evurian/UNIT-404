@@ -22,15 +22,19 @@ public static class ConfigurarModelo
         public bool emisionPorScript;
         // Transparente con el alfa del BaseMap (crin y cola de arena de Cronos, que se desvanecen).
         public bool transparente;
+        // Texturas propias en vez del atlas (p. ej. "Hacha": Texturas/Hacha_color, _normal,
+        // _MetallicSmoothness y, si esta, _occlusion). Vacio = las del atlas del modelo.
+        public string prefijoTexturas;
 
         public MaterialModelo(string nombre, bool dosCaras = false, float emision = 1f, bool emisionPorScript = false,
-                              bool transparente = false)
+                              bool transparente = false, string prefijoTexturas = null)
         {
             this.nombre = nombre;
             this.dosCaras = dosCaras;
             this.emision = emision;
             this.emisionPorScript = emisionPorScript;
             this.transparente = transparente;
+            this.prefijoTexturas = prefijoTexturas;
         }
     }
 
@@ -75,7 +79,19 @@ public static class ConfigurarModelo
 
         var creados = new Material[materiales.Length];
         for (int i = 0; i < materiales.Length; i++)
-            creados[i] = CrearMaterial(carpeta, texturas, materiales[i]);
+        {
+            string propias = texturas;
+            if (!string.IsNullOrEmpty(materiales[i].prefijoTexturas))
+            {
+                propias = carpeta + "/Texturas/" + materiales[i].prefijoTexturas;
+                Textura(propias + "_color", TextureImporterType.Default, true, false);
+                Textura(propias + "_normal", TextureImporterType.NormalMap, false, false);
+                Textura(propias + "_MetallicSmoothness", TextureImporterType.Default, false, true);
+                if (Tex(propias + "_occlusion") != null)
+                    Textura(propias + "_occlusion", TextureImporterType.Default, false, false);
+            }
+            creados[i] = CrearMaterial(carpeta, propias, materiales[i]);
+        }
 
         ConfigurarFbx(rutaFbx, materiales, creados, clips);
         if (clips == null) CrearController(rutaFbx, carpeta + "/" + nombreFbx + ".controller");
@@ -122,6 +138,10 @@ public static class ConfigurarModelo
         m.SetTexture("_MetallicGlossMap", Tex(texturas + "_MetallicSmoothness"));
         m.SetFloat("_Smoothness", 1f);                 // con mapa: escala de la suavidad del alfa
         m.SetFloat("_SmoothnessTextureChannel", 0f);   // suavidad en el alfa del mapa de metal
+        Texture2D ao = Tex(texturas + "_occlusion");
+        m.SetTexture("_OcclusionMap", ao);
+        m.SetFloat("_OcclusionStrength", 1f);
+        if (ao != null) m.EnableKeyword("_OCCLUSIONMAP"); else m.DisableKeyword("_OCCLUSIONMAP");
         m.SetTexture("_EmissionMap", datos.emisionPorScript ? null : Tex(texturas + "_emision"));
         m.SetColor("_EmissionColor", datos.emisionPorScript ? Color.black : Color.white * datos.emision);
         m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
