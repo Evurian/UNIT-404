@@ -24,6 +24,12 @@ namespace Unit404.Integrante3.Jefes
         [Tooltip("Mitad del ancho de la arena en Z.")]
         public float arenaMedioZ = 4f;
 
+        [Header("Movimiento")]
+        [Tooltip("Radio del cuerpo: al tocar al robot a esta distancia el jefe se para y lo empuja en vez de atravesarlo.")]
+        public float radio = 1.2f;
+        [Tooltip("Escalón máximo que sube o baja andando; más alto es un muro o un borde y se para.")]
+        public float pasoMaximo = 0.7f;
+
         [Header("Referencias")]
         public Animator animator;
 
@@ -49,6 +55,11 @@ namespace Unit404.Integrante3.Jefes
         protected virtual void AlCambiarFase(int fase) { }
         protected virtual void AlReiniciar() { }
         protected virtual string EstadoReposo => "Reposo";
+        /// <summary>Los jefes que vuelan (Camazotz) no se pegan al suelo: se mueven siempre por el aire.</summary>
+        protected virtual bool Vuela => false;
+
+        int capaSuelo;
+        int ultimoFotogramaAereo = -10;     // mientras dura una CargaAerea no se le pega al suelo
 
         protected virtual void Awake()
         {
@@ -57,6 +68,8 @@ namespace Unit404.Integrante3.Jefes
             rotacionInicial = transform.rotation;
             suelo = transform.position.y;
             if (animator == null) animator = GetComponentInChildren<Animator>();
+            capaSuelo = LayerMask.GetMask("Entorno");
+            if (capaSuelo == 0) capaSuelo = ~0;
         }
 
         // Al reaparecer el jugador (Integrante 1) el jefe vuelve a la fase 1 con toda la vida (GDD §8).
@@ -78,6 +91,40 @@ namespace Unit404.Integrante3.Jefes
                 Activo = true;
                 combate = StartCoroutine(Combate());
             }
+            // Un jefe que no vuela vuelve al suelo si se ha quedado en el aire (p. ej. aturdido a mitad de un salto).
+            if (!Vuela && Time.frameCount - ultimoFotogramaAereo > 2)
+            {
+                float y = SueloEn(transform.position, 0.5f);
+                if (!float.IsNaN(y) && Mathf.Abs(transform.position.y - y) > 0.01f)
+                {
+                    var p = transform.position;
+                    p.y = transform.position.y > y ? Mathf.MoveTowards(p.y, y, 12f * LocalTime.Delta(p)) : y;
+                    transform.position = p;
+                }
+            }
+        }
+
+        /// <summary>Altura del suelo (capa Entorno) bajo p, buscando desde `encima` metros por arriba; NaN si no hay.</summary>
+        protected float SueloEn(Vector3 p, float encima = 1.5f)
+        {
+            var o = new Vector3(p.x, p.y + encima, p.z);
+            float mejor = float.NaN, dist = float.MaxValue;
+            foreach (var h in Physics.RaycastAll(o, Vector3.down, encima + 40f, capaSuelo, QueryTriggerInteraction.Ignore))
+            {
+                if (h.collider.transform.IsChildOf(transform)) continue;
+                if (h.distance < dist) { dist = h.distance; mejor = h.point.y; }
+            }
+            return mejor;
+        }
+
+        /// <summary>¿El robot está pegado al jefe (a menos de radio + 0.6 en planta y a su altura)?</summary>
+        protected bool TocaAlJugador(Vector3 p)
+        {
+            if (jugador == null) return false;
+            Vector3 d = jugador.position - p;
+            float alto = d.y;
+            d.y = 0f;
+            return d.magnitude < radio + 0.6f && alto > -1f && alto < 3f;
         }
 
         public bool EnArena(Vector3 p) => p.x >= arenaInicioX && p.x <= arenaFinX;
@@ -203,17 +250,53 @@ namespace Unit404.Integrante3.Jefes
 
         // ---------------- Biblioteca común de ataques ----------------
 
-        /// <summary>Carga: se lanza hacia `destino`. Al terminar avisa si tocó al jugador por el camino.</summary>
+        /// <summary>Carga a pie: va hacia `destino` pegado al suelo; se para en los bordes, ante un escalón demasiado alto y
+        /// al tocar al robot (lo empuja en vez de atravesarlo). Los jefes que vuelan hacen una CargaAerea. Al terminar avisa
+        /// si tocó al jugador.</summary>
         protected IEnumerator Carga(Vector3 destino, float velocidad, Action<bool> alTerminar = null)
         {
+            if (Vuela) { yield return CargaAerea(destino, velocidad, alTerminar); yield break; }
             bool toco = false;
-            while ((transform.position - destino).sqrMagnitude > 0.04f)
+            while (true)
             {
-                transform.position = Vector3.MoveTowards(transform.position, destino, velocidad * LocalTime.Delta(transform.position));
-                if (jugador != null && (jugador.position - transform.position).sqrMagnitude < 2.5f * 2.5f) toco = true;
+                Vector3 p = transform.position, plano = new Vector3(destino.x, p.y, destino.z);
+                if ((plano - p).sqrMagnitude < 0.0025f) break;
+                Vector3 paso = Vector3.MoveTowards(p, plano, velocidad * LocalTime.Delta(p));
+                if (TocaAlJugador(paso)) { toco = true; EmpujarAlTocar(); break; }
+                float y = SueloEn(paso);
+                if (float.IsNaN(y) || Mathf.Abs(y - p.y) > pasoMaximo) break;   // borde o muro: no se sale del escenario
+                paso.y = y;
+                transform.position = paso;
                 yield return null;
             }
             alTerminar?.Invoke(toco);
+        }
+
+        /// <summary>Carga por el aire (picadas, saltos): línea recta hacia `destino` sin bajar del suelo; se para al tocar al
+        /// robot y lo empuja. Mientras dura no se le pega al suelo.</summary>
+        protected IEnumerator CargaAerea(Vector3 destino, float velocidad, Action<bool> alTerminar = null)
+        {
+            bool toco = false;
+            while ((transform.position - destino).sqrMagnitude > 0.0025f)
+            {
+                ultimoFotogramaAereo = Time.frameCount;
+                Vector3 p = transform.position;
+                Vector3 paso = Vector3.MoveTowards(p, destino, velocidad * LocalTime.Delta(p));
+                if (TocaAlJugador(paso)) { toco = true; EmpujarAlTocar(); break; }
+                float y = SueloEn(paso, 0.2f);
+                if (!float.IsNaN(y) && paso.y < y) paso.y = y;
+                transform.position = paso;
+                yield return null;
+            }
+            ultimoFotogramaAereo = Time.frameCount;
+            alTerminar?.Invoke(toco);
+        }
+
+        void EmpujarAlTocar()
+        {
+            Vector3 d = jugador.position - transform.position;
+            d.y = 0f;
+            Empujar(transform.position, radio + 1.5f, 7f, (d.sqrMagnitude > 0.01f ? d.normalized : -transform.forward) + Vector3.up * 0.4f);
         }
 
         /// <summary>Proyectil: capa Proyectil con tag Enemigo; el Escudo espejo lo puede devolver.</summary>

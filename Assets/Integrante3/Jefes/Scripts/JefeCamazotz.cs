@@ -18,6 +18,7 @@ namespace Unit404.Integrante3.Jefes
         public Light luzArena;
 
         protected override string Prefijo => "CMZ_";
+        protected override bool Vuela => true;
 
         Renderer[] cuerpo;
         bool oscuro, chillando;

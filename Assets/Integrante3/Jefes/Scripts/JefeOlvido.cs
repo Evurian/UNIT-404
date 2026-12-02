@@ -147,9 +147,9 @@ namespace Unit404.Integrante3.Jefes
                     break;
                 case "Camazotz":       // picada y chillido
                     Animar("Picada");
-                    yield return Carga(transform.position + Vector3.up * 5f, 8f * r);
+                    yield return CargaAerea(transform.position + Vector3.up * 5f, 8f * r);
                     yield return Esperar(0.4f / r);
-                    yield return Carga(DentroDeArena(new Vector3(PosJugador.x, suelo, PosJugador.z), 1f), 15f * r);
+                    yield return CargaAerea(DentroDeArena(new Vector3(PosJugador.x, suelo, PosJugador.z), 1f), 15f * r);
                     Animar("Chillido");
                     Empujar(transform.position, 9f, 12f);
                     yield return Esperar(0.6f / r);
@@ -169,8 +169,7 @@ namespace Unit404.Integrante3.Jefes
                     }
                     break;
             }
-            if (actual == null || actual == masa) Animar("Reposo");
-            transform.position = new Vector3(transform.position.x, suelo, transform.position.z);
+            if (actual == null || actual == masa) Animar("Reposo");   // la vuelta al suelo la hace JefeBase
         }
 
         // ---------------- Fase 3: la forma real ----------------
