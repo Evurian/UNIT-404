@@ -677,13 +677,29 @@ namespace Unit404.Integrante3.Herramientas
         // largo del nivel a los dos lados del camino 3D, terreno fuera del camino, cielo degradado y bruma de la cultura.
         // Solo se aplica a las culturas que ya tienen paisaje (Art/Herramientas~/fondos_integrante3.py).
 
-        struct Ambiente { public float suelo; public string terreno; public Color cielo, bruma; public float liso; }
+        struct Ambiente
+        {
+            public float suelo;                 // altura del terreno y de la base de las capas
+            public string terreno;
+            public Color cielo, bruma;
+            public float liso, densidad;        // suavidad del terreno, densidad de la bruma (0 = 0.0055)
+            public Color luz;                   // luz ambiente (negro = bruma * 0.6)
+            public float meseta;                // > suelo: el camino va sobre una meseta de roca con su borde a esta altura
+            public string roca, hierba;         // colores de la meseta
+            public Vector2[] abismos;           // tramos en X sin meseta (el abismo bajo el puente)
+        }
         static readonly System.Collections.Generic.Dictionary<string, Ambiente> Ambientes = new System.Collections.Generic.Dictionary<string, Ambiente>
         {
             // selva húmeda: bruma verdosa, terreno de selva
-            { "Mayas", new Ambiente { suelo = -1f, terreno = "#355E2E", cielo = new Color(0.30f, 0.52f, 0.70f), bruma = new Color(0.74f, 0.82f, 0.74f), liso = 0f } },
+            { "Mayas", new Ambiente { suelo = -1f, terreno = "#355E2E", cielo = new Color(0.30f, 0.52f, 0.70f), bruma = new Color(0.74f, 0.82f, 0.74f), liso = 0f, meseta = float.NegativeInfinity } },
             // lago de Texcoco: el terreno es el propio lago, a la altura del Lago del nivel
-            { "Aztecas", new Ambiente { suelo = -3f, terreno = "#3F7F96", cielo = new Color(0.24f, 0.47f, 0.80f), bruma = new Color(0.80f, 0.85f, 0.90f), liso = 0.6f } },
+            { "Aztecas", new Ambiente { suelo = -3f, terreno = "#3F7F96", cielo = new Color(0.24f, 0.47f, 0.80f), bruma = new Color(0.80f, 0.85f, 0.90f), liso = 0.6f, meseta = float.NegativeInfinity } },
+            // Machu Picchu: el camino va por la cresta, sobre una meseta de roca; el valle del Urubamba queda 30 m abajo
+            { "Incas", new Ambiente { suelo = -30f, terreno = "#5A7A3C", cielo = new Color(0.28f, 0.50f, 0.82f), bruma = new Color(0.84f, 0.88f, 0.94f), densidad = 0.0035f,
+                                      meseta = -0.02f, roca = "#76735F", hierba = "#668A42", abismos = new[] { new Vector2(80.5f, 119.5f) } } },
+            // el Archivo no tiene cielo: suelo pulido oscuro y bruma violeta que se traga las estanterías
+            { "Archivo", new Ambiente { suelo = 0f, terreno = "#140F16", cielo = new Color(0.03f, 0.02f, 0.05f), bruma = new Color(0.10f, 0.08f, 0.14f), liso = 0.2f,
+                                        densidad = 0.010f, luz = new Color(0.24f, 0.21f, 0.30f), meseta = float.NegativeInfinity } },
         };
 
         static readonly string[] Capas = { "near", "mid", "far" };
@@ -732,21 +748,48 @@ namespace Unit404.Integrante3.Herramientas
             Terreno(raiz, "Terreno_I", new Vector3(x0 - lejos, y, -borde - lejos), new Vector3(x1 + lejos, y, -borde), mt);
             Terreno(raiz, "Terreno_Antes", new Vector3(x0 - lejos, y, -borde), new Vector3(ini.min.x - 0.5f, y, borde), mt);
             Terreno(raiz, "Terreno_Despues", new Vector3(fin.max.x + 0.5f, y, -borde), new Vector3(x1 + lejos, y, borde), mt);
-            // También entre el camino y los límites, salvo encima de los pozos (cenote, fondos por debajo del terreno).
-            var pozos = GameObject.Find("Nivel").GetComponentsInChildren<Collider>()
-                .Where(c => !c.isTrigger && c.bounds.max.y < amb.suelo - 0.1f).Select(c => c.bounds).OrderBy(b => b.min.x).ToList();
-            float desde = ini.min.x - 0.5f;
+            // También entre el camino y los límites, salvo encima de los pozos (cenote, fondos por debajo del terreno) y de
+            // los abismos. Con meseta, ese terreno es un bloque de roca con borde de hierba que llega hasta el valle.
+            bool conMeseta = amb.meseta > amb.suelo;
+            Material roca = null, hierba = null;
+            if (conMeseta)
+            {
+                ColorUtility.TryParseHtmlString(amb.roca, out Color cr); roca = Mat(cr);
+                ColorUtility.TryParseHtmlString(amb.hierba, out Color ch); hierba = Mat(ch);
+            }
             int n = 0;
-            foreach (var p in pozos)
+            void Dentro(float ax, float az, float bx, float bz)
+            {
+                if (bx - ax < 0.3f || bz - az < 0.3f) return;
+                if (!conMeseta) { Terreno(raiz, "Terreno_Dentro_" + (++n), new Vector3(ax, y, az), new Vector3(bx, y, bz), mt); return; }
+                var bloque = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                bloque.name = "Meseta_" + (++n);
+                bloque.transform.SetParent(raiz, false);
+                Object.DestroyImmediate(bloque.GetComponent<Collider>());
+                float arriba = amb.meseta - 0.3f;
+                bloque.transform.position = new Vector3((ax + bx) / 2f, (amb.suelo + arriba) / 2f, (az + bz) / 2f);
+                bloque.transform.localScale = new Vector3(bx - ax, arriba - amb.suelo, bz - az);
+                bloque.GetComponent<MeshRenderer>().sharedMaterial = roca;
+                Terreno(raiz, "Meseta_Hierba_" + n, new Vector3(ax, amb.meseta + 0.1f, az), new Vector3(bx, amb.meseta + 0.1f, bz), hierba);
+            }
+            var pozos = GameObject.Find("Nivel").GetComponentsInChildren<Collider>()
+                .Where(c => !c.isTrigger && c.bounds.max.y < (conMeseta ? amb.meseta : amb.suelo) - 0.1f).Select(c => c.bounds).ToList();
+            foreach (var a in amb.abismos ?? new Vector2[0])
+            {
+                pozos.Add(new Bounds(new Vector3((a.x + a.y) / 2f, amb.suelo, 0f), new Vector3(a.y - a.x - 1f, 1f, 2f * borde + 2f)));
+                Terreno(raiz, "Terreno_Abismo", new Vector3(a.x - 1f, y, -borde), new Vector3(a.y + 1f, y, borde), mt);   // fondo del valle bajo el puente
+            }
+            float desde = ini.min.x - 0.5f;
+            foreach (var p in pozos.OrderBy(b => b.min.x))
             {
                 float px0 = p.min.x - 0.5f, px1 = p.max.x + 0.5f;
-                if (px0 > desde + 0.5f) Terreno(raiz, "Terreno_Dentro_" + (++n), new Vector3(desde, y, -borde), new Vector3(px0, y, borde), mt);
+                Dentro(desde, -borde, px0, borde);
                 // a los lados del pozo sí hay terreno: solo queda abierta su boca
-                Terreno(raiz, "Terreno_Dentro_" + (++n), new Vector3(Mathf.Max(desde, px0), y, -borde), new Vector3(px1, y, p.min.z - 0.5f), mt);
-                Terreno(raiz, "Terreno_Dentro_" + (++n), new Vector3(Mathf.Max(desde, px0), y, p.max.z + 0.5f), new Vector3(px1, y, borde), mt);
+                Dentro(Mathf.Max(desde, px0), -borde, px1, p.min.z - 0.5f);
+                Dentro(Mathf.Max(desde, px0), p.max.z + 0.5f, px1, borde);
                 desde = Mathf.Max(desde, px1);
             }
-            Terreno(raiz, "Terreno_Dentro_" + (++n), new Vector3(desde, y, -borde), new Vector3(fin.max.x + 0.5f, y, borde), mt);
+            Dentro(desde, -borde, fin.max.x + 0.5f, borde);
 
             // Cielo degradado propio (bruma en el horizonte, azul en el cénit) y bruma exponencial, como el Integrante 4.
             var cam = Camera.main;
@@ -755,12 +798,12 @@ namespace Unit404.Integrante3.Herramientas
             cam.farClipPlane = Mathf.Max(cam.farClipPlane, 800f);
             RenderSettings.skybox = Cielo(cultura, amb);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            Color ambiente = amb.bruma * 0.6f; ambiente.a = 1f;
+            Color ambiente = amb.luz.maxColorComponent > 0f ? amb.luz : amb.bruma * 0.6f; ambiente.a = 1f;
             RenderSettings.ambientLight = ambiente;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = amb.bruma;
-            RenderSettings.fogDensity = 0.0055f;
+            RenderSettings.fogDensity = amb.densidad > 0f ? amb.densidad : 0.0055f;
         }
 
         static void Terreno(Transform padre, string nombre, Vector3 min, Vector3 max, Material mat)
