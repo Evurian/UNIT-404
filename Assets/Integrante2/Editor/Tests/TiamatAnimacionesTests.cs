@@ -33,7 +33,7 @@ public class TiamatAnimacionesTests
         Assert.AreEqual("Idle", c.layers[0].stateMachine.defaultState.name, "el Idle es el estado por defecto");
         Assert.IsTrue(((AnimationClip)Estado(c, 0, "Idle").motion).isLooping, "el Idle va en bucle");
 
-        foreach (string accion in new[] { "Chorro", "Coletazo", "Esferas" })
+        foreach (string accion in new[] { "Chorro", "Coletazo", "Esferas", "Giro" })
         {
             AnimatorState e = Estado(c, 0, accion);
             Assert.IsNotNull(e, "falta el estado " + accion);
@@ -89,6 +89,26 @@ public class TiamatAnimacionesTests
         }
         Assert.Greater(prefab.GetComponent<Tiamat>().tiempoOcultarAlMorir, ConfigurarModeloTiamat.DuracionMuerte,
                        "no desaparece antes de terminar la muerte");
+        Assert.AreEqual(1f, Mathf.Abs(anim.sentidoGiro), 0.001f, "el sentido del giro se midio (+1 o -1)");
+        Assert.AreEqual(((AnimationClip)Estado(c, 0, "Giro").motion).length, anim.duracionGiro, 0.01f,
+                        "la vuelta del modelo dura lo mismo que el clip Giro");
+    }
+
+    [Test]
+    public void Prefab_PorDefectoMiraAlJugador()
+    {
+        Controller();
+        var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(RutaPrefab));
+        try
+        {
+            GameObject modelo = go.transform.Find("Modelo").gameObject;
+            float angulo = CrearPrefabsJefes.FrenteDelModelo(modelo, "T_Head", "Tiamat_Eyes", out Vector3 cara);
+            Assert.IsFalse(float.IsNaN(angulo), "se puede medir la cara (cabeza -> ojos)");
+            Assert.AreEqual(0f, angulo, 10f, "la cara mira a -X, por donde llega el jugador (no a la camara): " + cara);
+            Assert.AreEqual(Vector3.left, go.GetComponentInChildren<AnimacionJefe>().frenteLocal,
+                            "el volteo cuenta con ese mismo frente");
+        }
+        finally { Object.DestroyImmediate(go); }
     }
 
     // ---------------------------------------------------------------- en juego
@@ -141,6 +161,30 @@ public class TiamatAnimacionesTests
         string nombre = t.AtaqueEnCurso.nombre;
         yield return Esperar(() => anim.UltimoEstado == anim.EstadoDe(nombre), 2f);
         Assert.AreEqual(anim.EstadoDe(nombre), anim.UltimoEstado, "la animacion de " + nombre);
+    }
+
+    [UnityTest]
+    public IEnumerator EnJuego_SeVolteaSiElJugadorPasaDetras()
+    {
+        Tiamat t = Crear();
+        AnimacionJefe anim = jefeObj.GetComponentInChildren<AnimacionJefe>();
+        Quaternion capsula = jefeObj.transform.rotation;
+        yield return null;
+        t.Activar();
+        yield return Esperar(() => anim.Giro != 0f || anim.Girando, 1f);
+        Assert.AreEqual(0f, anim.Giro, 1f, "con el jugador delante (a -X) no se voltea");
+
+        jugador.transform.position = new Vector3(15f, 1f, 0f);       // detras de Tiamat
+        yield return Esperar(() => anim.Girando, 6f);
+        Assert.IsTrue(anim.Girando, "empieza la media vuelta");
+        Assert.AreEqual(AnimacionJefe.EstadoGiro, anim.UltimoEstado, "con la animacion de giro");
+        yield return Esperar(() => !anim.Girando, 4f);
+        Assert.AreEqual(0f, Mathf.DeltaAngle(anim.Giro, 180f), 2f, "termina mirando al jugador");
+
+        Vector3 frente = anim.transform.parent.TransformDirection(Quaternion.AngleAxis(anim.Giro, Vector3.up) * anim.frenteLocal);
+        Assert.Greater(Vector3.Dot(frente, Vector3.right), 0.95f, "el frente del modelo apunta a +X, donde esta el jugador");
+        Assert.AreEqual(0f, Quaternion.Angle(capsula, jefeObj.transform.rotation), 0.01f,
+                        "solo gira el modelo: la capsula y los puntos de la arena no");
     }
 
     [UnityTest]

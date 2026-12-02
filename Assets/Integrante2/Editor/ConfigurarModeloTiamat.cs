@@ -23,6 +23,7 @@ public static class ConfigurarModeloTiamat
         new ConfigurarModelo.Clip("Esferas", 401, 467),
         new ConfigurarModelo.Clip("Golpe", 481, 492),
         new ConfigurarModelo.Clip("Muerte", 501, 572),
+        new ConfigurarModelo.Clip("Giro", 581, 616),     // se voltea hacia el jugador (AnimacionJefe)
     };
 
     // Ataque de Tiamat.cs -> clip.

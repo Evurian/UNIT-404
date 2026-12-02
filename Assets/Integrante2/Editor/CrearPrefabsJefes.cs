@@ -134,12 +134,17 @@ public static class CrearPrefabsJefes
         // Modelo de Blender (UNIT-404 > Integrante 2 > Configurar modelo > Tiamat). Si aun no esta,
         // el prefab se queda con la capsula de prueba.
         GameObject modelo = PonerModelo(go, t, ConfigurarModeloTiamat.RutaFbx, ConfigurarModeloTiamat.RutaController,
-                                        alturaModelo: 8f, giroY: 150f, cuerpo: "Tiamat_Body");
+                                        alturaModelo: 8f, giroY: 0f, cuerpo: "Tiamat_Body");
+        // Que mire al jugador (-X, por donde entra a la arena) y no a la camara: AnimacionJefe
+        // voltea el modelo contando con que su frente es -X.
+        if (modelo != null) MirarHaciaLaIzquierda(go, modelo, "T_Head", "Tiamat_Eyes");
         PonerCuerpo(go, modelo, "Fing", "Skirt", "Lid", "Jaw", "Eyes", "Crest", "IK_", "Pole");
         if (modelo != null)
         {
             // Animaciones de accion: cada ataque con su clip; desaparece al terminar la muerte.
-            modelo.GetComponent<AnimacionJefe>().ataques = ConfigurarModeloTiamat.Ataques;
+            var anim = modelo.GetComponent<AnimacionJefe>();
+            anim.ataques = ConfigurarModeloTiamat.Ataques;
+            PrepararGiro(anim, modelo, ConfigurarModeloTiamat.RutaFbx, "T_Head");
             t.tiempoOcultarAlMorir = ConfigurarModeloTiamat.DuracionMuerte + 0.5f;
         }
         return Guardar(go);
@@ -197,6 +202,84 @@ public static class CrearPrefabsJefes
         Transform t = Buscar(modelo.transform, cuerpo);
         if (t != null) jb.cuerpo = t.GetComponent<Renderer>();
         return modelo;
+    }
+
+    // Gira el modelo alrededor del centro del jefe para que la cara mire a -X. La direccion de la cara
+    // se mide de la cabeza (hueso) a los ojos (malla con huesos, horneada): el centro del modelo no
+    // sirve porque la cola enroscada lo desplaza.
+    public static float FrenteDelModelo(GameObject modelo, string hueso, string ojos, out Vector3 direccion)
+    {
+        direccion = Vector3.zero;
+        Transform cabeza = Buscar(modelo.transform, hueso);
+        Transform malla = Buscar(modelo.transform, ojos);
+        if (cabeza == null || malla == null) return float.NaN;
+        Vector3 centro = CentroDeMalla(malla.GetComponent<Renderer>());
+        direccion = centro - cabeza.position;
+        direccion.y = 0f;
+        if (direccion.sqrMagnitude < 1e-6f) return float.NaN;
+        return Vector3.SignedAngle(direccion, Vector3.left, Vector3.up);
+    }
+
+    static void MirarHaciaLaIzquierda(GameObject jefe, GameObject modelo, string hueso, string ojos)
+    {
+        float angulo = FrenteDelModelo(modelo, hueso, ojos, out _);
+        if (float.IsNaN(angulo)) { Debug.LogWarning("[Integrante2] No se pudo medir hacia donde mira " + jefe.name); return; }
+        modelo.transform.RotateAround(jefe.transform.position, Vector3.up, angulo);
+        Debug.Log("[Integrante2] " + jefe.name + ": modelo girado " + angulo.ToString("0") + " grados para mirar a -X");
+    }
+
+    static Vector3 CentroDeMalla(Renderer r)
+    {
+        if (r is SkinnedMeshRenderer s)
+        {
+            var temp = new Mesh();
+            s.BakeMesh(temp, true);
+            Vector3[] vs = temp.vertices;
+            Object.DestroyImmediate(temp);
+            Matrix4x4 m = Matrix4x4.TRS(s.transform.position, s.transform.rotation, Vector3.one);
+            Vector3 suma = Vector3.zero;
+            foreach (Vector3 v in vs) suma += m.MultiplyPoint3x4(v);
+            return vs.Length > 0 ? suma / vs.Length : s.transform.position;
+        }
+        MeshFilter mf = r != null ? r.GetComponent<MeshFilter>() : null;
+        if (mf != null && mf.sharedMesh != null) return r.transform.TransformPoint(mf.sharedMesh.bounds.center);
+        return r != null ? r.transform.position : Vector3.zero;
+    }
+
+    // Duracion del clip Giro y lado hacia el que adelanta el cuerpo (se mide girando la cabeza del
+    // modelo con el clip): AnimacionJefe hace la media vuelta por ese mismo lado.
+    static void PrepararGiro(AnimacionJefe anim, GameObject modelo, string rutaFbx, string hueso)
+    {
+        AnimationClip giro = AssetDatabase.LoadAllAssetsAtPath(rutaFbx).OfType<AnimationClip>()
+                                          .FirstOrDefault(c => c.name == AnimacionJefe.EstadoGiro);
+        Transform cabeza = Buscar(modelo.transform, hueso);
+        if (giro == null || cabeza == null) return;
+        anim.duracionGiro = giro.length;
+
+        // Guardar la pose del prefab: muestrear el clip mueve los huesos.
+        Transform[] todos = modelo.GetComponentsInChildren<Transform>(true);
+        var pose = todos.Select(t => (t.localPosition, t.localRotation, t.localScale)).ToArray();
+
+        giro.SampleAnimation(modelo, 0f);
+        Quaternion r0 = cabeza.rotation;
+        giro.SampleAnimation(modelo, giro.length * 0.38f);        // donde mas adelanta el torso
+        Quaternion r1 = cabeza.rotation;
+
+        // Eje del hueso mas horizontal: su giro alrededor de la vertical es el del cuerpo.
+        Vector3[] ejes = { Vector3.right, Vector3.up, Vector3.forward };
+        Vector3 eje = ejes.OrderByDescending(e => Vector3.ProjectOnPlane(r0 * e, Vector3.up).sqrMagnitude).First();
+        float angulo = Vector3.SignedAngle(Vector3.ProjectOnPlane(r0 * eje, Vector3.up),
+                                           Vector3.ProjectOnPlane(r1 * eje, Vector3.up), Vector3.up);
+        anim.sentidoGiro = angulo >= 0f ? 1f : -1f;
+
+        for (int i = 0; i < todos.Length; i++)
+        {
+            todos[i].localPosition = pose[i].Item1;
+            todos[i].localRotation = pose[i].Item2;
+            todos[i].localScale = pose[i].Item3;
+        }
+        Debug.Log("[Integrante2] " + modelo.transform.parent.name + ": Giro de " + giro.length.ToString("0.00") +
+                  " s, el cuerpo adelanta " + angulo.ToString("0") + " grados");
     }
 
     // Colliders en los huesos del modelo para que todo el cuerpo sea blanco y golpee al tocarlo
