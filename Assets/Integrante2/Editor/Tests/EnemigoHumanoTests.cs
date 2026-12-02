@@ -89,22 +89,50 @@ public class EnemigoHumanoTests
         Assert.AreEqual(3f, e.Vida);
     }
 
+    // Recorre toda la plataforma (x -6 a 6), de borde a borde, sin caerse.
     [UnityTest]
-    public IEnumerator Lancero_PatrullaSinSalirseDeSuZona()
+    public IEnumerator Lancero_PatrullaDeBordeABorde()
     {
-        EnemigoHumano e = Crear("Guardia_Meso", 4f);                    // cerca del borde (x = 6)
+        EnemigoHumano e = Crear("Guardia_Meso", 4f);
+        e.velocidadPatrulla = 3f;                                        // la prueba no dura tanto
         float minX = 99f, maxX = -99f;
-        float fin = Time.time + 6f;
+        float fin = Time.time + 9f;
         while (Time.time < fin)
         {
             minX = Mathf.Min(minX, e.transform.position.x);
             maxX = Mathf.Max(maxX, e.transform.position.x);
             yield return null;
         }
-        Assert.Greater(maxX - minX, 1.5f, "camina");
-        Assert.GreaterOrEqual(minX, 4f - 3.05f, "no pasa de su rango de patrulla");
+        Assert.IsTrue(e.LimitesListos);
+        Assert.AreEqual(-5.4f, e.LimiteIzq, 0.35f, "llega hasta el borde izquierdo");
+        Assert.AreEqual(5.4f, e.LimiteDer, 0.35f, "y hasta el derecho");
+        Assert.Less(minX, -4.8f, "camina hasta el borde izquierdo");
+        Assert.Greater(maxX, 4.8f, "y hasta el derecho");
+        Assert.GreaterOrEqual(minX, -5.7f, "no se cae de la plataforma");
         Assert.LessOrEqual(maxX, 5.7f, "no se cae de la plataforma");
         Assert.AreEqual(EnemigoHumano.Estado.Patrulla, e.EstadoActual);
+    }
+
+    // Un muro en medio de la plataforma corta el tramo: patrulla de muro a borde.
+    [UnityTest]
+    public IEnumerator Lancero_SeDetieneEnElMuro()
+    {
+        var muro = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        muro.transform.position = new Vector3(-2f, 1.5f, 0f);
+        muro.transform.localScale = new Vector3(0.5f, 3f, 2f);              // cara en x = -1,75
+        try
+        {
+            EnemigoHumano e = Crear("Guardia_Meso", 2f);
+            e.velocidadPatrulla = 3f;
+            float minX = 99f;
+            float fin = Time.time + 5f;
+            while (Time.time < fin) { minX = Mathf.Min(minX, e.transform.position.x); yield return null; }
+            Assert.Greater(e.LimiteIzq, -1.75f, "no atraviesa el muro");
+            Assert.Less(e.LimiteIzq, -0.4f, "pero llega cerca de el");
+            Assert.Greater(minX, -1.75f + 0.3f, "su cuerpo no se mete en el muro");
+            Assert.Less(minX, -0.4f, "camina hasta el muro");
+        }
+        finally { Object.Destroy(muro); }
     }
 
     [UnityTest]
@@ -145,7 +173,7 @@ public class EnemigoHumanoTests
         fin = Time.time + 2f;
         while (Time.time < fin && golpes == 0) yield return null;
         Assert.Greater(golpes, 0, "la flecha quita una vida");
-        Assert.LessOrEqual(e.rangoPatrulla, 1f, "el arquero apenas se mueve de su puesto");
+        Assert.Less(e.velocidadPatrulla, 1f, "el arquero patrulla despacio");
     }
 
     [UnityTest]

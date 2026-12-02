@@ -5,7 +5,9 @@ public enum TipoEnemigo { Lancero, Arquero }
 // Enemigo basico humano de los niveles 1 y 2 (GDD 5.6 "Enemigo: poblacion hostil"; 7.2: guardias con
 // lanzas en Mesopotamia, arqueros en Egipto). Va en la capsula del Observador (la de LevelSceneBuilder),
 // junto al personaje de Blender (hijo "Personaje", con ObservadorVisual) y su campo de vision (Observador).
-//   - Patrulla de un lado a otro (el lancero 3 m a cada lado; el arquero 1 m, sobre su bloque) sin caerse.
+//   - Patrulla de muro a muro: al empezar mira a cada lado hasta dar con un muro (algo solido a la altura de
+//     las rodillas) o un borde (sin suelo delante) y recorre todo ese tramo, sin caerse. Persiguiendo al
+//     jugador tampoco sale de el. (Con deMuroAMuro = false: rangoPatrulla a cada lado de su puesto.)
 //   - Al ver a UNIT-404 se pone en alerta (sube la anomalia, como cualquier Observador) y ataca:
 //       Lancero: se acerca y da una estocada (clip Ataque, golpe en el cuadro 10 = 0,33 s).
 //       Arquero: le dispara flechas (ProyectilJefe: el Escudo espejo las devuelve) desde lejos.
@@ -33,7 +35,11 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
     public float tiempoCuerpo = 4f;
 
     [Header("Movimiento")]
-    [Tooltip("Metros a cada lado de su puesto que recorre patrullando (0 = no patrulla).")]
+    [Tooltip("Recorre todo el tramo que puede pisar: de muro (o borde) a muro.")]
+    public bool deMuroAMuro = true;
+    [Tooltip("Metros que mira a cada lado buscando el muro o el borde.")]
+    public float alcanceMuro = 60f;
+    [Tooltip("Sin deMuroAMuro: metros a cada lado de su puesto que recorre patrullando (0 = no patrulla).")]
     public float rangoPatrulla = 3f;
     public float velocidadPatrulla = 1.1f;
     public float velocidadPersecucion = 2.2f;
@@ -58,6 +64,10 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
     public float Vida { get; private set; }
     public bool Muerto => EstadoActual == Estado.Muerto;
     public int Mirada { get; private set; } = -1;          // -1 = hacia -X (el lado del que llega el jugador)
+    // Tramo que patrulla (X del pivote): se calcula la primera vez que patrulla, con la fisica ya lista.
+    public float LimiteIzq { get; private set; }
+    public float LimiteDer { get; private set; }
+    public bool LimitesListos { get; private set; }
 
     Transform jugador;
     Transform vision;
@@ -238,13 +248,39 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
         return d.magnitude <= alcance && Mathf.Abs(d.y) <= 8f && LineaLibre(Mano(), jugador.position);
     }
 
+    // Busca el muro o el borde a cada lado (mismas comprobaciones que al caminar) y deja un margen.
+    public void CalcularLimites()
+    {
+        if (deMuroAMuro)
+        {
+            LimiteIzq = Explorar(-1);
+            LimiteDer = Explorar(1);
+        }
+        else
+        {
+            LimiteIzq = origenX - rangoPatrulla;
+            LimiteDer = origenX + rangoPatrulla;
+        }
+        LimitesListos = true;
+    }
+
+    float Explorar(int s)
+    {
+        const float paso = 0.2f;
+        float x = transform.position.x;
+        for (float d = 0f; d < alcanceMuro; d += paso)
+            if (!HaySuelo(s, x + s * d)) return x + s * d;   // aqui se daria la vuelta al caminar
+        return x + s * alcanceMuro;
+    }
+
     void Patrullar(float dt)
     {
-        if (rangoPatrulla <= 0.01f) { Caminar(0, 0f); MirarHacia(-1); return; }
+        if (!LimitesListos) CalcularLimites();
+        if (LimiteDer - LimiteIzq <= 0.02f) { Caminar(0, 0f); MirarHacia(-1); return; }
         float x = transform.position.x;
-        if (x <= origenX - rangoPatrulla) sentidoPatrulla = 1;
-        else if (x >= origenX + rangoPatrulla) sentidoPatrulla = -1;
-        if (!HaySuelo(sentidoPatrulla)) sentidoPatrulla = -sentidoPatrulla;   // borde u obstaculo: da la vuelta
+        if (x <= LimiteIzq) sentidoPatrulla = 1;
+        else if (x >= LimiteDer) sentidoPatrulla = -1;
+        if (!HaySuelo(sentidoPatrulla)) sentidoPatrulla = -sentidoPatrulla;   // algo nuevo en medio: da la vuelta
         Mirar(sentidoPatrulla);
         Caminar(sentidoPatrulla, velocidadPatrulla * dt);
     }
@@ -253,7 +289,9 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
     {
         int s = jugador.position.x > transform.position.x ? 1 : -1;
         float destino = transform.position.x + s * velocidadPersecucion * dt;
-        bool dentro = Mathf.Abs(destino - origenX) <= rangoPersecucion;
+        if (!LimitesListos) CalcularLimites();
+        bool dentro = deMuroAMuro ? destino >= LimiteIzq && destino <= LimiteDer
+                                  : Mathf.Abs(destino - origenX) <= rangoPersecucion;
         if (dentro && HaySuelo(s)) Caminar(s, velocidadPersecucion * dt);
         else Caminar(0, 0f);
     }
@@ -279,9 +317,12 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
     }
 
     // Suelo delante (no cae de la plataforma) y nada solido a la altura de las rodillas.
-    bool HaySuelo(int s)
+    bool HaySuelo(int s) => HaySuelo(s, transform.position.x);
+
+    // Igual, pero como si el pivote estuviera en x (para explorar el tramo sin moverse).
+    bool HaySuelo(int s, float x)
     {
-        Vector3 pies = transform.position + Vector3.up * piesY;
+        Vector3 pies = new Vector3(x, transform.position.y + piesY, transform.position.z);
         Vector3 delante = pies + new Vector3(s * 0.6f, 0f, 0f);
         bool suelo = false;
         foreach (RaycastHit h in Physics.RaycastAll(delante + Vector3.up * 0.3f, Vector3.down, 1.2f, ~0, QueryTriggerInteraction.Ignore))
@@ -369,7 +410,8 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
     {
         Gizmos.color = Color.red;
         float x0 = Application.isPlaying ? origenX : transform.position.x;
-        Gizmos.DrawLine(new Vector3(x0 - rangoPatrulla, transform.position.y, 0f), new Vector3(x0 + rangoPatrulla, transform.position.y, 0f));
+        float a = LimitesListos ? LimiteIzq : x0 - rangoPatrulla, b = LimitesListos ? LimiteDer : x0 + rangoPatrulla;
+        Gizmos.DrawLine(new Vector3(a, transform.position.y, 0f), new Vector3(b, transform.position.y, 0f));
         Gizmos.color = new Color(1f, 0.5f, 0f);
         Gizmos.DrawWireSphere(transform.position, tipo == TipoEnemigo.Arquero ? alcance : 0.3f);
     }
