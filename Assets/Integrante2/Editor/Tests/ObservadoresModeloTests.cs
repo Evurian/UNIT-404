@@ -23,6 +23,10 @@ public class ObservadoresModeloTests
     [TestCase("Sacerdote_Meso")]
     [TestCase("Sacerdote_Egipcio")]
     [TestCase("Arquero_Egipcio")]
+    [TestCase("Guardia_Meso_Mujer")]
+    [TestCase("Sacerdote_Meso_Mujer")]
+    [TestCase("Sacerdote_Egipcio_Mujer")]
+    [TestCase("Arquero_Egipcio_Mujer")]
     public void Prefab_TieneAnimacionesYOjos(string n)
     {
         GameObject p = Prefab(n);
@@ -43,12 +47,17 @@ public class ObservadoresModeloTests
         Material ojos = vis.cuerpo.sharedMaterials[vis.ranuraOjos];
         Assert.IsTrue(ojos.IsKeywordEnabled("_EMISSION"), "los ojos pueden brillar");
         Assert.IsTrue(vis.cuerpo.sharedMaterials.All(m => m != null), "sin materiales vacios");
-        Assert.LessOrEqual(vis.cuerpo.GetComponent<SkinnedMeshRenderer>().sharedMesh.triangles.Length / 3, 7000);
+        // cuerpo realista (~7,5k tris) + vestuario: presupuesto de NPC de fondo
+        Assert.LessOrEqual(vis.cuerpo.GetComponent<SkinnedMeshRenderer>().sharedMesh.triangles.Length / 3, 12500);
+        Assert.IsTrue(vis.cuerpo.sharedMaterials.Any(m => m.name.StartsWith("MAT_Piel_")), "piel realista");
     }
 
     [TestCase("Guardia_Meso")]
     [TestCase("Sacerdote_Egipcio")]
     [TestCase("Arquero_Egipcio")]
+    [TestCase("Guardia_Meso_Mujer")]
+    [TestCase("Sacerdote_Egipcio_Mujer")]
+    [TestCase("Arquero_Egipcio_Mujer")]
     public void Prefab_DePieYMirandoAlJugador(string n)
     {
         GameObject p = Object.Instantiate(Prefab(n));
@@ -58,12 +67,29 @@ public class ObservadoresModeloTests
             Vector3 d = frente.position - p.transform.position;
             d.y = 0f;
             Assert.Greater(Vector3.Dot(d.normalized, Vector3.left), 0.95f, "mira a -X, por donde llega UNIT-404");
+            // La malla en su pose (smr.bounds es una caja holgada que Unity agranda para las animaciones)
             var smr = p.GetComponentInChildren<SkinnedMeshRenderer>();
-            Bounds b = smr.bounds;
-            Assert.AreEqual(0f, b.min.y, 0.08f, "pies en el suelo");
-            Assert.That(b.max.y, Is.InRange(1.65f, 2.5f), "alto de una persona (la lanza llega mas arriba)");
+            var malla = new Mesh();
+            smr.BakeMesh(malla, true);
+            float[] ys = malla.vertices.Select(v => smr.transform.TransformPoint(v).y).ToArray();
+            Object.DestroyImmediate(malla);
+            Assert.AreEqual(0f, ys.Min(), 0.03f, "pies en el suelo");
+            Assert.That(ys.Max(), Is.InRange(1.6f, 2.5f), "alto de una persona (la lanza llega mas arriba)");
         }
         finally { Object.DestroyImmediate(p); }
+    }
+
+    [Test]
+    public void Niveles_AlternanHombreYMujer()
+    {
+        Assert.AreEqual("Guardia_Meso", CrearObservadores.PersonajePara(1, "Guardia_1"));
+        Assert.AreEqual("Guardia_Meso_Mujer", CrearObservadores.PersonajePara(1, "Guardia_2"));
+        Assert.AreEqual("Sacerdote_Egipcio_Mujer", CrearObservadores.PersonajePara(2, "Sacerdote_1"));
+        Assert.AreEqual("Sacerdote_Egipcio", CrearObservadores.PersonajePara(2, "Sacerdote_2"));
+        Assert.AreEqual("Arquero_Egipcio_Mujer", CrearObservadores.PersonajePara(2, "Arquero_1"));
+        Assert.AreEqual(TipoEnemigo.Lancero, CrearObservadores.TipoPara("Guardia_Meso_Mujer"));
+        Assert.AreEqual(TipoEnemigo.Arquero, CrearObservadores.TipoPara("Arquero_Egipcio_Mujer"));
+        Assert.IsNull(CrearObservadores.TipoPara("Sacerdote_Meso_Mujer"));
     }
 
     [Test]
@@ -87,9 +113,11 @@ public class ObservadoresModeloTests
         finally { Object.DestroyImmediate(p); Object.DestroyImmediate(vision); }
     }
 
-    [TestCase("Assets/Integrante4/Scenes/Nivel1_Mesopotamia.unity", "Guardia_Meso", 2)]
-    [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", "Sacerdote_Egipcio", 2)]
-    [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", "Arquero_Egipcio", 1)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel1_Mesopotamia.unity", "Guardia_Meso", 1)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel1_Mesopotamia.unity", "Guardia_Meso_Mujer", 1)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", "Sacerdote_Egipcio", 1)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", "Sacerdote_Egipcio_Mujer", 1)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", "Arquero_Egipcio_Mujer", 1)]
     public void Nivel_CapsulasConPersonajeYVision(string escena, string personaje, int cuantos)
     {
         Prefab(personaje);

@@ -14,6 +14,26 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: MAT_Observadores_Ojos
     second: {fileID: 2100000, guid: 16f7e26b26dece94fbdc709ab22d0f96, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Piel_Hombre_Egi
+    second: {fileID: 2100000, guid: 173209efc08240c439702c0242328d42, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Piel_Hombre_Meso
+    second: {fileID: 2100000, guid: f78499c67bb19904487c6e9f9401952a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Piel_Mujer_Egi
+    second: {fileID: 2100000, guid: fad4da0d0bd70834986b2bc02436ee39, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Piel_Mujer_Meso
+    second: {fileID: 2100000, guid: f300890c88a4d9a4bb0ef6526855bb1d, type: 2}
   materials:
     materialImportMode: 1
     materialName: 1

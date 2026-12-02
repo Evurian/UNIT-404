@@ -48,7 +48,7 @@ MonoBehaviour:
   animator: {fileID: 7464208876330537920}
   observador: {fileID: 0}
   cuerpo: {fileID: 7868979467757380103}
-  ranuraOjos: 1
+  ranuraOjos: 2
   colorOjosAlerta: {r: 4, g: 1, b: 0.32, a: 4}
   segundosAlerta: 2
   velocidadOjos: 6

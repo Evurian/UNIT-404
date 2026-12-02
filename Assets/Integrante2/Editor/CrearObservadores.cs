@@ -7,9 +7,11 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // Menu: UNIT-404 > Integrante 2 > Crear Observadores / Insertar Observadores en niveles
-// Personajes de Blender (Proyecto_IDSE/Observadores, procedurales: cuerpo base + vestuario por cultura,
-// rig compartido y 5 animaciones) para los Observadores de los niveles 1 y 2:
-//   Guardia_Meso (nivel 1), Sacerdote_Meso (ritual del nivel 1), Sacerdote_Egipcio y Arquero_Egipcio (nivel 2).
+// Personajes de Blender (Proyecto_IDSE/Observadores: cuerpos realistas de hombre y de mujer -base TurboSquid
+// 1425443 FreeM&F- con vestuario por cultura, rig compartido y 6 animaciones) para los Observadores de los
+// niveles 1 y 2: Guardia_Meso (nivel 1), Sacerdote_Meso (ritual del nivel 1), Sacerdote_Egipcio y
+// Arquero_Egipcio (nivel 2), cada uno en version hombre (<nombre>) y mujer (<nombre>_Mujer).
+// En los niveles se alternan hombre y mujer (ver PersonajePara).
 // Crear: configura cada FBX (clips, materiales del atlas), su controller y Prefabs/Observadores/<nombre>.prefab.
 // Insertar: en cada NivelN, a cada capsula con tag Observador (la pone LevelSceneBuilder del Integrante 4):
 //   - oculta la capsula y ajusta su collider al tamano de una persona (conserva nombre, tag, capa);
@@ -22,7 +24,9 @@ public static class CrearObservadores
 {
     public const string Carpeta = "Assets/Integrante2/Modelos/Observadores";
     public const string CarpetaPrefabs = "Assets/Integrante2/Prefabs/Observadores";
-    public static readonly string[] Personajes = { "Guardia_Meso", "Sacerdote_Meso", "Sacerdote_Egipcio", "Arquero_Egipcio" };
+    public static readonly string[] Tipos = { "Guardia_Meso", "Sacerdote_Meso", "Sacerdote_Egipcio", "Arquero_Egipcio" };
+    public const string SufijoMujer = "_Mujer";
+    public static readonly string[] Personajes = Tipos.SelectMany(t => new[] { t, t + SufijoMujer }).ToArray();
     public const float Alto = 1.8f;
 
     public struct Clip
@@ -39,19 +43,41 @@ public static class CrearObservadores
     };
 
     // Que personaje va en cada capsula, por nivel y nombre (Guardia_1, Sacerdote_2, Arquero_1...).
+    // Hombre y mujer se alternan con el numero de la capsula, y el nivel cambia quien empieza:
+    //   nivel 1: Guardia_1 hombre, Guardia_2 mujer; nivel 2: Sacerdote_1 mujer, Sacerdote_2 hombre, Arquero_1 mujer.
     public static string PersonajePara(int nivel, string nombreCapsula)
     {
-        if (nombreCapsula.StartsWith("Guardia")) return "Guardia_Meso";
-        if (nombreCapsula.StartsWith("Arquero")) return "Arquero_Egipcio";
-        if (nombreCapsula.StartsWith("Sacerdote")) return nivel == 1 ? "Sacerdote_Meso" : "Sacerdote_Egipcio";
-        return null;
+        string tipo = null;
+        if (nombreCapsula.StartsWith("Guardia")) tipo = "Guardia_Meso";
+        else if (nombreCapsula.StartsWith("Arquero")) tipo = "Arquero_Egipcio";
+        else if (nombreCapsula.StartsWith("Sacerdote")) tipo = nivel == 1 ? "Sacerdote_Meso" : "Sacerdote_Egipcio";
+        if (tipo == null) return null;
+        return EsMujer(nivel, nombreCapsula) ? tipo + SufijoMujer : tipo;
     }
+
+    public static bool EsMujer(int nivel, string nombreCapsula)
+    {
+        int guion = nombreCapsula.LastIndexOf('_');
+        int n = 1;
+        if (guion >= 0) int.TryParse(nombreCapsula.Substring(guion + 1), out n);
+        return (n + nivel) % 2 == 1;
+    }
+
+    // Piel de los cuerpos realistas: textura neutra (AO horneado) tenida por el tono de cada cultura.
+    // Tinte = tono del atlas / piel neutra (mismos valores que material_piel de observadores.py).
+    public static readonly (string tono, Color tinte)[] Tonos =
+    {
+        ("Meso", new Color(0.47f, 0.326f, 0.221f)), ("Egi", new Color(0.55f, 0.359f, 0.209f)),
+    };
+    public static readonly string[] Sexos = { "Hombre", "Mujer" };
 
     [MenuItem("UNIT-404/Integrante 2/Crear Observadores")]
     public static void CrearTodos()
     {
         Material atlas = MaterialAtlas("MAT_Observadores_Atlas", false);
         Material ojos = MaterialAtlas("MAT_Observadores_Ojos", true);
+        foreach (string sexo in Sexos)
+            foreach (var t in Tonos) MaterialPiel(sexo, t.tono, t.tinte);
         foreach (string n in Personajes) Crear(n, atlas, ojos);
         AssetDatabase.SaveAssets();
     }
@@ -93,6 +119,34 @@ public static class CrearObservadores
         return m;
     }
 
+    public static Material MaterialPiel(string sexo, string tono, Color tinte)
+    {
+        string rutaColor = Carpeta + "/Texturas/Piel_" + sexo + ".png";
+        string rutaNormal = Carpeta + "/Texturas/Piel_" + sexo + "_Normal.png";
+        var ti = (TextureImporter)AssetImporter.GetAtPath(rutaNormal);
+        if (ti != null && ti.textureType != TextureImporterType.NormalMap)
+        {
+            ti.textureType = TextureImporterType.NormalMap;
+            ti.SaveAndReimport();
+        }
+        string ruta = Carpeta + "/MAT_Piel_" + sexo + "_" + tono + ".mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+        if (m == null)
+        {
+            m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(m, ruta);
+        }
+        m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(rutaColor));
+        m.SetColor("_BaseColor", tinte);
+        m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(rutaNormal));
+        m.SetFloat("_BumpScale", 1f);
+        m.EnableKeyword("_NORMALMAP");
+        m.SetFloat("_Metallic", 0f);
+        m.SetFloat("_Smoothness", 0.35f);
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
     public static GameObject Crear(string nombre, Material atlas, Material ojos)
     {
         string rutaFbx = Carpeta + "/" + nombre + ".fbx";
@@ -114,6 +168,13 @@ public static class CrearObservadores
         mi.SearchAndRemapMaterials(ModelImporterMaterialName.BasedOnMaterialName, ModelImporterMaterialSearch.Local);
         mi.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), "MAT_Observadores_Atlas"), atlas);
         mi.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), "MAT_Observadores_Ojos"), ojos);
+        foreach (string sexo in Sexos)
+            foreach (var t in Tonos)
+            {
+                string mp = "MAT_Piel_" + sexo + "_" + t.tono;
+                var piel = AssetDatabase.LoadAssetAtPath<Material>(Carpeta + "/" + mp + ".mat");
+                if (piel != null) mi.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), mp), piel);
+            }
         mi.SaveAndReimport();
 
         RuntimeAnimatorController ctrl = CrearController(rutaFbx, Carpeta + "/" + nombre + ".controller");
@@ -333,8 +394,8 @@ public static class CrearObservadores
 
     public static TipoEnemigo? TipoPara(string personaje)
     {
-        if (personaje == "Guardia_Meso") return TipoEnemigo.Lancero;
-        if (personaje == "Arquero_Egipcio") return TipoEnemigo.Arquero;
+        if (personaje.StartsWith("Guardia_Meso")) return TipoEnemigo.Lancero;
+        if (personaje.StartsWith("Arquero_Egipcio")) return TipoEnemigo.Arquero;
         return null;
     }
 }
