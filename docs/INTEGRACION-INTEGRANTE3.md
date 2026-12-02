@@ -37,6 +37,23 @@ blender -b --python Assets/Integrante3/Art/Herramientas~/kits_integrante3.py -- 
 
 Salida en `Assets/Integrante3/Art/<Cultura>/` (FBX y mapas a 2048, unos 93 MB por cultura en LFS) y `Art/BlenderSource~/<cultura>_kit.blend`. El constructor viste cada bloque con la pieza que indica su nombre (patrón de `ApplyKit`), el bloque queda como collider invisible y el arte nunca sobresale de él (test `ArteNivelesTests`). Árboles, chinampas, puestos, libro, adoratorios y piezas móviles conservan su forma y color.
 
+### Elementos de juego
+
+`Art/Herramientas~/elementos_integrante3.py` hace lo mismo con `elements.py` de la skill (sin editarla): fragmento, anillo Propulsor, glifo, terminal de checkpoint y arco del portal en las cuatro culturas, más piezas propias. El glifo y el arco tienen versión propia por cultura (panel de glifos maya, códice azteca, quipu inca, ficha de pergamino; arco falso maya, almenas aztecas, portada trapezoidal inca, arco de libros).
+
+```
+blender -b --factory-startup --python Assets/Integrante3/Art/Herramientas~/elementos_integrante3.py -- --culture mayas
+```
+
+| Cultura | Piezas propias (objeto del nivel) |
+|---|---|
+| Mayas | pelota de hule (`Pelota_`), estalactita (`Estalactita_`), liana (`Liana_`), estela (`Estela_`) |
+| Aztecas | canoa (`Canoa_`), puesto del tianguis (`Puesto_`) |
+| Incas | roca (`Roca_`), tramo del puente de ichu (`Puente_Tablon_`) |
+| Archivo | página voladora (`Pagina_Voladora_`), estantería móvil (`Estanteria_Movil_`), atril (`Atril_`) |
+
+Mapas a 512, unos 15 MB en total. El constructor (`Elementos`, como `ApplyElements` del Integrante 4) pone cada modelo como hijo de su primitiva llenando su caja: la primitiva conserva collider, tag y comportamiento, así el arte se mueve con los obstáculos y se oculta con los recolectables. Las puertas de checkpoint, que cruzan todo el camino, llevan una terminal a cada lado. La plataforma del portal se viste con la losa de la arena y el faro brilla en el acento. Tests: `ArteNivelesTests.Elemento_*`.
+
 ## 3. Jefes
 
 | Jefe | Carpeta | Clips |
