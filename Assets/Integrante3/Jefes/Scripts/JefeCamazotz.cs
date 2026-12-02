@@ -92,6 +92,8 @@ namespace Unit404.Integrante3.Jefes
         {
             if (fase != 2) return;
             oscuro = true;
+            var ambiente = FindFirstObjectByType<AmbienteArena>();
+            if (ambiente != null) { ambiente.oscuridad = 0.85f; return; }   // la noche de la arena apaga la caverna
             if (luzArena != null) luzArena.intensity = luzOriginal * 0.12f;
             RenderSettings.ambientLight = ambienteOriginal * 0.15f;
         }
@@ -105,6 +107,8 @@ namespace Unit404.Integrante3.Jefes
         {
             oscuro = false;
             Visible(true);
+            var ambiente = FindFirstObjectByType<AmbienteArena>();
+            if (ambiente != null) { ambiente.oscuridad = 0f; return; }
             if (luzArena != null) luzArena.intensity = luzOriginal;
             RenderSettings.ambientLight = ambienteOriginal;
         }
