@@ -71,6 +71,23 @@ blender -b --factory-startup --python Assets/Integrante3/Art/Herramientas~/fondo
 
 El constructor (`Paisaje`, como `Backdrop`/`Terrain`/`CultureDayLook` del Integrante 4) repite las capas a los dos lados del camino, pone terreno fuera del camino y entre el camino y los límites (con la boca del cenote abierta), y da a cada cultura su cielo degradado y su bruma (tabla `Ambientes`). En el nivel 7 el camino va sobre una meseta de roca y el valle queda 30 m abajo, abierto bajo el puente. Test: `ArteNivelesTests.Paisaje_QuedaFueraDelCaminoYNoChoca`.
 
+### Props de cultura y puertas
+
+`Art/Herramientas~/props_integrante3.py` usa `props.py` de la skill (sin editarla), con su misma comprobación de tamaño.
+
+| Cultura | Props al borde del camino | Puerta (pilares + dintel) | Fuego de la arena |
+|---|---|---|---|
+| Mayas | incensario, altar redondo, trono jaguar, vasijas | serpiente emplumada + dintel de glifos | incensario |
+| Aztecas | chac mool, brasero, piedra del Sol, maguey, cabeza de serpiente | guerrero águila + dintel | brasero |
+| Incas | Intihuatana, qolqa, aríbalos, brasero, llama | jamba trapezoidal + dintel monolítico | brasero |
+| Archivo | pila de libros, tintero, candelabro, globo, baúl | columna de libros + dintel libro | candelabro |
+
+El constructor (`Props`, como `Prop`/`Gate` del Integrante 4) los pone como bloques sólidos que `Vestir` viste (`Prop_N_tipo`, `PuertaN_I|D|Dintel_tipo`). Se colocan solos: busca el suelo bajo cada sitio y descarta el sitio si el prop no queda entero sobre él o taparía algo del juego. Para moverlos, cambiar `PuertasX` o el paso del bucle en `Props`. Tests: `ArteNivelesTests.Props_*`.
+
+### Noche de la arena
+
+`Niveles/Scripts/AmbienteArena.cs` (como `ArenaAmbience` del Integrante 4): al entrar el robot en la arena (x 120-160) funde en 1,5 s a la noche del acento de la cultura (sol bajo, contraluz, bruma oscura, cielo sólido, postproceso de noche y brasas) y vuelve al día al vencer al jefe (`GameEvents.OnBossDefeated`). Su campo `oscuridad` lo usa Camazotz en la fase 2 para apagar la caverna. Perfiles de postproceso en `Art/<Cultura>/Materiales/<cultura>_dia|noche.asset`.
+
 ## 3. Jefes
 
 | Jefe | Carpeta | Clips |
