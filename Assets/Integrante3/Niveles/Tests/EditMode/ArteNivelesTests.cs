@@ -86,5 +86,23 @@ namespace Unit404.Integrante3.Tests
                     Assert.IsTrue(go.transform.Cast<Transform>().Any(t => t.name.StartsWith("Kit_")), go.name + " (" + tag + ") sigue siendo una primitiva de color");
             Assert.IsNotNull(GameObject.Find("PortalArco"), "falta el arco del portal");
         }
+
+        // ---- Paisaje de fondo (fondos_integrante3.py): fuera del camino, sin colliders ----
+
+        [TestCaseSource(nameof(Niveles))]
+        public void Paisaje_QuedaFueraDelCaminoYNoChoca(string nivel)
+        {
+            EditorSceneManager.OpenScene(Carpeta + nivel + ".unity");
+            var paisaje = GameObject.Find("Paisaje");
+            if (paisaje == null) Assert.Ignore(nivel + " aún no tiene paisaje");
+            float borde = GameObject.Find("Limites_Derecha").GetComponent<Collider>().bounds.min.z;
+            Assert.IsEmpty(paisaje.GetComponentsInChildren<Collider>(), "el paisaje no debe tener colliders");
+            var tiras = paisaje.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Paisaje_")).ToArray();
+            foreach (string capa in new[] { "near", "mid", "far" })
+                foreach (string lado in new[] { "D", "I" })
+                    Assert.IsTrue(tiras.Any(r => r.name.StartsWith("Paisaje_" + capa + "_" + lado + "_")), "falta la capa " + capa + " del lado " + lado);
+            foreach (var r in tiras)
+                Assert.IsTrue(r.bounds.min.z > borde || r.bounds.max.z < -borde, r.name + " invade el camino");
+        }
     }
 }

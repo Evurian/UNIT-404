@@ -337,6 +337,7 @@ namespace Unit404.Integrante3.Herramientas
             Limites(start);
             Vestir(nombre.Substring(nombre.IndexOf('_') + 1));
             Elementos(nombre.Substring(nombre.IndexOf('_') + 1));
+            Paisaje(nombre.Substring(nombre.IndexOf('_') + 1));
             Interfaz(nivel, nombre);
 
             System.IO.Directory.CreateDirectory(Carpeta);
@@ -669,6 +670,135 @@ namespace Unit404.Integrante3.Herramientas
                 for (int i = 0; i < mats.Length; i++) mats[i] = mat;
                 kr.sharedMaterials = mats;
             }
+        }
+
+        // ======================= Arte: paisaje de fondo (backdrops.py de la skill) =======================
+        // Como Backdrop/Terrain/CultureDayLook del Integrante 4: tres capas de paisaje (cerca, media, lejos) repetidas a lo
+        // largo del nivel a los dos lados del camino 3D, terreno fuera del camino, cielo degradado y bruma de la cultura.
+        // Solo se aplica a las culturas que ya tienen paisaje (Art/Herramientas~/fondos_integrante3.py).
+
+        struct Ambiente { public float suelo; public string terreno; public Color cielo, bruma; public float liso; }
+        static readonly System.Collections.Generic.Dictionary<string, Ambiente> Ambientes = new System.Collections.Generic.Dictionary<string, Ambiente>
+        {
+            // selva húmeda: bruma verdosa, terreno de selva
+            { "Mayas", new Ambiente { suelo = -1f, terreno = "#355E2E", cielo = new Color(0.30f, 0.52f, 0.70f), bruma = new Color(0.74f, 0.82f, 0.74f), liso = 0f } },
+            // lago de Texcoco: el terreno es el propio lago, a la altura del Lago del nivel
+            { "Aztecas", new Ambiente { suelo = -3f, terreno = "#3F7F96", cielo = new Color(0.24f, 0.47f, 0.80f), bruma = new Color(0.80f, 0.85f, 0.90f), liso = 0.6f } },
+        };
+
+        static readonly string[] Capas = { "near", "mid", "far" };
+        static readonly float[] CapaHueco = { 6.5f, 18f, 42f }, CapaBaja = { 0f, 0.4f, 0.9f }, CapaEscala = { 1f, 1.6f, 2.6f };
+        public const float TiraPaisaje = 60f;   // largo de cada tira en backdrops.py
+
+        static void Paisaje(string cultura)
+        {
+            string prefijo = cultura.ToLowerInvariant(), carpeta = Arte + cultura + "/";
+            if (!Ambientes.TryGetValue(cultura, out Ambiente amb) || AssetDatabase.LoadAssetAtPath<GameObject>(carpeta + prefijo + "_bg_near.fbx") == null) return;
+            var raiz = new GameObject("Paisaje").transform;
+            float borde = GameObject.Find("Limites_Derecha").GetComponent<Collider>().bounds.min.z;
+            var ini = GameObject.Find("Limites_Inicio").GetComponent<Collider>().bounds;
+            var fin = GameObject.Find("Limites_Fin").GetComponent<Collider>().bounds;
+            float x0 = ini.max.x - 30f, x1 = fin.min.x + 30f;
+
+            foreach (int lado in new[] { 1, -1 })
+                for (int i = 0; i < Capas.Length; i++)
+                {
+                    string malla = prefijo + "_bg_" + Capas[i];
+                    var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(carpeta + malla + ".fbx");
+                    if (prefab == null) { Debug.LogWarning("Integrante 3: falta el paisaje " + malla); continue; }
+                    var mat = MaterialKit(cultura, malla);
+                    float s = CapaEscala[i], tira = TiraPaisaje * s, z = lado * (borde + CapaHueco[i]);
+                    int k = 0;
+                    for (float x = x0 + tira / 2f; x - tira / 2f < x1; x += tira)
+                    {
+                        var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, raiz);
+                        go.name = "Paisaje_" + Capas[i] + "_" + (lado > 0 ? "D" : "I") + "_" + (++k);
+                        go.transform.localScale = Vector3.one * s;
+                        go.transform.position = new Vector3(x, amb.suelo - CapaBaja[i], z);
+                        go.transform.rotation = lado > 0 ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f);
+                        // el borde delantero de la tira está en su origen: se gira si el paisaje quedara mirando al camino
+                        if (lado * (go.GetComponent<Renderer>().bounds.center.z - z) < 0f) go.transform.rotation *= Quaternion.Euler(0f, 180f, 0f);
+                        Pintar(go, 0, mat);
+                        foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    }
+                }
+
+            // Terreno fuera del camino (a los lados y antes/después del recorrido), nunca debajo: el cenote y las caídas siguen viéndose.
+            ColorUtility.TryParseHtmlString(amb.terreno, out Color ct);
+            var mt = Mat(ct);
+            mt.SetFloat("_Smoothness", amb.liso);
+            float lejos = 450f, y = amb.suelo - 0.03f;
+            Terreno(raiz, "Terreno_D", new Vector3(x0 - lejos, y, borde), new Vector3(x1 + lejos, y, borde + lejos), mt);
+            Terreno(raiz, "Terreno_I", new Vector3(x0 - lejos, y, -borde - lejos), new Vector3(x1 + lejos, y, -borde), mt);
+            Terreno(raiz, "Terreno_Antes", new Vector3(x0 - lejos, y, -borde), new Vector3(ini.min.x - 0.5f, y, borde), mt);
+            Terreno(raiz, "Terreno_Despues", new Vector3(fin.max.x + 0.5f, y, -borde), new Vector3(x1 + lejos, y, borde), mt);
+            // También entre el camino y los límites, salvo encima de los pozos (cenote, fondos por debajo del terreno).
+            var pozos = GameObject.Find("Nivel").GetComponentsInChildren<Collider>()
+                .Where(c => !c.isTrigger && c.bounds.max.y < amb.suelo - 0.1f).Select(c => c.bounds).OrderBy(b => b.min.x).ToList();
+            float desde = ini.min.x - 0.5f;
+            int n = 0;
+            foreach (var p in pozos)
+            {
+                float px0 = p.min.x - 0.5f, px1 = p.max.x + 0.5f;
+                if (px0 > desde + 0.5f) Terreno(raiz, "Terreno_Dentro_" + (++n), new Vector3(desde, y, -borde), new Vector3(px0, y, borde), mt);
+                // a los lados del pozo sí hay terreno: solo queda abierta su boca
+                Terreno(raiz, "Terreno_Dentro_" + (++n), new Vector3(Mathf.Max(desde, px0), y, -borde), new Vector3(px1, y, p.min.z - 0.5f), mt);
+                Terreno(raiz, "Terreno_Dentro_" + (++n), new Vector3(Mathf.Max(desde, px0), y, p.max.z + 0.5f), new Vector3(px1, y, borde), mt);
+                desde = Mathf.Max(desde, px1);
+            }
+            Terreno(raiz, "Terreno_Dentro_" + (++n), new Vector3(desde, y, -borde), new Vector3(fin.max.x + 0.5f, y, borde), mt);
+
+            // Cielo degradado propio (bruma en el horizonte, azul en el cénit) y bruma exponencial, como el Integrante 4.
+            var cam = Camera.main;
+            cam.clearFlags = CameraClearFlags.Skybox;
+            cam.backgroundColor = amb.bruma;
+            cam.farClipPlane = Mathf.Max(cam.farClipPlane, 800f);
+            RenderSettings.skybox = Cielo(cultura, amb);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            Color ambiente = amb.bruma * 0.6f; ambiente.a = 1f;
+            RenderSettings.ambientLight = ambiente;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = amb.bruma;
+            RenderSettings.fogDensity = 0.0055f;
+        }
+
+        static void Terreno(Transform padre, string nombre, Vector3 min, Vector3 max, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = nombre;
+            go.transform.SetParent(padre, false);
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.position = new Vector3((min.x + max.x) / 2f, min.y - 0.1f, (min.z + max.z) / 2f);
+            go.transform.localScale = new Vector3(max.x - min.x, 0.2f, max.z - min.z);
+            var r = go.GetComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        static Material Cielo(string cultura, Ambiente amb)
+        {
+            string dir = Arte + cultura + "/Materiales/", ruta = dir + cultura.ToLowerInvariant() + "_cielo.mat", rutaTex = dir + cultura.ToLowerInvariant() + "_cielo_degradado.asset";
+            const int alto = 256;
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(rutaTex);   // se reutiliza para que no cambie su GUID
+            bool nueva = tex == null;
+            if (nueva) tex = new Texture2D(4, alto, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = cultura + "_cielo_degradado" };
+            for (int y = 0; y < alto; y++)
+            {
+                float v = (y + 0.5f) / alto, t = Mathf.Clamp01((v - 0.5f) * 2f);   // 0 en el horizonte, 1 en el cénit
+                Color c = Color.Lerp(amb.bruma, amb.cielo, Mathf.SmoothStep(0f, 1f, Mathf.Pow(t, 0.55f)));
+                for (int x = 0; x < 4; x++) tex.SetPixel(x, y, c);
+            }
+            tex.Apply();
+            if (nueva) AssetDatabase.CreateAsset(tex, rutaTex); else EditorUtility.SetDirty(tex);
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (mat == null) { mat = new Material(Shader.Find("Skybox/Panoramic")); AssetDatabase.CreateAsset(mat, ruta); }
+            mat.mainTexture = tex;
+            mat.SetFloat("_Mapping", 1f);
+            mat.SetFloat("_ImageType", 0f);
+            mat.SetFloat("_Exposure", 1f);
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         // Material Lit por juego de mapas horneados (como KitMaterial del Integrante 4): albedo con suavidad en el alfa,
