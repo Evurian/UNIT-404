@@ -88,6 +88,10 @@ El constructor (`Props`, como `Prop`/`Gate` del Integrante 4) los pone como bloq
 
 `Niveles/Scripts/AmbienteArena.cs` (como `ArenaAmbience` del Integrante 4): al entrar el robot en la arena (x 120-160) funde en 1,5 s a la noche del acento de la cultura (sol bajo, contraluz, bruma oscura, cielo sólido, postproceso de noche y brasas) y vuelve al día al vencer al jefe (`GameEvents.OnBossDefeated`). Su campo `oscuridad` lo usa Camazotz en la fase 2 para apagar la caverna. Perfiles de postproceso en `Art/<Cultura>/Materiales/<cultura>_dia|noche.asset`.
 
+### Arenas de los jefes
+
+Las cuatro arenas (x 120-160) miden 16 m de ancho (`ArenaFondo`), el doble que el camino, y los jefes reciben ese ancho como límite (`arenaMedioZ = 8`). Nivel 5: caverna con paredes, techo, diez estalactitas y estalagmitas junto a las paredes. Nivel 8: suelo normal y el Libro abierto solo bajo El Olvido (bajo, para que pueda bajarse de él). Las brasas de la noche salen del suelo de la arena (altura del jefe).
+
 ## 3. Jefes
 
 | Jefe | Carpeta | Clips |

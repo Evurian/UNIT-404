@@ -19,6 +19,7 @@ namespace Unit404.Integrante3.Herramientas
         const string Carpeta = "Assets/Integrante3/Niveles/Escenas/";
         const string Jefes = "Assets/Integrante3/Jefes/";
         public const float ArenaInicioX = 120f, ArenaFinX = 160f;
+        public const float ArenaFondo = 16f;                  // ancho de la arena en Z: el doble que el camino, para pelear con espacio
         const float Fondo = 8f;                               // ancho del camino principal en Z
 
         static readonly Color Piedra = new Color(0.45f, 0.45f, 0.47f);
@@ -79,10 +80,22 @@ namespace Unit404.Integrante3.Herramientas
             Fragmentos(r, 82f, 118f, 4, 1.5f, 0f);
 
             // 4. Casa de los Murciélagos, bajo la pirámide (x 120-160): segundo punto de control y arena de Camazotz
-            Suelo(r, "Suelo_Casa_Murcielagos", 120f, 160f, 0f);
-            Solido(r, "Techo_Caverna", 140f, 12.5f, 40f, 1f, Piedra, 0f, Fondo + 4f);
-            for (int i = 0; i < 5; i++)
-                Etiquetado(r, "Estalactita_" + (i + 1), "Obstaculo", PrimitiveType.Cube, new Vector3(126f + i * 7f, 10.5f, i % 2 == 0 ? -2f : 2.5f), new Vector3(0.8f, 3f, 0.8f), false, Piedra);
+            Solido(r, "Suelo_Casa_Murcielagos", 140f, -0.5f, 40f, 1f, Piedra, 0f, ArenaFondo);
+            Solido(r, "Techo_Caverna", 140f, 12.5f, 40f, 1f, Piedra, 0f, ArenaFondo + 4f);
+            foreach (int lado in new[] { -1, 1 })   // paredes de roca de la caverna
+                Solido(r, "Muro_Caverna_" + (lado < 0 ? "S" : "N"), 140f, 6f, 40f, 12f, Muro, lado * (ArenaFondo / 2f + 0.5f), 1f);
+            float[] zs = { -5.5f, -1.5f, 2.5f, 6f, -3.5f, 0.5f, 4.5f, -6f, 1.5f, -2.5f };
+            for (int i = 0; i < 10; i++)   // estalactitas por todo el techo, de varios largos
+            {
+                float largo = i % 3 == 0 ? 4f : 3f;
+                Etiquetado(r, "Estalactita_" + (i + 1), "Obstaculo", PrimitiveType.Cube, new Vector3(125f + i * 3.4f, 12f - largo / 2f, zs[i]), new Vector3(0.8f, largo, 0.8f), false, Piedra);
+            }
+            for (int i = 0; i < 8; i++)   // estalagmitas junto a las paredes (la misma pieza girada)
+            {
+                float alto = 1.5f + (i % 3) * 0.6f, z = (i % 2 == 0 ? -1f : 1f) * (ArenaFondo / 2f - 1f - (i % 3) * 0.6f);
+                var e = Solido(r, "Estalagmita_" + (i + 1), 124f + i * 4.6f, alto / 2f, 0.8f, alto, Piedra, z, 0.8f);
+                e.transform.rotation = Quaternion.Euler(180f, 0f, 0f);
+            }
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(124f, 2f, 0f), new Vector3(1f, 4f, Fondo), true);
             Comportamiento<JefeCamazotz>(Jefe(r, "Camazotz", "Camazotz/Modelos/Camazotz.fbx", new Vector3(148f, 0f, 0f), 3f), "Camazotz/Animacion/AC_Camazotz.controller");
             Fragmentos(r, 126f, 156f, 3, 1.5f, -3f);
@@ -136,7 +149,7 @@ namespace Unit404.Integrante3.Herramientas
 
             // 4. Escalinata y cima del Templo Mayor (x 120-160): segundo punto de control y arena de Tezcatlipoca
             for (int i = 0; i < 5; i++) Solido(r, "Escalinata_Templo_" + (i + 1), 121f + i * 2f, i + 1f, 2f, 2f * (i + 1), Muro);
-            Solido(r, "Cima_Templo", 145f, 5f, 30f, 10f, Muro);
+            Solido(r, "Cima_Templo", 145f, 5f, 30f, 10f, Muro, 0f, ArenaFondo);
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(121f, 4f, 0f), new Vector3(1f, 4f, Fondo), true);
             var tzc = Comportamiento<JefeTezcatlipoca>(Jefe(r, "Tezcatlipoca", "Tezcatlipoca/Modelos/Tezcatlipoca.fbx", new Vector3(150f, 10f, 0f), 3.2f), "Tezcatlipoca/Animacion/AC_Tezcatlipoca.controller");
             tzc.modeloGuerrero = tzc.transform.Find("Modelo").gameObject;
@@ -201,7 +214,7 @@ namespace Unit404.Integrante3.Herramientas
             Fragmentos(r, 82f, 118f, 4, 6.5f, 0f);
 
             // 4. Intihuatana (x 120-160): segundo punto de control y arena de Supay
-            Solido(r, "Plaza_Intihuatana", 140f, 2.5f, 40f, 5f, Piedra);
+            Solido(r, "Plaza_Intihuatana", 140f, 2.5f, 40f, 5f, Piedra, 0f, ArenaFondo);
             Solido(r, "Columna_Intihuatana", 128f, 6.5f, 1f, 3f, Muro, 3f, 1f);
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(122f, 7f, 0f), new Vector3(1f, 4f, Fondo), true);
             Comportamiento<JefeSupay>(Jefe(r, "Supay", "Supay/Modelos/Supay.fbx", new Vector3(148f, 5f, 0f), 3.5f), "Supay/Animacion/AC_Supay.controller");
@@ -262,11 +275,12 @@ namespace Unit404.Integrante3.Herramientas
             Fragmentos(r, 82f, 118f, 4, 3.5f, 0f);
 
             // 4. Centro del Archivo (x 120-160): el Libro gigante abierto como suelo y la arena de El Olvido
-            Solido(r, "Libro_Tapa", 140f, 0.25f, 44f, 0.5f, new Color(0.35f, 0.18f, 0.12f), 0f, 18f);
-            Solido(r, "Libro_Pagina_Izq", 140f, 0.75f, 40f, 0.5f, papel, -4.2f, 8f);
-            Solido(r, "Libro_Pagina_Der", 140f, 0.75f, 40f, 0.5f, papel, 4.2f, 8f);
+            Solido(r, "Suelo_Centro_Archivo", 140f, -0.5f, 40f, 1f, null, 0f, ArenaFondo);
+            Solido(r, "Libro_Tapa", 148f, 0.1f, 13f, 0.2f, new Color(0.35f, 0.18f, 0.12f), 0f, 10f);   // el Libro bajo El Olvido
+            Solido(r, "Libro_Pagina_Izq", 148f, 0.35f, 12f, 0.3f, papel, -2.35f, 4.5f);
+            Solido(r, "Libro_Pagina_Der", 148f, 0.35f, 12f, 0.3f, papel, 2.35f, 4.5f);
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(122f, 2.5f, 0f), new Vector3(1f, 4f, Fondo), true);
-            var olv = Comportamiento<JefeOlvido>(Jefe(r, "El_Olvido", "El_Olvido/Modelos/OLV_Masa.fbx", new Vector3(148f, 1f, 0f), 3f), "El_Olvido/Animacion/AC_Olvido_Masa.controller");
+            var olv = Comportamiento<JefeOlvido>(Jefe(r, "El_Olvido", "El_Olvido/Modelos/OLV_Masa.fbx", new Vector3(148f, 0.5f, 0f), 3f), "El_Olvido/Animacion/AC_Olvido_Masa.controller");
             olv.masa = olv.transform.Find("Modelo").gameObject;
             olv.animadorMasa = olv.animator;
             Tinta(olv.masa, 3f, false, 1.4f);
@@ -433,7 +447,7 @@ namespace Unit404.Integrante3.Herramientas
         const string Arte = "Assets/Integrante3/Art/";
 
         // Piezas con forma o color propios (árboles, chinampas, libro, adoratorios...) que se quedan como están.
-        static readonly string[] SinKit = { "Tronco_", "Copa_", "Chinampa_", "Cenote_", "Puesto_", "Libro_", "Atril", "Adoratorio_", "Puente_", "Charco", "Estela_" };
+        static readonly string[] SinKit = { "Tronco_", "Copa_", "Chinampa_", "Cenote_", "Puesto_", "Libro_", "Atril", "Adoratorio_", "Puente_", "Charco", "Estela_", "Estalagmita_" };
 
         public static string PiezaDelKit(string bloque, Vector3 tam)
         {
@@ -559,7 +573,7 @@ namespace Unit404.Integrante3.Herramientas
             }
             string n = go.name;
             if (n.StartsWith("Pelota_")) return "ball";
-            if (n.StartsWith("Estalactita_")) return "stalactite";
+            if (n.StartsWith("Estalactita_") || n.StartsWith("Estalagmita_")) return "stalactite";
             if (n.StartsWith("Liana_")) return "vine";
             if (n.StartsWith("Estela_")) return "stela";
             if (n.StartsWith("Canoa_")) return "canoe";
@@ -781,13 +795,13 @@ namespace Unit404.Integrante3.Herramientas
                 PonerProp(r, tipo, x + (float)rnd.NextDouble() * 2f - 1f, lado2);
             }
             foreach (float x in new[] { ArenaInicioX + 2f, ArenaFinX - 2f })
-                foreach (int lado in new[] { -1, 1 }) PonerProp(r, dec.fuego, x, lado);
+                foreach (int lado in new[] { -1, 1 }) PonerProp(r, dec.fuego, x, lado, ArenaFondo - 2.5f);
         }
 
-        static void PonerProp(Transform r, string tipo, float x, int lado)
+        static void PonerProp(Transform r, string tipo, float x, int lado, float ancho = Fondo)
         {
             Vector3 t = PropTam[tipo];
-            float z = lado * (Fondo / 2f - t.z / 2f - 0.1f);
+            float z = lado * (ancho / 2f - t.z / 2f - 0.1f);
             if (!CabeProp(x, z, t, out float suelo)) return;
             var go = Solido(r, "Prop_" + (++numProp) + "_" + tipo, x, suelo + t.y / 2f, t.x, t.y, Muro, z, t.z);
             if (lado < 0) go.transform.rotation = Quaternion.Euler(0f, 180f, 0f);   // los dos lados miran al camino
@@ -985,10 +999,10 @@ namespace Unit404.Integrante3.Herramientas
             var noche = new GameObject("PostProceso_Arena").AddComponent<UnityEngine.Rendering.Volume>();
             noche.isGlobal = true; noche.weight = 0f; noche.sharedProfile = Perfil(cultura, true);
 
-            float xm = (ArenaInicioX + ArenaFinX) / 2f, ys = 0f;
-            Physics.SyncTransforms();
-            if (Physics.Raycast(new Vector3(xm, 60f, 0f), Vector3.down, out RaycastHit hit, 120f, ~0, QueryTriggerInteraction.Ignore)) ys = hit.point.y;
-            var brasas = Brasas(new Vector3(xm, ys, 0f), new Vector2(ArenaFinX - ArenaInicioX, Fondo + 6f), acento);
+            // el jefe está de pie en el suelo de la arena: las brasas salen de ahí (un rayo desde arriba chocaba con el techo
+            // de los límites o de la caverna y las dejaba por encima del escenario)
+            float xm = (ArenaInicioX + ArenaFinX) / 2f, ys = GameObject.FindWithTag("Jefe").transform.position.y;
+            var brasas = Brasas(new Vector3(xm, ys + 0.1f, 0f), new Vector2(ArenaFinX - ArenaInicioX, ArenaFondo + 2f), acento);
 
             var a = new GameObject("AmbienteArena").AddComponent<AmbienteArena>();
             a.arenaInicioX = ArenaInicioX; a.arenaFinX = ArenaFinX;
@@ -1349,7 +1363,7 @@ namespace Unit404.Integrante3.Herramientas
         static T Comportamiento<T>(GameObject go, string controlador) where T : JefeBase
         {
             var j = go.AddComponent<T>();
-            j.arenaInicioX = ArenaInicioX; j.arenaFinX = ArenaFinX; j.arenaMedioZ = Fondo / 2f;
+            j.arenaInicioX = ArenaInicioX; j.arenaFinX = ArenaFinX; j.arenaMedioZ = ArenaFondo / 2f;
             var anim = go.GetComponentInChildren<Animator>() ?? go.transform.Find("Modelo")?.gameObject.AddComponent<Animator>();
             if (anim != null)
             {
