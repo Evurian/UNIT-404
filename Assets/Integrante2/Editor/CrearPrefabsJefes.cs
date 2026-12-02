@@ -136,6 +136,12 @@ public static class CrearPrefabsJefes
         GameObject modelo = PonerModelo(go, t, ConfigurarModeloTiamat.RutaFbx, ConfigurarModeloTiamat.RutaController,
                                         alturaModelo: 8f, giroY: 150f, cuerpo: "Tiamat_Body");
         PonerCuerpo(go, modelo, "Fing", "Skirt", "Lid", "Jaw", "Eyes", "Crest", "IK_", "Pole");
+        if (modelo != null)
+        {
+            // Animaciones de accion: cada ataque con su clip; desaparece al terminar la muerte.
+            modelo.GetComponent<AnimacionJefe>().ataques = ConfigurarModeloTiamat.Ataques;
+            t.tiempoOcultarAlMorir = ConfigurarModeloTiamat.DuracionMuerte + 0.5f;
+        }
         return Guardar(go);
     }
 

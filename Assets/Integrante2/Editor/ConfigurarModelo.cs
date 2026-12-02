@@ -34,7 +34,32 @@ public static class ConfigurarModelo
         }
     }
 
+    // Un clip cortado de la linea de tiempo del FBX (fotogramas de Blender, 24 fps).
+    // "Idle" es el estado por defecto; "Golpe" va en una capa aditiva aparte; "Muerte" se queda
+    // en su ultima pose; los demas vuelven solos al Idle al terminar.
+    public struct Clip
+    {
+        public string nombre;
+        public int desde, hasta;     // fotogramas de Blender (el idle empieza en 1)
+        public bool bucle;
+
+        public Clip(string nombre, int desde, int hasta, bool bucle = false)
+        {
+            this.nombre = nombre;
+            this.desde = desde;
+            this.hasta = hasta;
+            this.bucle = bucle;
+        }
+    }
+
     public static bool Configurar(string carpeta, string nombreFbx, string prefijoTexturas, params MaterialModelo[] materiales)
+    {
+        return Configurar(carpeta, nombreFbx, prefijoTexturas, null, materiales);
+    }
+
+    // Con clips: el FBX trae el idle y las animaciones de accion en una sola linea de tiempo.
+    public static bool Configurar(string carpeta, string nombreFbx, string prefijoTexturas, Clip[] clips,
+                                  params MaterialModelo[] materiales)
     {
         string rutaFbx = carpeta + "/" + nombreFbx + ".fbx";
         if (AssetDatabase.LoadAssetAtPath<GameObject>(rutaFbx) == null)
@@ -52,8 +77,9 @@ public static class ConfigurarModelo
         for (int i = 0; i < materiales.Length; i++)
             creados[i] = CrearMaterial(carpeta, texturas, materiales[i]);
 
-        ConfigurarFbx(rutaFbx, materiales, creados);
-        CrearController(rutaFbx, carpeta + "/" + nombreFbx + ".controller");
+        ConfigurarFbx(rutaFbx, materiales, creados, clips);
+        if (clips == null) CrearController(rutaFbx, carpeta + "/" + nombreFbx + ".controller");
+        else CrearControllerConAcciones(rutaFbx, carpeta + "/" + nombreFbx + ".controller", clips);
         AssetDatabase.SaveAssets();
         Debug.Log("[Integrante2] Modelo " + nombreFbx + " configurado.");
         return true;
@@ -128,7 +154,7 @@ public static class ConfigurarModelo
         m.SetShaderPassEnabled("ShadowCaster", !transparente);
     }
 
-    static void ConfigurarFbx(string rutaFbx, MaterialModelo[] datos, Material[] materiales)
+    static void ConfigurarFbx(string rutaFbx, MaterialModelo[] datos, Material[] materiales, Clip[] clips)
     {
         var mi = (ModelImporter)AssetImporter.GetAtPath(rutaFbx);
         mi.importCameras = false;
@@ -143,7 +169,28 @@ public static class ConfigurarModelo
 
         // Un solo clip: toda la linea de tiempo en bucle.
         ModelImporterClipAnimation[] porDefecto = mi.defaultClipAnimations;
-        if (porDefecto.Length > 0)
+        if (porDefecto.Length > 0 && clips != null)
+        {
+            // El clip por defecto empieza en el fotograma 1 de Blender: de ahi sale el desfase.
+            ModelImporterClipAnimation c0 = porDefecto[0];
+            float desfase = c0.firstFrame - 1f;
+            var cortados = new ModelImporterClipAnimation[clips.Length];
+            for (int i = 0; i < clips.Length; i++)
+            {
+                var c = new ModelImporterClipAnimation
+                {
+                    takeName = c0.takeName,
+                    name = clips[i].nombre,
+                    firstFrame = clips[i].desde + desfase,
+                    lastFrame = clips[i].hasta + desfase,
+                    loopTime = clips[i].bucle,
+                    loopPose = false,
+                };
+                cortados[i] = c;
+            }
+            mi.clipAnimations = cortados;
+        }
+        else if (porDefecto.Length > 0)
         {
             ModelImporterClipAnimation c = porDefecto[0];
             c.name = "Idle";
@@ -157,6 +204,65 @@ public static class ConfigurarModelo
         for (int i = 0; i < datos.Length; i++)
             mi.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), datos[i].nombre), materiales[i]);
         mi.SaveAndReimport();
+    }
+
+    static void CrearControllerConAcciones(string rutaFbx, string rutaController, Clip[] clips)
+    {
+        var porNombre = new System.Collections.Generic.Dictionary<string, AnimationClip>();
+        foreach (Object o in AssetDatabase.LoadAllAssetsAtPath(rutaFbx))
+            if (o is AnimationClip c && !c.name.StartsWith("__preview__")) porNombre[c.name] = c;
+
+        AssetDatabase.DeleteAsset(rutaController);
+        var ctrl = AnimatorController.CreateAnimatorControllerAtPath(rutaController);
+        AnimatorStateMachine sm = ctrl.layers[0].stateMachine;
+
+        AnimatorState idle = null;
+        var acciones = new System.Collections.Generic.List<AnimatorState>();
+        foreach (Clip datos in clips)
+        {
+            if (datos.nombre == AnimacionJefe.EstadoGolpe) continue;
+            if (!porNombre.TryGetValue(datos.nombre, out AnimationClip clip))
+            {
+                Debug.LogError("[Integrante2] " + rutaFbx + " no trae el clip " + datos.nombre);
+                continue;
+            }
+            AnimatorState e = sm.AddState(datos.nombre);
+            e.motion = clip;
+            if (datos.nombre == AnimacionJefe.EstadoIdle) idle = e;
+            else if (datos.nombre != AnimacionJefe.EstadoMuerte) acciones.Add(e);
+        }
+        if (idle == null) { Debug.LogError("[Integrante2] Falta el clip Idle en " + rutaFbx); return; }
+        sm.defaultState = idle;
+        foreach (AnimatorState e in acciones)
+        {
+            AnimatorStateTransition t = e.AddTransition(idle);
+            t.hasExitTime = true;
+            t.exitTime = 1f;
+            t.hasFixedDuration = true;
+            t.duration = 0.2f;
+        }
+
+        // Golpe recibido: capa aditiva encima de lo que este haciendo (un ataque, el idle...).
+        if (porNombre.TryGetValue(AnimacionJefe.EstadoGolpe, out AnimationClip golpe))
+        {
+            ctrl.AddLayer(AnimacionJefe.CapaGolpe);
+            AnimatorControllerLayer[] capas = ctrl.layers;
+            AnimatorControllerLayer capa = capas[capas.Length - 1];
+            capa.blendingMode = AnimatorLayerBlendingMode.Additive;
+            capa.defaultWeight = 1f;
+            ctrl.layers = capas;
+            AnimatorStateMachine smg = capa.stateMachine;
+            AnimatorState nada = smg.AddState("Nada");
+            smg.defaultState = nada;
+            AnimatorState eg = smg.AddState(AnimacionJefe.EstadoGolpe);
+            eg.motion = golpe;
+            AnimatorStateTransition vuelta = eg.AddTransition(nada);
+            vuelta.hasExitTime = true;
+            vuelta.exitTime = 1f;
+            vuelta.hasFixedDuration = true;
+            vuelta.duration = 0.05f;
+        }
+        EditorUtility.SetDirty(ctrl);
     }
 
     static void CrearController(string rutaFbx, string rutaController)

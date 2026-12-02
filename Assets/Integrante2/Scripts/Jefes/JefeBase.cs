@@ -69,6 +69,8 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
     public Color colorDano = Color.white;
     public AudioClip sonidoGolpeRecibido;
     public AudioClip sonidoDerrota;
+    [Tooltip("Segundos entre la derrota y que el jefe desaparezca (lo que dura la animacion de muerte).")]
+    public float tiempoOcultarAlMorir = 1f;
 
     public float Vida { get; private set; }
     public int FaseActual { get; private set; }
@@ -76,6 +78,8 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
     public Transform Objetivo { get; private set; }
     public bool Expuesto => Estado == EstadoJefe.Castigo || Estado == EstadoJefe.Aturdido;
     public float VidaNormalizada => vidaMaxima > 0f ? Vida / vidaMaxima : 0f;
+    // Ataque que se esta ejecutando (anuncio y golpe), o null. AnimacionJefe lo usa para animarlo.
+    public AtaqueBase AtaqueEnCurso => ataqueEnCurso;
     public string NombreFase => fases != null && FaseActual < fases.Length ? fases[FaseActual].nombre : "";
 
     // En 2.5D todo se mueve en el plano Z del jefe.
@@ -351,7 +355,7 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
         ReproducirSonido(sonidoDerrota);
         Debug.Log("[JefeBase] " + nombreJefe + " derrotado (OnBossDefeated).");
         GameEvents.RaiseBossDefeated();
-        Invoke(nameof(Ocultar), 1f);
+        Invoke(nameof(Ocultar), tiempoOcultarAlMorir);
     }
 
     void Ocultar()
