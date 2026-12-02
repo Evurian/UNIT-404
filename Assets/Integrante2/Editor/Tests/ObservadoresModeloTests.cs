@@ -89,7 +89,7 @@ public class ObservadoresModeloTests
         Assert.AreEqual("Arquero_Egipcio_Mujer", CrearObservadores.PersonajePara(2, "Arquero_1"));
         Assert.AreEqual(TipoEnemigo.Lancero, CrearObservadores.TipoPara("Guardia_Meso_Mujer"));
         Assert.AreEqual(TipoEnemigo.Arquero, CrearObservadores.TipoPara("Arquero_Egipcio_Mujer"));
-        Assert.IsNull(CrearObservadores.TipoPara("Sacerdote_Meso_Mujer"));
+        Assert.AreEqual(TipoEnemigo.Sacerdote, CrearObservadores.TipoPara("Sacerdote_Meso_Mujer"));
     }
 
     [Test]

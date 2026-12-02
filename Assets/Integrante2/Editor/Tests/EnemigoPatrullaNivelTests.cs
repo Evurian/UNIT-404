@@ -16,7 +16,7 @@ public class EnemigoPatrullaNivelTests
     public IEnumerator Nivel1_GuardiasPatrullanDeMuroAMuro() => Revisar("Assets/Integrante4/Scenes/Nivel1_Mesopotamia.unity", 2);
 
     [UnityTest]
-    public IEnumerator Nivel2_ArqueroPatrullaTodoSuBloque() => Revisar("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", 1);
+    public IEnumerator Nivel2_SacerdotesYArqueraPatrullan() => Revisar("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", 3);
 
     static IEnumerator Revisar(string escena, int cuantos)
     {

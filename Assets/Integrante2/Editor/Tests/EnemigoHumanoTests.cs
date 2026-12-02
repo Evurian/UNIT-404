@@ -50,7 +50,7 @@ public class EnemigoHumanoTests
     EnemigoHumano Crear(string personaje, float x)
     {
         capsula = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        capsula.name = personaje.StartsWith("Guardia") ? "Guardia_1" : "Arquero_1";
+        capsula.name = personaje.Substring(0, personaje.IndexOf('_')) + "_1";       // Guardia_1, Arquero_1, Sacerdote_1
         capsula.tag = Tags.Observador;
         capsula.transform.position = new Vector3(x, 1.5f, 0f);
         capsula.transform.localScale = new Vector3(1f, 1.5f, 1f);
@@ -69,12 +69,35 @@ public class EnemigoHumanoTests
     }
 
     [Test]
-    public void SoloGuardiasYArquerosAtacan()
+    public void TodosLosVillanosAtacan()
     {
         Assert.AreEqual(TipoEnemigo.Lancero, CrearObservadores.TipoPara("Guardia_Meso"));
         Assert.AreEqual(TipoEnemigo.Arquero, CrearObservadores.TipoPara("Arquero_Egipcio"));
-        Assert.IsNull(CrearObservadores.TipoPara("Sacerdote_Meso"));
-        Assert.IsNull(CrearObservadores.TipoPara("Sacerdote_Egipcio"));
+        Assert.AreEqual(TipoEnemigo.Sacerdote, CrearObservadores.TipoPara("Sacerdote_Meso"));
+        Assert.AreEqual(TipoEnemigo.Sacerdote, CrearObservadores.TipoPara("Sacerdote_Egipcio_Mujer"));
+    }
+
+    [UnityTest]
+    public IEnumerator Sacerdote_PatrullaYLanzaUnHechizoQueGolpea()
+    {
+        EnemigoHumano e = Crear("Sacerdote_Egipcio", 4f);
+        Assert.AreEqual(TipoEnemigo.Sacerdote, e.tipo);
+        float x0 = e.transform.position.x;
+        float fin = Time.time + 2f;
+        float maxDesvio = 0f;
+        while (Time.time < fin) { maxDesvio = Mathf.Max(maxDesvio, Mathf.Abs(e.transform.position.x - x0)); yield return null; }
+        Assert.Greater(maxDesvio, 0.5f, "el sacerdote patrulla");
+
+        jugador.transform.position = new Vector3(e.transform.position.x + e.Mirada * 4.5f, 1.5f, 0f);   // delante, a media distancia
+        ProyectilJefe hechizo = null;
+        fin = Time.time + 6f;
+        while (Time.time < fin && hechizo == null) { hechizo = Object.FindAnyObjectByType<ProyectilJefe>(); yield return null; }
+        Assert.IsNotNull(hechizo, "lanza un hechizo");
+        Assert.AreEqual("Hechizo", hechizo.name);
+        Assert.AreEqual(Tags.Enemigo, hechizo.tag);
+        fin = Time.time + 3f;
+        while (Time.time < fin && golpes == 0) yield return null;
+        Assert.Greater(golpes, 0, "el hechizo quita una vida");
     }
 
     [UnityTest]

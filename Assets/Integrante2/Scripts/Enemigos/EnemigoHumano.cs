@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public enum TipoEnemigo { Lancero, Arquero }
+public enum TipoEnemigo { Lancero, Arquero, Sacerdote }
 
 // Enemigo basico humano de los niveles 1 y 2 (GDD 5.6 "Enemigo: poblacion hostil"; 7.2: guardias con
 // lanzas en Mesopotamia, arqueros en Egipto). Va en la capsula del Observador (la de LevelSceneBuilder),
@@ -11,6 +11,8 @@ public enum TipoEnemigo { Lancero, Arquero }
 //   - Al ver a UNIT-404 se pone en alerta (sube la anomalia, como cualquier Observador) y ataca:
 //       Lancero: se acerca y da una estocada (clip Ataque, golpe en el cuadro 10 = 0,33 s).
 //       Arquero: le dispara flechas (ProyectilJefe: el Escudo espejo las devuelve) desde lejos.
+//       Sacerdote: se acerca hasta media distancia y le lanza un hechizo con la mano (clip Ataque: empuja
+//       con la mano): una esfera de luz lenta (ProyectilJefe, tambien se puede devolver).
 //     Cada ataque se anuncia (GDD 5.5): pose de alerta + ojos encendidos y una pausa antes de golpear.
 //   - Tiene vida (IDamageable: Pulso, Embestida...), se le puede aturdir (IStunnable, Onda de eco) y,
 //     al morir, cae (clip Caida) y deja de vigilar y de chocar.
@@ -91,10 +93,17 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
             vidaMaxima = 3f; rangoPatrulla = 3f; alcance = 2.6f; anuncio = 0.3f;
             momentoGolpe = 10f / 30f; espera = 1.2f; memoria = 2.5f;
         }
-        else
+        else if (t == TipoEnemigo.Arquero)
         {
             vidaMaxima = 2f; rangoPatrulla = 1f; velocidadPatrulla = 0.6f; alcance = 12f; anuncio = 0.5f;
             momentoGolpe = 6f / 30f; espera = 1.8f; memoria = 4f;
+        }
+        else
+        {
+            // camina despacio (faldas largas), anuncia mas el ataque (es magia) y el hechizo es lento
+            vidaMaxima = 2f; rangoPatrulla = 2f; velocidadPatrulla = 0.8f; velocidadPersecucion = 1.6f;
+            alcance = 7f; anuncio = 0.6f; momentoGolpe = 10f / 30f; espera = 2f; memoria = 3f;
+            velocidadFlecha = 6f;
         }
     }
 
@@ -214,7 +223,7 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
                 if (!hostil) { Cambiar(Estado.Patrulla); break; }
                 MirarAlJugador();
                 if (PuedeAtacar()) { Caminar(0, 0f); Cambiar(Estado.Anuncio); break; }
-                if (tipo == TipoEnemigo.Lancero) Acercarse(dt);
+                if (tipo != TipoEnemigo.Arquero) Acercarse(dt);
                 else Caminar(0, 0f);                                     // el arquero no deja su puesto: dispara
                 break;
 
@@ -368,9 +377,37 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
         Vector3 dir = hacia - desde;
         dir.z = 0f;                                        // 2.5D
         if (dir.sqrMagnitude < 0.01f) dir = new Vector3(Mirada, 0f, 0f);
-        ProyectilJefe f = CrearFlecha(desde);
+        ProyectilJefe f = tipo == TipoEnemigo.Sacerdote ? CrearHechizo(desde) : CrearFlecha(desde);
         f.Lanzar(dir, velocidadFlecha, transform);
         return f;
+    }
+
+    // Hechizo del sacerdote: esfera de luz turquesa con halo y luz propia (se ve venir y se puede devolver).
+    public static ProyectilJefe CrearHechizo(Vector3 posicion)
+    {
+        var raiz = new GameObject("Hechizo");
+        raiz.tag = Tags.Enemigo;                           // PlayerCollisions: trigger Enemigo = golpe
+        raiz.transform.position = posicion;
+        var col = raiz.AddComponent<SphereCollider>();
+        col.radius = 0.25f; col.isTrigger = true;
+        Color nucleo = new Color(0.75f, 1f, 0.95f), halo = new Color(0.2f, 0.95f, 0.8f, 0.35f);
+        foreach (var (tam, c) in new[] { (0.28f, nucleo), (0.55f, halo) })
+        {
+            GameObject g = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.Destroy(g.GetComponent<Collider>());
+            g.transform.SetParent(raiz.transform, false);
+            g.transform.localScale = Vector3.one * tam;
+            var r = g.GetComponent<Renderer>();
+            r.sharedMaterial = MaterialPrueba.Transparente(c);
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+        var luz = raiz.AddComponent<Light>();
+        luz.type = LightType.Point; luz.color = new Color(0.3f, 1f, 0.85f); luz.range = 3f; luz.intensity = 2f;
+
+        var p = raiz.AddComponent<ProyectilJefe>();
+        p.danoReflejado = 2f;
+        p.tiempoDeVida = 3f;
+        return p;
     }
 
     public static ProyectilJefe CrearFlecha(Vector3 posicion)
@@ -413,6 +450,6 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
         float a = LimitesListos ? LimiteIzq : x0 - rangoPatrulla, b = LimitesListos ? LimiteDer : x0 + rangoPatrulla;
         Gizmos.DrawLine(new Vector3(a, transform.position.y, 0f), new Vector3(b, transform.position.y, 0f));
         Gizmos.color = new Color(1f, 0.5f, 0f);
-        Gizmos.DrawWireSphere(transform.position, tipo == TipoEnemigo.Arquero ? alcance : 0.3f);
+        Gizmos.DrawWireSphere(transform.position, tipo == TipoEnemigo.Lancero ? 0.3f : alcance);
     }
 }

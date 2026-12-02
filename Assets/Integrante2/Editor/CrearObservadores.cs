@@ -380,7 +380,7 @@ public static class CrearObservadores
         obs.conoVertical = true;
         p.GetComponent<ObservadorVisual>().observador = obs;
 
-        // Guardias y arqueros atacan (EnemigoHumano); los sacerdotes solo vigilan (el ritual los usara).
+        // Todos patrullan y atacan (EnemigoHumano): lanza, flechas o hechizo (sacerdotes).
         var viejoEnemigo = capsula.GetComponent<EnemigoHumano>();
         if (viejoEnemigo != null) Object.DestroyImmediate(viejoEnemigo);
         TipoEnemigo? tipo = TipoPara(personaje);
@@ -396,6 +396,7 @@ public static class CrearObservadores
     {
         if (personaje.StartsWith("Guardia_Meso")) return TipoEnemigo.Lancero;
         if (personaje.StartsWith("Arquero_Egipcio")) return TipoEnemigo.Arquero;
+        if (personaje.StartsWith("Sacerdote")) return TipoEnemigo.Sacerdote;
         return null;
     }
 }
