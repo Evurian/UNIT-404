@@ -47,7 +47,7 @@ blender -b --factory-startup --python Assets/Integrante3/Art/Herramientas~/eleme
 
 | Cultura | Piezas propias (objeto del nivel) |
 |---|---|
-| Mayas | pelota de hule (`Pelota_`), estalactita (`Estalactita_`), liana (`Liana_`), estela (`Estela_`) |
+| Mayas | pelota de hule (`Pelota_`), estalactita (`Estalactita_`), liana (`Liana_`), estela (`Estela_`), tronco de ceiba (`Tronco_`), copa (`Copa_`) |
 | Aztecas | canoa (`Canoa_`), puesto del tianguis (`Puesto_`), chinampa (`Chinampa_`), adoratorios de Tláloc y Huitzilopochtli (`Adoratorio_`) |
 | Incas | roca (`Roca_`), tramo del puente de ichu (`Puente_Tablon_`) |
 | Archivo | página voladora (`Pagina_Voladora_`), estantería móvil (`Estanteria_Movil_`), atril (`Atril_`) |

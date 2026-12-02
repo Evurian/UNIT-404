@@ -570,6 +570,8 @@ namespace Unit404.Integrante3.Herramientas
             if (n.StartsWith("Estanteria_Movil_")) return "bookcase";
             if (n.StartsWith("Atril_")) return "lectern";
             if (n.StartsWith("Chinampa_")) return "chinampa";
+            if (n.StartsWith("Tronco_")) return "ceiba";
+            if (n.StartsWith("Copa_")) return "copa";
             if (n.StartsWith("Adoratorio_Tlaloc")) return "tlaloc";
             if (n.StartsWith("Adoratorio_Huitzilopochtli")) return "huitzilopochtli";
             return null;
@@ -596,6 +598,8 @@ namespace Unit404.Integrante3.Herramientas
                 case "bookcase": return new Vector3(1.5f, 7f, 3f);
                 case "lectern": return new Vector3(2f, 1.5f, 2f);
                 case "chinampa": return new Vector3(5f, 1.2f, 7f);
+                case "ceiba": return new Vector3(1f, 6f, 1f);
+                case "copa": return new Vector3(4f, 0.8f, 4f);
                 case "tlaloc": case "huitzilopochtli": return new Vector3(3f, 4f, 2f);
                 default: return Vector3.one;
             }
