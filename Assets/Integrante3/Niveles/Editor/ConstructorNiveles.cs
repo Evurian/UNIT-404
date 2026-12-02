@@ -107,7 +107,8 @@ namespace Unit404.Integrante3.Herramientas
                 e.transform.rotation = Quaternion.Euler(180f, 0f, 0f);
             }
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(124f, 2f, 0f), new Vector3(1f, 4f, Fondo), true);
-            Comportamiento<JefeCamazotz>(Jefe(r, "Camazotz", "Camazotz/Modelos/Camazotz.fbx", new Vector3(148f, 0f, 0f), 3f), "Camazotz/Animacion/AC_Camazotz.controller");
+            var cmz = Comportamiento<JefeCamazotz>(Jefe(r, "Camazotz", "Camazotz/Modelos/Camazotz.fbx", new Vector3(148f, 0f, 0f), 3f), "Camazotz/Animacion/AC_Camazotz.controller");
+            cmz.materialOjos = MaterialOjos(cmz.colorOjos);
             Fragmentos(r, 126f, 156f, 3, 1.5f, -3f);
 
             // 5. Cima de la pirámide (x 160-190): portal de llegada
@@ -1287,6 +1288,18 @@ namespace Unit404.Integrante3.Herramientas
             PonerTag(go, "Contaminacion");
             go.GetComponent<Collider>().isTrigger = true;
             go.GetComponent<Renderer>().enabled = false;
+        }
+
+        // Ojos de Camazotz en la fase 2: Unlit con color HDR (el bloom de la noche los hace brillar). Asset propio para que el
+        // shader entre en la build.
+        static Material MaterialOjos(Color color)
+        {
+            string ruta = Jefes + "Camazotz/Materiales/M_Camazotz_Ojos.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Unlit")); AssetDatabase.CreateAsset(m, ruta); }
+            m.SetColor("_BaseColor", color * 4f);
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         // El Libro gigante de El Olvido: el modelo 3D (libro.glb de los conceptos) aplanado a 14 x 0,8 x 11 m, con un collider de
