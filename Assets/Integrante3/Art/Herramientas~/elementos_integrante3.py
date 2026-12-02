@@ -486,6 +486,62 @@ def huitzilopochtli(c, body, trim, glow):
 el.BUILDERS.update({"chinampa": chinampa, "tlaloc": tlaloc, "huitzilopochtli": huitzilopochtli})
 
 
+# ======================= árboles de la selva del nivel 5 (seguían en color plano) =======================
+el.NOMINAL.update({
+    "ceiba": (1.0, 6.0, 1.0),     # Tronco_ (nivel 5): se estira al alto de cada tronco (5 o 7 m)
+    "copa": (4.0, 0.8, 4.0),      # Copa_ (nivel 5): losa de copa sobre la que se puede posar el robot
+})
+el.EXTRA["mayas"] = el.EXTRA["mayas"] + ["ceiba", "copa"]
+
+
+def ceiba(c, body, trim, glow):
+    """Tronco de ceiba: corteza con aristas verticales, raíces tabulares en la base y una liana enroscada."""
+    w, h, d = n("ceiba")
+    z0 = -h / 2
+    corteza = mat("mayas_corteza", "#6B5A44")
+    oscura = mat("mayas_corteza_oscura", "#4E4032")
+    liana = mat("mayas_liana", "#5A5A2C")
+    parts = [cone(corteza, 0.36, 0.3, h, 10, base_z=z0)]
+    for k in range(6):  # aristas de la corteza
+        a = k * math.pi / 3
+        parts.append(box(oscura, 0.08, 0.08, h * 0.96, 0.31 * math.cos(a), 0.31 * math.sin(a), z0))
+    for k in range(5):  # raíces tabulares
+        a = k * 2 * math.pi / 5 + 0.3
+        raiz = box(corteza, 0.12, 0.42, 0.9, 0.27 * math.cos(a), 0.27 * math.sin(a), z0)
+        raiz.rotation_euler = (0, 0, a + math.pi / 2)
+        parts.append(raiz)
+    for i in range(16):  # liana enroscada
+        a = i * 0.8
+        parts.append(cyl(liana, 0.035, h / 16 + (0.05 if i < 15 else 0.0), 6, 0.36 * math.cos(a), 0.36 * math.sin(a), z0 + i * h / 16))
+    return parts
+
+
+def copa(c, body, trim, glow):
+    """Copa de árbol de selva: lecho de hojas y racimos redondeados en tres verdes, todo dentro de su losa."""
+    w, h, d = n("copa")
+    z0 = -h / 2
+    verdes = [mat("mayas_hoja", "#3F7A3A"), mat("mayas_hoja_clara", "#4F8F44"), mat("mayas_hoja_oscura", "#2C5E2E")]
+    parts = [cyl(verdes[2], w * 0.47, h * 0.7, 16, base_z=z0)]
+    rnd = random.Random(21)
+    for k in range(11):
+        a = rnd.uniform(0, 6.28)
+        r = rnd.uniform(0.2, 1.5)
+        rr = rnd.uniform(0.45, 0.7)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=rr, location=(r * math.cos(a), r * math.sin(a), 0))
+        s = bpy.context.active_object
+        s.scale = (1.0, 1.0, (h * 0.5) / rr)
+        s.location.z = z0 + h * 0.5
+        s.data.materials.append(verdes[k % 3])
+        parts.append(s)
+    for k in range(5):  # flores de ceiba
+        a = k * 1.25
+        parts.append(box(mat("mayas_flor", "#E8D2C8"), 0.12, 0.12, 0.06, 1.7 * math.cos(a), 1.7 * math.sin(a), z0 + h * 0.7))
+    return parts
+
+
+el.BUILDERS.update({"ceiba": ceiba, "copa": copa})
+
+
 if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     cultura = a[a.index("--culture") + 1]
