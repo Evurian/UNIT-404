@@ -104,5 +104,42 @@ namespace Unit404.Integrante3.Tests
             foreach (var r in tiras)
                 Assert.IsTrue(r.bounds.min.z > borde || r.bounds.max.z < -borde, r.name + " invade el camino");
         }
+
+        // ---- Props de cultura (props_integrante3.py) y noche de la arena ----
+
+        [TestCaseSource(nameof(Niveles))]
+        public void Props_HayVariosYNoTapanNadaDelJuego(string nivel)
+        {
+            EditorSceneManager.OpenScene(Carpeta + nivel + ".unity");
+            var raiz = GameObject.Find("Nivel").transform;
+            var props = raiz.Cast<Transform>().Where(t => t.name.StartsWith("Prop_") || t.name.StartsWith("Puerta")).ToArray();
+            if (props.Length == 0) Assert.Ignore(nivel + " aún no tiene props");
+            Assert.GreaterOrEqual(props.Length, 8, "muy pocos props");
+            var juego = new[] { "Fragmento", "Glifo", "Propulsor", "Checkpoint", "Obstaculo", "Observador", "Jefe" }
+                .SelectMany(GameObject.FindGameObjectsWithTag).Select(g => g.GetComponent<Collider>()).Where(c => c != null).ToArray();
+            foreach (var p in props)
+            {
+                var b = p.GetComponent<Collider>().bounds;
+                b.Expand(-0.05f);
+                foreach (var c in juego)
+                    Assert.IsFalse(b.Intersects(c.bounds), p.name + " tapa " + c.name);
+                Assert.IsTrue(raiz.Find("Kit_" + p.name) != null, p.name + " no tiene su prop");
+            }
+        }
+
+        [TestCaseSource(nameof(Niveles))]
+        public void NocheArena_SeMontaConBrasasYPostproceso(string nivel)
+        {
+            EditorSceneManager.OpenScene(Carpeta + nivel + ".unity");
+            var tipo = System.Type.GetType("Unit404.Integrante3.AmbienteArena, Assembly-CSharp");
+            var a = Object.FindFirstObjectByType(tipo);
+            Assert.IsNotNull(a, "falta AmbienteArena");
+            foreach (string campo in new[] { "sol", "contraluz", "camara", "brasas", "volumenDia", "volumenNoche" })
+                Assert.IsNotNull(tipo.GetField(campo).GetValue(a) as Object, "AmbienteArena sin " + campo);
+            var esNoche = tipo.GetMethod("EsNoche");
+            Assert.IsTrue((bool)esNoche.Invoke(null, new object[] { 140f, 120f, 160f, false }), "dentro de la arena es de noche");
+            Assert.IsFalse((bool)esNoche.Invoke(null, new object[] { 100f, 120f, 160f, false }), "fuera de la arena es de día");
+            Assert.IsFalse((bool)esNoche.Invoke(null, new object[] { 140f, 120f, 160f, true }), "al vencer al jefe vuelve el día");
+        }
     }
 }

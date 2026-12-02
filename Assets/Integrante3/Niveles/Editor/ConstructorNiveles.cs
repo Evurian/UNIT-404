@@ -335,6 +335,7 @@ namespace Unit404.Integrante3.Herramientas
 
             Jugador(escena, inicio, nivel);
             Limites(start);
+            Props(nombre.Substring(nombre.IndexOf('_') + 1));
             Vestir(nombre.Substring(nombre.IndexOf('_') + 1));
             Elementos(nombre.Substring(nombre.IndexOf('_') + 1));
             Paisaje(nombre.Substring(nombre.IndexOf('_') + 1));
@@ -473,6 +474,19 @@ namespace Unit404.Integrante3.Herramientas
             }
             foreach (var b in bloques)
             {
+                string prop = PropDe(b.name);
+                if (prop != null)
+                {
+                    // un prop entero llena su bloque (base en el suelo del bloque), sin mosaico
+                    var pf = AssetDatabase.LoadAssetAtPath<GameObject>(carpeta + prefijo + "_" + prop + ".fbx");
+                    if (pf == null) { Debug.LogWarning("Integrante 3: falta el prop " + prefijo + "_" + prop); continue; }
+                    Vector3 pt = PropTam[prop], s = b.localScale;
+                    var kp = Colocar(pf, b, MaterialKit(cultura, prefijo + "_" + prop), new Vector3(s.x / pt.x, s.y / pt.y, s.z / pt.z),
+                                     b.position + b.rotation * (Vector3.down * s.y / 2f));
+                    AjustarBajoCollider(kp, b);
+                    b.GetComponent<MeshRenderer>().enabled = false;
+                    continue;
+                }
                 Vector3 tam = b.localScale;
                 string pieza = PiezaDelKit(b.name, tam);
                 bool arena = pieza == "platform" && b.position.x > ArenaInicioX && b.position.x < ArenaFinX;
@@ -672,6 +686,138 @@ namespace Unit404.Integrante3.Herramientas
             }
         }
 
+        // ======================= Arte: props de cultura (props.py de la skill) =======================
+        // Como Prop/Gate del Integrante 4 en sus niveles 3D: bloques sólidos al borde del camino y puertas (dos pilares y un
+        // dintel) que Vestir viste con el prop de su cultura; el bloque queda como collider. Se colocan solos: se busca el
+        // suelo bajo cada sitio candidato y se descarta si el prop no queda entero sobre él o si taparía algo (recolectables,
+        // enemigos, obstáculos, zonas de viento o de humo). Salen de Art/Herramientas~/props_integrante3.py.
+
+        // Tamaño de cada prop (ancho, alto, fondo): igual que NOMINAL en props_integrante3.py.
+        public static readonly System.Collections.Generic.Dictionary<string, Vector3> PropTam = new System.Collections.Generic.Dictionary<string, Vector3>
+        {
+            { "incensario", new Vector3(1f, 1.5f, 1f) }, { "altarmaya", new Vector3(1.8f, 1f, 1.8f) }, { "jaguar", new Vector3(1.2f, 1.55f, 2.3f) },
+            { "vasijas", new Vector3(1.6f, 1.2f, 1.4f) }, { "serpiente", new Vector3(1.4f, 4.5f, 1.6f) }, { "dintelmaya", new Vector3(8.4f, 1.4f, 1.4f) },
+            { "chacmool", new Vector3(1.1f, 1.2f, 2f) }, { "brasero", new Vector3(1.2f, 1.6f, 1.2f) }, { "piedrasol", new Vector3(2.6f, 2.9f, 0.7f) },
+            { "maguey", new Vector3(2f, 1.2f, 2f) }, { "cabezaserpiente", new Vector3(1.4f, 1.4f, 2f) }, { "aguila", new Vector3(1.2f, 3.4f, 1.2f) },
+            { "dintelazteca", new Vector3(8.4f, 1.4f, 1.4f) },
+            { "intihuatana", new Vector3(1.8f, 2.2f, 1.8f) }, { "qolqa", new Vector3(2.4f, 3f, 2.4f) }, { "aribalos", new Vector3(1.4f, 1.4f, 1.2f) },
+            { "braseroinca", new Vector3(1f, 1.4f, 1f) }, { "llama", new Vector3(0.6f, 2.05f, 1.4f) }, { "jambainca", new Vector3(1.4f, 4f, 1.4f) },
+            { "dintelinca", new Vector3(8.4f, 1.2f, 1.4f) },
+            { "pilalibros", new Vector3(1.4f, 1.6f, 1.2f) }, { "tintero", new Vector3(1f, 1.7f, 1f) }, { "candelabro", new Vector3(0.8f, 2.2f, 0.8f) },
+            { "globo", new Vector3(1f, 2f, 1f) }, { "baul", new Vector3(1.65f, 1.4f, 1f) }, { "columnalibros", new Vector3(1.3f, 4.6f, 1.3f) },
+            { "dintellibro", new Vector3(9f, 1.4f, 1.6f) },
+        };
+
+        struct Decoracion { public string[] borde; public string pilar, dintel, fuego; }
+        static readonly System.Collections.Generic.Dictionary<string, Decoracion> Decoraciones = new System.Collections.Generic.Dictionary<string, Decoracion>
+        {
+            { "Mayas", new Decoracion { borde = new[] { "incensario", "altarmaya", "jaguar", "vasijas" }, pilar = "serpiente", dintel = "dintelmaya", fuego = "incensario" } },
+            { "Aztecas", new Decoracion { borde = new[] { "chacmool", "brasero", "piedrasol", "maguey", "cabezaserpiente" }, pilar = "aguila", dintel = "dintelazteca", fuego = "brasero" } },
+            { "Incas", new Decoracion { borde = new[] { "intihuatana", "qolqa", "aribalos", "braseroinca", "llama" }, pilar = "jambainca", dintel = "dintelinca", fuego = "braseroinca" } },
+            { "Archivo", new Decoracion { borde = new[] { "pilalibros", "tintero", "candelabro", "globo", "baul" }, pilar = "columnalibros", dintel = "dintellibro", fuego = "candelabro" } },
+        };
+
+        static readonly float[] PuertasX = { 12f, 41f, 60f, 81f, 112f, 164f };
+        static int numProp;
+
+        /// <summary>Prop que viste un bloque por su nombre ("Prop_3_jaguar", "Puerta2_I_serpiente"), o null.</summary>
+        public static string PropDe(string bloque)
+        {
+            if (!bloque.StartsWith("Prop_") && !bloque.StartsWith("Puerta")) return null;
+            string k = bloque.Substring(bloque.LastIndexOf('_') + 1);
+            return PropTam.ContainsKey(k) ? k : null;
+        }
+
+        static void Props(string cultura)
+        {
+            if (!Decoraciones.TryGetValue(cultura, out Decoracion dec)) return;
+            string prefijo = cultura.ToLowerInvariant();
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(Arte + cultura + "/" + prefijo + "_" + dec.borde[0] + ".fbx") == null) return;
+            Physics.SyncTransforms();
+            var r = GameObject.Find("Nivel").transform;
+            var inicio = GameObject.Find("PlayerStart").transform.position;
+            var portal = GameObject.Find("PortalLlegada").transform.position;
+            var rnd = new System.Random(cultura.Sum(ch => (int)ch) * 7919);   // estable entre ejecuciones
+            numProp = 0;
+
+            // Puertas: un pilar a cada borde del camino y el dintel encima.
+            int nPuerta = 0;
+            Vector3 ps = PropTam[dec.pilar], ls = PropTam[dec.dintel];
+            float zp = Fondo / 2f - ps.z / 2f - 0.05f;
+            foreach (float x in PuertasX)
+            {
+                if (x > ArenaInicioX - 4f && x < ArenaFinX + 2f) continue;
+                if (!CabeProp(x, zp, ps, out float suelo1) || !CabeProp(x, -zp, ps, out float suelo2) || Mathf.Abs(suelo1 - suelo2) > 0.05f) continue;
+                Vector3 centroDintel = new Vector3(x, suelo1 + ps.y + ls.y / 2f, 0f);
+                if (Physics.CheckBox(centroDintel, new Vector3(ls.z, ls.y, ls.x) * 0.49f, Quaternion.identity, ~0, QueryTriggerInteraction.Collide)) continue;
+                nPuerta++;
+                foreach (int lado in new[] { -1, 1 })
+                {
+                    var p = Solido(r, "Puerta" + nPuerta + "_" + (lado < 0 ? "I" : "D") + "_" + dec.pilar, x, suelo1 + ps.y / 2f, ps.x, ps.y, Muro, lado * zp, ps.z);
+                    if (lado < 0) p.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+                }
+                var d = Solido(r, "Puerta" + nPuerta + "_Dintel_" + dec.dintel, x, centroDintel.y, ls.x, ls.y, Muro, 0f, ls.z);
+                d.transform.rotation = Quaternion.Euler(0f, 90f, 0f);   // cruza el camino
+                Physics.SyncTransforms();
+            }
+
+            // Props al borde del camino, alternando lados; en la arena solo el fuego de las esquinas.
+            int lado2 = 1;
+            for (float x = 6f; x < portal.x - 4f; x += 6.5f)
+            {
+                lado2 = -lado2;
+                if (x > ArenaInicioX - 3f && x < ArenaFinX + 1f) continue;
+                if (Mathf.Abs(x - inicio.x) < 5f) continue;
+                string tipo = dec.borde[rnd.Next(dec.borde.Length)];
+                PonerProp(r, tipo, x + (float)rnd.NextDouble() * 2f - 1f, lado2);
+            }
+            foreach (float x in new[] { ArenaInicioX + 2f, ArenaFinX - 2f })
+                foreach (int lado in new[] { -1, 1 }) PonerProp(r, dec.fuego, x, lado);
+        }
+
+        static void PonerProp(Transform r, string tipo, float x, int lado)
+        {
+            Vector3 t = PropTam[tipo];
+            float z = lado * (Fondo / 2f - t.z / 2f - 0.1f);
+            if (!CabeProp(x, z, t, out float suelo)) return;
+            var go = Solido(r, "Prop_" + (++numProp) + "_" + tipo, x, suelo + t.y / 2f, t.x, t.y, Muro, z, t.z);
+            if (lado < 0) go.transform.rotation = Quaternion.Euler(0f, 180f, 0f);   // los dos lados miran al camino
+            Physics.SyncTransforms();
+        }
+
+        // ¿Cabe un prop de tamaño t con su centro en (x, z)? Busca el suelo: una superficie grande del recorrido (no una copa,
+        // un muro ni una pieza móvil) bajo toda su huella, y el hueco encima libre de cualquier otro collider.
+        static bool CabeProp(float x, float z, Vector3 t, out float suelo)
+        {
+            suelo = 0f;
+            Collider base0 = null;
+            foreach (var esquina in new[] { new Vector2(0f, 0f), new Vector2(-1f, -1f), new Vector2(1f, -1f), new Vector2(-1f, 1f), new Vector2(1f, 1f) })
+            {
+                var o = new Vector3(x + esquina.x * t.x * 0.45f, 60f, z + esquina.y * t.z * 0.45f);
+                // el primer suelo de arriba abajo, atravesando techos, copas y límites (lo que quede encima lo descarta CheckBox)
+                var hits = Physics.RaycastAll(o, Vector3.down, 120f, ~0, QueryTriggerInteraction.Ignore).OrderBy(h => h.distance).Where(h => EsSuelo(h.collider)).ToArray();
+                if (hits.Length == 0) return false;
+                var hit = hits[0];
+                var c = hit.collider;
+                if (base0 == null) { base0 = c; suelo = hit.point.y; }
+                else if (Mathf.Abs(hit.point.y - suelo) > 0.05f) return false;
+            }
+            var centro = new Vector3(x, suelo + t.y / 2f + 0.03f, z);
+            return !Physics.CheckBox(centro, t * 0.5f, Quaternion.identity, ~0, QueryTriggerInteraction.Collide);
+        }
+
+        static bool EsSuelo(Collider c)
+        {
+            var go = c.gameObject;
+            if (go.tag != "Untagged" || go.layer != Capa("Entorno") || !(c is BoxCollider)) return false;
+            if (go.GetComponentInParent<ObstaculoMovil>() != null || go.GetComponentInParent<ObstaculoPendulo>() != null) return false;
+            string n = go.name;
+            if (n.StartsWith("Limites") || n.StartsWith("Prop_") || n.StartsWith("Puerta") || n.StartsWith("Muro") || n.StartsWith("Techo") ||
+                n.StartsWith("Copa") || n.StartsWith("Tronco") || n.StartsWith("Estanteria") || n.StartsWith("Estela")) return false;
+            var b = c.bounds;
+            return b.size.x >= 6f && b.size.z >= 6f;
+        }
+
         // ======================= Arte: paisaje de fondo (backdrops.py de la skill) =======================
         // Como Backdrop/Terrain/CultureDayLook del Integrante 4: tres capas de paisaje (cerca, media, lejos) repetidas a lo
         // largo del nivel a los dos lados del camino 3D, terreno fuera del camino, cielo degradado y bruma de la cultura.
@@ -804,6 +950,98 @@ namespace Unit404.Integrante3.Herramientas
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = amb.bruma;
             RenderSettings.fogDensity = amb.densidad > 0f ? amb.densidad : 0.0055f;
+            NocheArena(cultura, amb);
+        }
+
+        // Noche de la arena (como CultureDayLook/ArenaAmbience del Integrante 4): contraluz, postproceso de día y de noche,
+        // brasas del acento en el suelo de la arena y AmbienteArena para fundir de una a otra al entrar el robot.
+        static void NocheArena(string cultura, Ambiente amb)
+        {
+            ColorUtility.TryParseHtmlString(Acentos[cultura], out Color acento);
+            var cam = Camera.main;
+            var datos = cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>() ?? cam.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            datos.renderPostProcessing = true;
+
+            var sol = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).First(l => l.type == LightType.Directional);
+            sol.name = "Luz_Sol";
+            sol.shadows = LightShadows.Soft;
+            var contra = new GameObject("Luz_Contraluz").AddComponent<Light>();
+            contra.type = LightType.Directional;
+            contra.color = new Color(0.7f, 0.8f, 1f);
+            contra.intensity = 0.25f;
+            contra.transform.rotation = Quaternion.Euler(18f, 180f, 0f);   // desde detrás del paisaje hacia la cámara
+
+            var dia = new GameObject("PostProceso").AddComponent<UnityEngine.Rendering.Volume>();
+            dia.isGlobal = true; dia.weight = 1f; dia.sharedProfile = Perfil(cultura, false);
+            var noche = new GameObject("PostProceso_Arena").AddComponent<UnityEngine.Rendering.Volume>();
+            noche.isGlobal = true; noche.weight = 0f; noche.sharedProfile = Perfil(cultura, true);
+
+            float xm = (ArenaInicioX + ArenaFinX) / 2f, ys = 0f;
+            Physics.SyncTransforms();
+            if (Physics.Raycast(new Vector3(xm, 60f, 0f), Vector3.down, out RaycastHit hit, 120f, ~0, QueryTriggerInteraction.Ignore)) ys = hit.point.y;
+            var brasas = Brasas(new Vector3(xm, ys, 0f), new Vector2(ArenaFinX - ArenaInicioX, Fondo + 6f), acento);
+
+            var a = new GameObject("AmbienteArena").AddComponent<AmbienteArena>();
+            a.arenaInicioX = ArenaInicioX; a.arenaFinX = ArenaFinX;
+            a.sol = sol; a.contraluz = contra; a.camara = cam; a.brasas = brasas; a.volumenDia = dia; a.volumenNoche = noche;
+            a.solDia = sol.color; a.solDiaIntensidad = sol.intensity;
+            a.contraluzDia = contra.color; a.contraluzDiaIntensidad = contra.intensity;
+            a.ambienteDia = RenderSettings.ambientLight; a.brumaDia = RenderSettings.fogColor; a.brumaDiaDensidad = RenderSettings.fogDensity;
+            a.solNoche = Color.Lerp(new Color(0.5f, 0.55f, 0.75f), acento, 0.15f);
+            a.contraluzNoche = acento;
+            a.ambienteNoche = Color.Lerp(new Color(0.03f, 0.03f, 0.04f), acento, 0.08f);
+            a.brumaNoche = Color.Lerp(new Color(0.01f, 0.01f, 0.015f), acento, 0.06f);
+            a.brumaNocheDensidad = 0.02f;
+        }
+
+        static UnityEngine.Rendering.VolumeProfile Perfil(string cultura, bool deNoche)
+        {
+            string ruta = Arte + cultura + "/Materiales/" + cultura.ToLowerInvariant() + (deNoche ? "_noche" : "_dia") + ".asset";
+            AssetDatabase.DeleteAsset(ruta);
+            var p = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>();
+            AssetDatabase.CreateAsset(p, ruta);
+            var bloom = p.Add<UnityEngine.Rendering.Universal.Bloom>(true);
+            bloom.threshold.Override(deNoche ? 0.9f : 1.1f);
+            bloom.intensity.Override(deNoche ? 1.4f : 0.35f);
+            bloom.scatter.Override(deNoche ? 0.7f : 0.6f);
+            p.Add<UnityEngine.Rendering.Universal.Tonemapping>(true).mode.Override(deNoche ? UnityEngine.Rendering.Universal.TonemappingMode.ACES : UnityEngine.Rendering.Universal.TonemappingMode.Neutral);
+            var color = p.Add<UnityEngine.Rendering.Universal.ColorAdjustments>(true);
+            color.postExposure.Override(deNoche ? 0.3f : 0.1f);
+            color.contrast.Override(deNoche ? 15f : 6f);
+            if (!deNoche) color.saturation.Override(8f);
+            if (deNoche) p.Add<UnityEngine.Rendering.Universal.Vignette>(true).intensity.Override(0.38f);
+            foreach (var c in p.components) AssetDatabase.AddObjectToAsset(c, p);
+            EditorUtility.SetDirty(p);
+            return p;
+        }
+
+        static GameObject Brasas(Vector3 centro, Vector2 area, Color color)
+        {
+            var go = new GameObject("Brasas_Arena");
+            go.transform.position = centro;
+            go.transform.rotation = Quaternion.Euler(-90f, 0f, 0f);   // suben
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.startLifetime = 7f;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.3f, 1f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.04f, 0.1f);
+            main.startColor = color * 3f;   // HDR: el bloom las hace brillar
+            main.maxParticles = 1500;
+            main.prewarm = true;
+            var emision = ps.emission;
+            emision.rateOverTime = 120f;
+            var forma = ps.shape;
+            forma.shapeType = ParticleSystemShapeType.Box;
+            forma.scale = new Vector3(area.x, area.y, 0.5f);
+            var ruido = ps.noise;
+            ruido.enabled = true;
+            ruido.strength = 0.4f;
+            string ruta = Arte + "Brasa.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (mat == null) { mat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")); AssetDatabase.CreateAsset(mat, ruta); }
+            go.GetComponent<ParticleSystemRenderer>().sharedMaterial = mat;
+            go.SetActive(false);
+            return go;
         }
 
         static void Terreno(Transform padre, string nombre, Vector3 min, Vector3 max, Material mat)
