@@ -297,9 +297,26 @@ namespace Unit404.Integrante3.Jefes
 
         void EmpujarAlTocar()
         {
+            Golpear();
             Vector3 d = jugador.position - transform.position;
             d.y = 0f;
             Empujar(transform.position, radio + 1.5f, 7f, (d.sqrMagnitude > 0.01f ? d.normalized : -transform.forward) + Vector3.up * 0.4f);
+        }
+
+        /// <summary>Golpe cuerpo a cuerpo: como el jefe se para antes de atravesar al robot, sus colliders no llegan a chocar.
+        /// Un instante aparece un trigger con tag Jefe sobre el robot y el contrato del Integrante 1 (PlayerCollisions) hace
+        /// el resto: quita una vida, respeta la invulnerabilidad y, si el robot va en Embestida, el daño se lo lleva el jefe.</summary>
+        protected void Golpear()
+        {
+            if (jugador == null) return;
+            var g = new GameObject("Golpe_Jefe");
+            g.transform.SetParent(transform, true);
+            g.transform.position = jugador.position;
+            g.tag = "Jefe";
+            var s = g.AddComponent<SphereCollider>();
+            s.isTrigger = true;
+            s.radius = 0.6f / Mathf.Max(0.01f, transform.lossyScale.x);
+            Destroy(g, 0.15f);
         }
 
         /// <summary>Proyectil: capa Proyectil con tag Enemigo; el Escudo espejo lo puede devolver.</summary>

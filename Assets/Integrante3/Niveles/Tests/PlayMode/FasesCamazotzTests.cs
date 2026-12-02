@@ -31,7 +31,9 @@ namespace Unit404.Integrante3.Tests
             jugador.transform.position = new Vector3(140f, 1f, 0f);
             for (int f = 0; f < 120 && !(bool)Base.GetProperty("Activo").GetValue(jefe); f++) yield return null;
 
-            var cuerpo = jefeGo.GetComponentsInChildren<Renderer>(true).Where(r => !r.name.StartsWith("Ojo_")).ToArray();
+            var ojos = jefeGo.GetComponentsInChildren<Renderer>(true).Single(r => r.name.Contains("Ojos"));
+            var ojosOriginales = ojos.sharedMaterials;
+            var cuerpo = jefeGo.GetComponentsInChildren<Renderer>(true).Where(r => r != ojos).ToArray();
             Base.GetMethod("DanoDirecto").Invoke(jefe, new object[] { (float)Base.GetField("vidaMaxima").GetValue(jefe) * 0.4f });
             Assert.AreEqual(2, (int)Base.GetProperty("Fase").GetValue(jefe));
 
@@ -50,14 +52,13 @@ namespace Unit404.Integrante3.Tests
             Assert.IsTrue(siempreVisible, "ya no se apaga el modelo de golpe");
             Assert.Less(minAlfa, 0.5f, "se funde con la oscuridad");
             Assert.IsTrue(cuerpo.SelectMany(r => r.sharedMaterials).Where(m => m != null).All(m => m.renderQueue >= 3000), "materiales transparentes en la fase 2");
-            var ojos = jefeGo.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("Ojo_")).ToArray();
-            Assert.AreEqual(2, ojos.Length);
-            Assert.IsTrue(ojos.All(o => o.gameObject.activeSelf), "los ojos brillan en la oscuridad");
+            Assert.IsTrue(ojos.enabled && ojos.sharedMaterials.All(m => m.renderQueue < 3000 && m.shader.name.Contains("Unlit")), "los ojos del modelo brillan en la oscuridad");
+            Assert.That(ojos.bounds.center.y - jefeGo.transform.position.y, Is.GreaterThan(1.2f), "los ojos están en la cabeza, no en los pies");
 
             System.Type.GetType("GameEvents, Assembly-CSharp").GetMethod("RaisePlayerRespawned").Invoke(null, null);   // reaparecer: vuelve a la fase 1 opaco
             yield return null;
             Assert.IsTrue(cuerpo.SelectMany(r => r.sharedMaterials).Where(m => m != null).All(m => m.renderQueue < 3000), "vuelve a ser opaco");
-            Assert.IsFalse(ojos.Any(o => o.gameObject.activeSelf), "sin ojos fuera de la fase 2");
+            CollectionAssert.AreEqual(ojosOriginales, ojos.sharedMaterials, "ojos normales fuera de la fase 2");
         }
     }
 }

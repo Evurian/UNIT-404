@@ -22,7 +22,7 @@ namespace Unit404.Integrante3.Jefes
         [Tooltip("Segundos que tarda en aparecer o fundirse con la oscuridad.")]
         public float fundido = 0.35f;
         public Color colorOjos = new Color(1f, 0.3f, 0.08f);
-        [Tooltip("Material de los ojos (URP Unlit); lo pone el constructor de niveles.")]
+        [Tooltip("Material de los ojos encendidos en la fase 2 (URP Unlit HDR); lo pone el constructor de niveles.")]
         public Material materialOjos;
 
         protected override string Prefijo => "CMZ_";
@@ -31,8 +31,8 @@ namespace Unit404.Integrante3.Jefes
         Renderer[] cuerpo;
         Material[][] originales, translucidos;
         float alfa = 1f;
-        Transform cabeza;
-        GameObject[] ojos;
+        Renderer ojos;                  // la malla CMZ_Ojos del modelo: va pegada a la cabeza en todas las animaciones
+        Material[] ojosOriginales;
         bool oscuro, chillando;
         float reveladoHasta;
         float luzOriginal;
@@ -42,9 +42,12 @@ namespace Unit404.Integrante3.Jefes
         {
             base.Awake();
             cuerpo = GetComponentsInChildren<Renderer>();
-            foreach (var tr in GetComponentsInChildren<Transform>())
-                if (tr.name.Contains("Cabeza") || tr.name.ToLowerInvariant().Contains("head")) { cabeza = tr; break; }
-            ojos = new[] { Ojo("Ojo_I"), Ojo("Ojo_D") };
+            ojos = System.Array.Find(cuerpo, r => r.name.Contains("Ojos"));
+            if (ojos != null)
+            {
+                ojosOriginales = ojos.sharedMaterials;
+                cuerpo = System.Array.FindAll(cuerpo, r => r != ojos);   // los ojos no se funden: brillan
+            }
             if (luzArena == null) luzArena = FindFirstObjectByType<Light>();
             if (luzArena != null) luzOriginal = luzArena.intensity;
             ambienteOriginal = RenderSettings.ambientLight;
@@ -59,30 +62,13 @@ namespace Unit404.Integrante3.Jefes
             Opacidad(alfa);
         }
 
-        void LateUpdate()
+        // Fase 2: los ojos del modelo pasan a un material Unlit con color HDR (el bloom de la noche los hace brillar).
+        void OjosEncendidos(bool si)
         {
-            if (ojos == null || !oscuro) return;
-            // los ojos siguen a la cabeza (o a lo alto del cuerpo) mirando hacia delante, sin depender de cómo esté orientado el hueso
-            Vector3 c = cabeza != null ? cabeza.position : transform.position + Vector3.up * 2.4f;
-            Vector3 delante = transform.forward * 0.22f, lado = transform.right * 0.09f;
-            ojos[0].transform.position = c + delante - lado + Vector3.up * 0.04f;
-            ojos[1].transform.position = c + delante + lado + Vector3.up * 0.04f;
-        }
-
-        GameObject Ojo(string nombre)
-        {
-            var o = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            o.name = nombre;
-            Destroy(o.GetComponent<Collider>());
-            o.transform.SetParent(transform, true);
-            o.transform.localScale = Vector3.one * 0.08f / Mathf.Max(0.01f, transform.lossyScale.x);
-            var m = materialOjos != null ? materialOjos : new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-            if (materialOjos == null) m.color = colorOjos * 4f;   // HDR: el bloom de la noche los hace brillar
-            var r = o.GetComponent<Renderer>();
-            r.sharedMaterial = m;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            o.SetActive(false);
-            return o;
+            if (ojos == null) return;
+            if (!si) { ojos.sharedMaterials = ojosOriginales; return; }
+            if (materialOjos == null) { materialOjos = new Material(Shader.Find("Universal Render Pipeline/Unlit")); materialOjos.color = colorOjos * 4f; }
+            ojos.sharedMaterials = System.Array.ConvertAll(ojosOriginales, _ => materialOjos);
         }
 
         public void Reveal(float segundos) => reveladoHasta = Time.time + segundos;
@@ -138,7 +124,7 @@ namespace Unit404.Integrante3.Jefes
             if (fase != 2) return;
             oscuro = true;
             Translucido(true);
-            foreach (var o in ojos) o.SetActive(true);
+            OjosEncendidos(true);
             var ambiente = FindFirstObjectByType<AmbienteArena>();
             if (ambiente != null) { ambiente.oscuridad = 0.85f; return; }   // la noche de la arena apaga la caverna
             if (luzArena != null) luzArena.intensity = luzOriginal * 0.12f;
@@ -192,7 +178,7 @@ namespace Unit404.Integrante3.Jefes
         {
             oscuro = false;
             if (originales != null) Translucido(false);
-            if (ojos != null) foreach (var o in ojos) o.SetActive(false);
+            OjosEncendidos(false);
             var ambiente = FindFirstObjectByType<AmbienteArena>();
             if (ambiente != null) { ambiente.oscuridad = 0f; return; }
             if (luzArena != null) luzArena.intensity = luzOriginal;
