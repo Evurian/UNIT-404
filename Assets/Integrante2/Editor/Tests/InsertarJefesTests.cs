@@ -31,6 +31,7 @@ public class InsertarJefesTests
 
     [TestCase("Nivel1_Mesopotamia", "Tiamat", "Assets/Integrante2/Prefabs/Tiamat.prefab")]
     [TestCase("Nivel2_Egipto", "Apofis", "Assets/Integrante2/Prefabs/Apofis.prefab")]
+    [TestCase("Nivel3_Grecia", "Cronos", "Assets/Integrante2/Prefabs/Cronos.prefab")]
     [TestCase("Nivel4_China", "Chiyou", "Assets/Integrante2/Prefabs/Chiyou.prefab")]
     public void Nivel_TieneSuJefeEnLaArenaEnLugarDelMarcador(string escena, string tipo, string prefab)
     {
@@ -50,6 +51,7 @@ public class InsertarJefesTests
 
     [TestCase("Nivel1_Mesopotamia", "Tiamat")]
     [TestCase("Nivel2_Egipto", "Apofis")]
+    [TestCase("Nivel3_Grecia", "Cronos")]
     [TestCase("Nivel4_China", "Chiyou")]
     public void Jefe_ApoyadoEnElSueloDeLaArena(string escena, string tipo)
     {
@@ -58,11 +60,13 @@ public class InsertarJefesTests
         float suelo = InsertarJefes.AlturaSuelo(s, jefe.transform.position.x);
         Assert.AreEqual(suelo, InsertarJefes.Fondo(jefe.GetComponent<Collider>()), 0.02f, "base del jefe en el suelo");
         if (escena.StartsWith("Nivel1")) Assert.AreEqual(10f, suelo, 0.01f, "cima del zigurat");
+        if (escena.StartsWith("Nivel3")) Assert.AreEqual(10f, suelo, 0.01f, "suelo de las ruinas");
         if (escena.StartsWith("Nivel4")) Assert.AreEqual(6f, suelo, 0.01f, "adarve del tramo ancho");
     }
 
     [TestCase("Nivel1_Mesopotamia", "Tiamat")]
     [TestCase("Nivel2_Egipto", "Apofis")]
+    [TestCase("Nivel3_Grecia", "Cronos")]
     [TestCase("Nivel4_China", "Chiyou")]
     public void Jefe_CuerpoYAntorchasDentroDeLaArena(string escena, string tipo)
     {
@@ -77,6 +81,7 @@ public class InsertarJefesTests
 
     [TestCase("Nivel1_Mesopotamia", "Tiamat")]
     [TestCase("Nivel2_Egipto", "Apofis")]
+    [TestCase("Nivel3_Grecia", "Cronos")]
     [TestCase("Nivel4_China", "Chiyou")]
     public void PuertaArena_CubreLaArenaYElCheckpointDeDentro(string escena, string tipo)
     {
@@ -132,6 +137,25 @@ public class InsertarJefesTests
         Assert.AreEqual(2, InsertarJefes.NumeroNivel("Nivel2_Egipto"));
         Assert.AreEqual(0, InsertarJefes.NumeroNivel("Transicion1_Mesopotamia"));
         Assert.IsTrue(InsertarJefes.Jefes.Any(j => j.nivel == 1 && j.marcador == "Tiamat"));
+    }
+
+    // Nivel 3 (3D): Cronos camina hacia el jugador sin salir de las ruinas ni pisar los braseros
+    // (x 127 y 156, a z +-3,4).
+    [Test]
+    public void Nivel3_ArenaAnchaYPersecucionEntreLosBraseros()
+    {
+        Scene s = Abrir("Nivel3_Grecia");
+        Assert.IsTrue(InsertarJefes.EsNivel3D(s), "el nivel 3 es 3D");
+        JefeBase jefe = ElJefe("Cronos");
+        var p = Object.FindObjectsByType<PuertaArena>(FindObjectsSortMode.None)[0];
+        Assert.AreEqual(InsertarJefes.AnchoArena3D, p.GetComponent<BoxCollider>().size.z, 0.01f, "zona de todo el ancho");
+
+        var per = jefe.GetComponent<PersecucionJefe>();
+        Assert.IsNotNull(per, "Cronos persigue al jugador");
+        float x = jefe.transform.position.x;
+        Assert.GreaterOrEqual(x + per.limitesX.x, 127.5f + 1.5f - 0.01f, "no pisa los braseros de la entrada");
+        Assert.LessOrEqual(x + per.limitesX.y, 155.5f - 1.5f + 0.01f, "ni los del fondo");
+        Assert.LessOrEqual(per.limitesZ.y + 1.5f, 4f, "no sale del suelo de 8 m");
     }
 
     // Nivel 4 (3D): la zona de la arena cubre todo el ancho por donde vuela el jugador y Chiyou

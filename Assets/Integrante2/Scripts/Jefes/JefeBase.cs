@@ -55,6 +55,8 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
     public bool empezarAlIniciar = false;
     [Tooltip("Si esta activo, solo recibe dano durante la ventana de castigo.")]
     public bool soloRecibeDanoEnCastigo = false;
+    [Tooltip("Multiplicador del dano mientras esta expuesto (castigo o aturdido). 1 = igual que siempre.")]
+    public float danoExpuesto = 1f;
     public float pausaAlActivarse = 1f;
     public float tiempoCambioDeFase = 1.5f;
 
@@ -275,6 +277,7 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
 
         bool quebrado = Estado == EstadoJefe.Quebrado;
         if (quebrado) cantidad *= danoQuebrado;
+        else if (Expuesto) cantidad *= danoExpuesto;
         Vida = Mathf.Max(0f, Vida - cantidad);
         OnVidaJefeCambiada?.Invoke(this, VidaNormalizada);
         ReproducirSonido(sonidoGolpeRecibido);

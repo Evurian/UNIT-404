@@ -13,12 +13,14 @@ GameObject:
   - component: {fileID: 7345043393194382716}
   - component: {fileID: 506573799244833519}
   - component: {fileID: 3409187284247898341}
+  - component: {fileID: 6810370178917628260}
   - component: {fileID: 59539994228512992}
   - component: {fileID: 8942751849791282891}
   - component: {fileID: 2716742957014761309}
   - component: {fileID: 8510822587086122114}
   - component: {fileID: 4814679720603181282}
   - component: {fileID: 2153189676029349835}
+  - component: {fileID: 75271362794853615}
   m_Layer: 8
   m_Name: Cronos
   m_TagString: Jefe
@@ -204,7 +206,7 @@ MonoBehaviour:
   nombreJefe: Cronos
   vidaMaxima: 80
   fases:
-  - nombre: 'Fase 1: hoz y columnas'
+  - nombre: 'Fase 1: coz y columnas'
     empiezaConVida: 1
     ataques:
     - {fileID: 59539994228512992}
@@ -220,20 +222,48 @@ MonoBehaviour:
     pausaEntreAtaques: 1
     ordenAleatorio: 0
   empezarAlIniciar: 0
-  soloRecibeDanoEnCastigo: 1
+  soloRecibeDanoEnCastigo: 0
+  danoExpuesto: 2
   pausaAlActivarse: 1.5
   tiempoCambioDeFase: 2
   aturdible: 1
   inmunidadTrasAturdir: 3
   colorAturdido: {r: 0.6, g: 0.3, b: 1, a: 1}
+  usaPostura: 0
+  posturaMaxima: 20
+  tiempoQuebrado: 4.3
+  danoQuebrado: 2
+  esperaRecuperarPostura: 3
+  recuperacionPostura: 3
   cuerpo: {fileID: 2596175009324702013}
   colorExpuesto: {r: 1, g: 0.85, b: 0.4, a: 1}
   colorDano: {r: 1, g: 1, b: 1, a: 1}
   sonidoGolpeRecibido: {fileID: 0}
   sonidoDerrota: {fileID: 0}
+  tiempoOcultarAlMorir: 3.5
   reloj: {fileID: 6547474488731289390}
   relojCubierto: {r: 0.35, g: 0.28, b: 0.12, a: 1}
   relojExpuesto: {r: 1, g: 0.85, b: 0.3, a: 1}
+  olaArena: {fileID: 7503932461694485485, guid: debfa482c5af05b4f9fc802b019f0237, type: 3}
+--- !u!114 &6810370178917628260
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 606911181978720165}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4aacc46f7a49fac46b3ba3845ca353d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PersecucionJefe
+  velocidad: 2.48
+  aceleracion: 8
+  distanciaDeGolpe: 10
+  anguloParaCaminar: 40
+  tiempoMaximo: 4
+  limitesX: {x: -21, y: 4}
+  limitesZ: {x: -1.5, y: 1.5}
 --- !u!114 &59539994228512992
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -246,7 +276,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b542b6e9b1686a04b91ed126fef844ae, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AtaqueBarrido
-  nombre: Barrido de hoz
+  nombre: Coz de arena
   tiempoAnuncio: 1
   colorAnuncio: {r: 1, g: 1, b: 0.85, a: 1}
   sonidoAnuncio: {fileID: 0}
@@ -263,6 +293,10 @@ MonoBehaviour:
   fondo: 12
   margen: 0.5
   colorBarrido: {r: 0.85, g: 0.85, b: 0.95, a: 0.45}
+  prefabOla: {fileID: 7503932461694485485, guid: debfa482c5af05b4f9fc802b019f0237, type: 3}
+  apuntarAlJugador: 0
+  anguloMaximo: 60
+  obstaculos: []
 --- !u!114 &8942751849791282891
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -337,7 +371,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b542b6e9b1686a04b91ed126fef844ae, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AtaqueBarrido
-  nombre: Barrido de hoz con eco
+  nombre: Coz de arena con eco
   tiempoAnuncio: 1
   colorAnuncio: {r: 1, g: 1, b: 0.85, a: 1}
   sonidoAnuncio: {fileID: 0}
@@ -354,6 +388,10 @@ MonoBehaviour:
   fondo: 12
   margen: 0.5
   colorBarrido: {r: 0.85, g: 0.85, b: 0.95, a: 0.45}
+  prefabOla: {fileID: 7503932461694485485, guid: debfa482c5af05b4f9fc802b019f0237, type: 3}
+  apuntarAlJugador: 0
+  anguloMaximo: 60
+  obstaculos: []
 --- !u!114 &4814679720603181282
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -401,6 +439,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c457799d3c77c7640a191ad3f291effd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ContactoCuerpoJefe
+--- !u!114 &75271362794853615
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 606911181978720165}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d42b6cd2db3768d46a0b891b6f6f51fc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BarraVidaJefe
+  marco: {fileID: 21300000, guid: 28dd37e655e39dae796b319fc6703da9, type: 3}
+  fondoBarra: {fileID: 21300000, guid: 0ac4460a7d619a571a263ba2b10a4098, type: 3}
+  relleno: {fileID: 21300000, guid: 3396d5ec9ad4b44319b373c2d7363cb1, type: 3}
+  colorVida: {r: 0.85, g: 0.18, b: 0.12, a: 1}
+  colorRastro: {r: 1, g: 0.92, b: 0.7, a: 1}
+  colorTexto: {r: 0.85882354, g: 0.77254903, b: 0.5803922, a: 1}
+  colorVulnerable: {r: 0.45, g: 0.95, b: 1, a: 1}
+  colorPostura: {r: 1, g: 0.78, b: 0.25, a: 1}
+  colorQuebrado: {r: 1, g: 0.95, b: 0.75, a: 1}
+  esperaRastro: 0.4
+  velocidadRastro: 0.6
+  duracionAviso: 2.5
 --- !u!1 &891699666724556741
 GameObject:
   m_ObjectHideFlags: 0
@@ -562,10 +624,10 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.2528132
-  m_Height: 0.8102447
+  m_Radius: 0.25281325
+  m_Height: 0.81024456
   m_Direction: 1
-  m_Center: {x: -0.046091676, y: 0.6323555, z: 0.0031445473}
+  m_Center: {x: -0.046091594, y: 0.63235545, z: 0.003144592}
 --- !u!1 &3427077452109528819
 GameObject:
   m_ObjectHideFlags: 0
@@ -1222,10 +1284,10 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.18934059
-  m_Height: 0.64727527
+  m_Radius: 0.18934077
+  m_Height: 0.6472755
   m_Direction: 1
-  m_Center: {x: -0.037180774, y: 0.43325505, z: -0.117038295}
+  m_Center: {x: -0.037180834, y: 0.43325529, z: -0.117038056}
 --- !u!1 &6753792366807618102
 GameObject:
   m_ObjectHideFlags: 0
@@ -1495,10 +1557,10 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.18215618
-  m_Height: 0.6415944
+  m_Radius: 0.1821562
+  m_Height: 0.64159423
   m_Direction: 1
-  m_Center: {x: -0.031653214, y: 0.49718678, z: 0.055355974}
+  m_Center: {x: -0.0316532, y: 0.49718687, z: 0.055356048}
 --- !u!1 &7540554619859364546
 GameObject:
   m_ObjectHideFlags: 0
@@ -1663,7 +1725,7 @@ CapsuleCollider:
   m_Radius: 0.48742968
   m_Height: 1.316132
   m_Direction: 2
-  m_Center: {x: 0.08511031, y: 0.69582087, z: -0.088360965}
+  m_Center: {x: 0.08511029, y: 0.69582087, z: -0.088360965}
 --- !u!1001 &7410099084637771958
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1724,10 +1786,42 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -5136889962087744826, guid: f5de9aee30db8ac4f8b0ca4e00131eca, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.0160267
+      objectReference: {fileID: 0}
+    - target: {fileID: -5136889962087744826, guid: f5de9aee30db8ac4f8b0ca4e00131eca, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.000000004944186
+      objectReference: {fileID: 0}
+    - target: {fileID: -5136889962087744826, guid: f5de9aee30db8ac4f8b0ca4e00131eca, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.8333863
+      objectReference: {fileID: 0}
+    - target: {fileID: -5136889962087744826, guid: f5de9aee30db8ac4f8b0ca4e00131eca, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.55245864
+      objectReference: {fileID: 0}
     - target: {fileID: -4897461730868011112, guid: f5de9aee30db8ac4f8b0ca4e00131eca, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 3f341fdf8f62d0d46937905b545ff966, type: 2}
+    - target: {fileID: 39639649675506607, guid: f5de9aee30db8ac4f8b0ca4e00131eca, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.072252326
+      objectReference: {fileID: 0}
+    - target: {fileID: 39639649675506607, guid: f5de9aee30db8ac4f8b0ca4e00131eca, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.007068844
+      objectReference: {fileID: 0}
+    - target: {fileID: 788455483304291007, guid: f5de9aee30db8ac4f8b0ca4e00131eca, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.10224843
+      objectReference: {fileID: 0}
+    - target: {fileID: 788455483304291007, guid: f5de9aee30db8ac4f8b0ca4e00131eca, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.061346654
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: f5de9aee30db8ac4f8b0ca4e00131eca, type: 3}
       propertyPath: m_Name
       value: Modelo
@@ -1942,6 +2036,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AnimacionJefe
   jefe: {fileID: 3409187284247898341}
   velocidadAturdido: 0
+  ataques:
+  - ataque: Coz de arena
+    estado: Coz
+  - ataque: Coz de arena con eco
+    estado: Coz
+  - ataque: Columnas
+    estado: Columnas
+  - ataque: Columnas con eco
+    estado: Columnas
+  - ataque: Zonas de tiempo
+    estado: Zonas
+  mezcla: 0.15
+  voltearHaciaElJugador: 1
+  frenteLocal: {x: -1, y: 0, z: 0}
+  velocidadGiro: 90
+  anguloParaGiroAnimado: 100
+  duracionGiro: 1.5
+  sentidoGiro: -1
+  margen2_5D: 1.5
 --- !u!4 &7696614425023166743 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 872057658305094049, guid: f5de9aee30db8ac4f8b0ca4e00131eca, type: 3}

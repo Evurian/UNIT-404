@@ -73,6 +73,7 @@ public static class CrearPrefabsJefes
         // Titan del tiempo (GDD 8.3).
         GameObject go = Capsula("Cronos", new Vector3(3f, 3.5f, 3f), new Color(0.45f, 0.42f, 0.38f));
         Cronos c = go.AddComponent<Cronos>();
+        c.olaArena = CrearOlas.Arena();                 // antes de Configurar: la coz la copia
         c.Configurar();
         // El reloj se colorea con MaterialPropertyBlock: basta un material sin luz blanco guardado.
         Material materialReloj = MaterialSinLuz("Cronos_Reloj", Color.white);
@@ -90,6 +91,14 @@ public static class CrearPrefabsJefes
             Object.DestroyImmediate(c.reloj.gameObject);
             c.reloj = relojModelo.GetComponent<Renderer>();
             c.reloj.sharedMaterial = materialReloj;
+        }
+        if (modelo != null)
+        {
+            // Animaciones de accion (coz, columnas, zonas) y giro; desaparece al terminar la muerte.
+            var anim = modelo.GetComponent<AnimacionJefe>();
+            anim.ataques = ConfigurarModeloCronos.Ataques;
+            PrepararGiro(anim, modelo, ConfigurarModeloCronos.RutaFbx, "head");
+            c.tiempoOcultarAlMorir = ConfigurarModeloCronos.DuracionMuerte + 0.5f;
         }
         // Crin, cola de pelo y chispas no chocan: son mechones y particulas.
         PonerCuerpo(go, modelo, "mane", "tail", "Crin", "Cola", "Chispas", "Ojo", "Parpado", "Reloj");

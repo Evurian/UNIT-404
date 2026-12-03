@@ -14,7 +14,7 @@ using UnityEngine.SceneManagement;
 // Se puede correr las veces que haga falta: reemplaza el jefe y el activador que ya hubiera.
 // Para que no se pierdan al regenerar los niveles, LevelSceneBuilder.BuildAll puede llamar a
 // InsertarJefes.Run() despues de InsertarJugador.Run().
-// Niveles 1, 2 y 4 (Cronos, nivel 3, cuando tenga sus animaciones).
+// Niveles 1, 2, 3 y 4.
 public static class InsertarJefes
 {
     public const string NombreActivador = "ActivadorJefe";
@@ -31,6 +31,7 @@ public static class InsertarJefes
     {
         new Jefe(1, "Tiamat", "Assets/Integrante2/Prefabs/Tiamat.prefab"),
         new Jefe(2, "Apofis", "Assets/Integrante2/Prefabs/Apofis.prefab"),
+        new Jefe(3, "Cronos", "Assets/Integrante2/Prefabs/Cronos.prefab"),   // 3D: camina hacia el jugador
         new Jefe(4, "Chiyou", "Assets/Integrante2/Prefabs/Chiyou.prefab"),   // 3D: camina hacia el jugador
     };
 

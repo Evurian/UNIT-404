@@ -4,7 +4,7 @@ using UnityEngine;
 // Barrido: una franja baja que recorre el suelo desde el jefe hacia el jugador.
 // Hay que esquivarla por arriba. El anuncio (tiempoAnuncio) es el momento en que el jefe
 // levanta la cola o el arma.
-// Ejemplos: coletazo de Tiamat, hoz de Cronos.
+// Ejemplos: coletazo de Tiamat, coz de arena de Cronos.
 // Con "apuntarAlJugador" (tajo de Chiyou) no va por el suelo: sale del jefe hacia donde esta el
 // jugador al soltar el golpe, tambien en altura, y sigue recto sin perseguirlo. Si el jugador se
 // queda quieto (aunque sea en el aire) le llega; si se mueve a tiempo, lo esquiva.

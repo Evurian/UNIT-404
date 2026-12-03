@@ -106,14 +106,19 @@ public class CronosTests
         Assert.AreEqual("Cronos", c.nombreJefe);
         Assert.AreEqual(2, c.fases.Length, "2 fases");
         Assert.AreEqual(0.5f, c.fases[1].empiezaConVida, 0.001f, "la fase 2 empieza a mitad de vida");
-        Assert.IsTrue(c.soloRecibeDanoEnCastigo, "solo recibe dano con el reloj expuesto");
+        Assert.IsFalse(c.soloRecibeDanoEnCastigo, "recibe dano en todo momento (salvo en el cambio de fase)");
+        Assert.AreEqual(2f, c.danoExpuesto, 0.001f, "y el doble con el reloj expuesto");
 
-        var barrido = Ataque<AtaqueBarrido>(c.fases[0], "Barrido de hoz");
+        var barrido = Ataque<AtaqueBarrido>(c.fases[0], "Coz de arena");
         var columnas = Ataque<AtaqueProyectil>(c.fases[0], "Columnas");
-        Assert.IsNotNull(barrido, "fase 1: barrido de hoz");
+        Assert.IsNotNull(barrido, "fase 1: coz de arena (el barrido de hoz del GDD)");
         Assert.IsNotNull(columnas, "fase 1: arroja columnas");
-        Assert.AreEqual(2f, barrido.ventanaCastigo, 0.001f, "la hoz queda clavada 2 s");
-        Assert.Greater(barrido.ventanaCastigo, columnas.ventanaCastigo, "el castigo grande es tras el barrido");
+        Assert.IsFalse(barrido.apuntarAlJugador, "la arena va por el suelo: se salta");
+        Assert.AreEqual(2f, barrido.ventanaCastigo, 0.001f, "tras la coz jadea 2 s con el reloj a la vista");
+        Assert.Greater(barrido.ventanaCastigo, columnas.ventanaCastigo, "el castigo grande es tras la coz");
+        var per = c.GetComponent<PersecucionJefe>();
+        Assert.IsNotNull(per, "nivel 3D: camina hacia el jugador entre ataques");
+        Assert.AreEqual(Cronos.VelocidadCaminar, per.velocidad, 0.001f);
         Assert.AreEqual(PrimitiveType.Cylinder, columnas.formaPrueba);
         Assert.Greater(columnas.gravedad, 0f, "las columnas caen en arco");
 
@@ -125,12 +130,12 @@ public class CronosTests
     }
 
     [UnityTest]
-    public IEnumerator Reloj_SoloRecibeDanoTrasElBarrido()
+    public IEnumerator Reloj_DanoSiempreYDobleConElRelojExpuesto()
     {
         Cronos c = CrearCronos();
         c.pausaAlActivarse = 0f;
         yield return null;
-        var barrido = Ataque<AtaqueBarrido>(c.fases[0], "Barrido de hoz");
+        var barrido = Ataque<AtaqueBarrido>(c.fases[0], "Coz de arena");
         foreach (AtaqueBase a in c.GetComponents<AtaqueBase>()) a.enabled = a == barrido;
         barrido.tiempoAnuncio = 0.05f;
         barrido.velocidad = 200f;
@@ -139,7 +144,7 @@ public class CronosTests
         c.Activar();
         yield return CuadrosDelJuego(2);
         c.TakeDamage(10f);
-        Assert.AreEqual(c.vidaMaxima, c.Vida, "con el reloj cubierto no recibe dano");
+        Assert.AreEqual(c.vidaMaxima - 10f, c.Vida, 0.001f, "con el reloj cubierto tambien recibe dano");
         Assert.IsFalse(c.RelojExpuesto);
 
         yield return EsperarHasta(() => c.Estado == EstadoJefe.Castigo, 3f);
@@ -150,12 +155,13 @@ public class CronosTests
         Assert.Less(Mathf.Abs(brillo.r - c.relojExpuesto.r) + Mathf.Abs(brillo.g - c.relojExpuesto.g)
                     + Mathf.Abs(brillo.b - c.relojExpuesto.b), 0.01f, "y brilla");
 
+        float antes = c.Vida;
         c.TakeDamage(10f);
-        Assert.AreEqual(c.vidaMaxima - 10f, c.Vida, 0.001f, "con el reloj expuesto si recibe dano");
+        Assert.AreEqual(antes - 20f, c.Vida, 0.001f, "con el reloj expuesto recibe el doble");
 
         yield return Esperar(2.2f);
         yield return CuadrosDelJuego(2);
-        Assert.AreNotEqual(EstadoJefe.Castigo, c.Estado, "la hoz se suelta a los 2 s");
+        Assert.AreNotEqual(EstadoJefe.Castigo, c.Estado, "a los 2 s se recupera de la coz");
         Assert.IsFalse(c.RelojExpuesto);
     }
 
