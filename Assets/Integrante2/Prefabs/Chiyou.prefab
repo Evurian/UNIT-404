@@ -355,6 +355,8 @@ MonoBehaviour:
   margen: 0.5
   colorBarrido: {r: 0.2, g: 0.6, b: 1, a: 0.45}
   prefabOla: {fileID: 466526977059772752, guid: db282fb4e7aaa9d4393d54ae40c54821, type: 3}
+  apuntarAlJugador: 1
+  anguloMaximo: 60
 --- !u!114 &465889153150572424
 MonoBehaviour:
   m_ObjectHideFlags: 0

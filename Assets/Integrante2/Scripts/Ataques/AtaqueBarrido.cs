@@ -5,6 +5,9 @@ using UnityEngine;
 // Hay que esquivarla por arriba. El anuncio (tiempoAnuncio) es el momento en que el jefe
 // levanta la cola o el arma.
 // Ejemplos: coletazo de Tiamat, hoz de Cronos.
+// Con "apuntarAlJugador" (tajo de Chiyou) no va por el suelo: sale del jefe hacia donde esta el
+// jugador al soltar el golpe, tambien en altura, y sigue recto sin perseguirlo. Si el jugador se
+// queda quieto (aunque sea en el aire) le llega; si se mueve a tiempo, lo esquiva.
 public class AtaqueBarrido : AtaqueBase
 {
     [Header("Franja")]
@@ -25,21 +28,34 @@ public class AtaqueBarrido : AtaqueBase
     [Tooltip("Aspecto de la franja (ola de agua, ola de arena; prefab de 1 m con OlaVisual). " +
              "Se escala a fondo x alto x grosor. Vacio = caja transparente de prueba.")]
     public GameObject prefabOla;
+    [Tooltip("Sale hacia la posicion del jugador al soltar el golpe (tambien en altura) y sigue recto, " +
+             "sin perseguirlo. Desactivado = a ras de suelo, solo en horizontal.")]
+    public bool apuntarAlJugador = false;
+    [Tooltip("Inclinacion maxima (grados sobre la horizontal) al apuntar a un jugador en el aire.")]
+    public float anguloMaximo = 60f;
 
     GameObject indicador;
 
     protected override IEnumerator Golpear(JefeBase jefe, Transform objetivo)
     {
-        Vector3 direccion = jefe.Plano(objetivo.position - jefe.Posicion);
-        direccion.y = 0f;
+        Vector3 alJugador = jefe.Plano(objetivo.position - jefe.Posicion);
+        Vector3 direccion = new Vector3(alJugador.x, 0f, alJugador.z);
         if (direccion.sqrMagnitude < 0.0001f) direccion = Vector3.left;
         direccion.Normalize();
-        Quaternion giro = Quaternion.LookRotation(direccion);
+        if (apuntarAlJugador)
+        {
+            // Hacia donde esta ahora (no se corrige despues), con la inclinacion limitada.
+            float inclinacion = Mathf.Atan2(alJugador.y, new Vector2(alJugador.x, alJugador.z).magnitude) * Mathf.Rad2Deg;
+            inclinacion = Mathf.Clamp(inclinacion, -anguloMaximo, anguloMaximo) * Mathf.Deg2Rad;
+            direccion = direccion * Mathf.Cos(inclinacion) + Vector3.up * Mathf.Sin(inclinacion);
+        }
+        // Apuntada, la onda se inclina hacia el jugador (el corte va hacia el).
+        Quaternion giro = Quaternion.LookRotation(direccion, Vector3.up);
 
         Collider propio = jefe.GetComponent<Collider>();
         float baseY = propio != null ? propio.bounds.min.y : jefe.Posicion.y;
-        Vector3 inicio = jefe.Posicion;
-        inicio.y = baseY + alturaSobreLaBase + alto * 0.5f;
+        Vector3 inicio = jefe.Posicion;                     // apuntada: sale del centro del jefe
+        if (!apuntarAlJugador) inicio.y = baseY + alturaSobreLaBase + alto * 0.5f;
 
         if (prefabOla != null)
         {

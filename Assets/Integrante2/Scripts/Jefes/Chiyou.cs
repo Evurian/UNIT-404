@@ -175,7 +175,8 @@ public class Chiyou : JefeBase
         hachazo.duracionActiva = 0.3f;
 
         var tajo = gameObject.AddComponent<AtaqueBarrido>();
-        // Tajo horizontal: la onda del barrido del hacha (media luna roja) recorre el suelo.
+        // Tajo horizontal: la onda del barrido del hacha (media luna roja) sale hacia donde esta el
+        // robot al soltar el golpe, tambien en el aire, y sigue recta: si se queda quieto le llega.
         tajo.nombre = "Tajo";
         tajo.arma = hacha;
         tajo.tiempoAnuncio = 0.6f;
@@ -185,6 +186,7 @@ public class Chiyou : JefeBase
         tajo.alto = 2.5f;
         tajo.fondo = 10f;
         tajo.prefabOla = ondaTajo;
+        tajo.apuntarAlJugador = true;
 
         fases = new[]
         {

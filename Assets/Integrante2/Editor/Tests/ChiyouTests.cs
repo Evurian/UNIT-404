@@ -248,6 +248,54 @@ public class ChiyouTests
         Assert.IsTrue(c.CuerpoVisible && c.hacha.enabled, "todo vuelve a verse");
     }
 
+    // ---------------------------------------------------------------- tajo apuntado
+
+    int golpesAlJugador;
+    void ContarGolpe() { golpesAlJugador++; }
+
+    // Solo el Tajo, con anuncio corto, contra el jugador donde este. alSoltar se llama justo
+    // despues de que sale la onda.
+    IEnumerator LanzarTajo(Chiyou c, System.Action alSoltar)
+    {
+        var tajo = c.GetComponents<AtaqueBarrido>().First(a => a.nombre == "Tajo");
+        Assert.IsTrue(tajo.apuntarAlJugador, "el tajo se apunta al robot");
+        tajo.enabled = true;
+        tajo.tiempoAnuncio = 0.1f;
+        golpesAlJugador = 0;
+        GameEvents.OnPlayerHit += ContarGolpe;
+        try
+        {
+            bool fin = false;
+            c.StartCoroutine(Envolver(tajo.Ejecutar(c, jugador.transform), () => fin = true));
+            yield return EsperarHasta(() => tajo.Anunciando, 1f);
+            yield return EsperarHasta(() => !tajo.Anunciando, 1f);
+            yield return CuadrosDelJuego(1);
+            alSoltar?.Invoke();
+            yield return EsperarHasta(() => fin, 4f);
+            Assert.IsTrue(fin, "el tajo termina");
+        }
+        finally { GameEvents.OnPlayerHit -= ContarGolpe; }
+    }
+
+    [UnityTest]
+    public IEnumerator Tajo_LeLlegaAlRobotQuietoEnElAire()
+    {
+        Chiyou c = CrearChiyou();
+        jugador.transform.position = new Vector3(-9f, 9f, 0f);      // 5,5 m sobre el centro de Chiyou
+        yield return LanzarTajo(c, null);
+        Assert.AreEqual(1, golpesAlJugador, "quieto en el aire, el tajo le llega");
+    }
+
+    [UnityTest]
+    public IEnumerator Tajo_NoLoPersigueSiSeMueve()
+    {
+        Chiyou c = CrearChiyou();
+        jugador.transform.position = new Vector3(-9f, 9f, 0f);
+        // Recien soltado el golpe, el robot baja 5 m: el tajo sigue hacia donde estaba.
+        yield return LanzarTajo(c, () => jugador.transform.position = new Vector3(-9f, 4f, 0f));
+        Assert.AreEqual(0, golpesAlJugador, "se movio a tiempo y lo esquiva");
+    }
+
     // ---------------------------------------------------------------- prefab
 
     [Test]
