@@ -174,4 +174,47 @@ public class ChiyouPersecucionTests
         Assert.AreNotEqual(EstadoJefe.Inactivo, ch.Estado, "la puerta de la arena lo activa");
         Assert.Less(ch.Posicion.x, x0 - 3f, "camina hacia el jugador por el adarve");
     }
+
+    // En el nivel 4 el pulso del jugador le quita vida en la ventana de castigo (y no fuera de ella:
+    // Chiyou solo recibe dano expuesto).
+    [UnityTest]
+    public IEnumerator EnJuego_Nivel4_ElPulsoLeQuitaVidaEnElCastigo()
+    {
+        yield return null;
+        Chiyou ch = Object.FindFirstObjectByType<Chiyou>();
+        GameObject j = GameObject.FindGameObjectWithTag(Tags.Player);
+        var rb = j.GetComponent<Rigidbody>();
+        if (rb != null) rb.isKinematic = true;
+        // Lejos del Mastil_1 (x 130, en medio de la arena): tapa los disparos que pasan por el.
+        Vector3 dentro = new Vector3(140f, ch.Posicion.y + 2f, 4f);
+
+        float fin = Time.realtimeSinceStartup + 25f;
+        while (Time.realtimeSinceStartup < fin && ch.Estado != EstadoJefe.Castigo)
+        {
+            Time.timeScale = 1f;
+            j.transform.position = dentro;
+            yield return null;
+        }
+        Assert.AreEqual(EstadoJefe.Castigo, ch.Estado, "llega a la ventana de castigo");
+
+        // Disparos como ChipAbilities.Pulse (desde delante del robot, con el jefe fijado), uno cada
+        // 0,3 s mientras dure el castigo, como haria el jugador.
+        float vida = ch.Vida;
+        float siguiente = 0f;
+        
+        while (ch.Estado == EstadoJefe.Castigo && ch.Vida >= vida)
+        {
+            j.transform.position = dentro;
+            if (Time.time >= siguiente)
+            {
+                Vector3 centro = TargetLock.CenterOf(ch.transform);
+                Vector3 desde = j.transform.position + (centro - j.transform.position).normalized * 0.8f;
+                PulseProjectile.Spawn(desde, (centro - desde).normalized, 1f, j.transform, ch.transform, false);
+                siguiente = Time.time + 0.3f;
+            }
+            yield return null;
+        }
+        Assert.Less(ch.Vida, vida, "el pulso le quita vida (estado " + ch.Estado + ")");
+    }
+
 }
