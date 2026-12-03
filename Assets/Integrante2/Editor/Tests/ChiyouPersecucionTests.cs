@@ -12,6 +12,7 @@ using UnityEngine.TestTools;
 public class ChiyouPersecucionTests
 {
     const string RutaPrefab = "Assets/Integrante2/Prefabs/Chiyou.prefab";
+    const string RutaNivel4 = "Assets/Integrante4/Scenes/Nivel4_China.unity";
 
     [Test]
     public void Prefab_TienePersecucionAVelocidadDelClip()
@@ -46,7 +47,13 @@ public class ChiyouPersecucionTests
     public IEnumerator Preparar()
     {
         if (!TestContext.CurrentContext.Test.Name.StartsWith("EnJuego_")) yield break;
-        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
+        if (TestContext.CurrentContext.Test.Name.Contains("Nivel4"))
+        {
+            if (!System.IO.File.Exists(RutaNivel4)) Assert.Ignore("No existe " + RutaNivel4);
+            UnityEditor.SceneManagement.EditorSceneManager.OpenScene(RutaNivel4, UnityEditor.SceneManagement.OpenSceneMode.Single);
+        }
+        else
+            UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
         yield return new EnterPlayMode();
     }
 
@@ -138,5 +145,33 @@ public class ChiyouPersecucionTests
         yield return Durante(1.5f, () => { });
         Assert.AreEqual(inicio.x, ch.Posicion.x, 0.01f, "en 2.5D espera quieto como siempre");
         Assert.AreNotEqual(AnimacionJefe.EstadoCaminar, jefeObj.GetComponentInChildren<AnimacionJefe>().UltimoEstado);
+    }
+
+    // En el nivel de verdad (InsertarJefes lo pone ahi): el jugador entra a la arena y Chiyou se le acerca.
+    [UnityTest]
+    public IEnumerator EnJuego_Nivel4_ChiyouVaHaciaElJugador()
+    {
+        yield return null;
+        Time.timeScale = 1f;
+        Chiyou ch = Object.FindFirstObjectByType<Chiyou>();
+        Assert.IsNotNull(ch, "Chiyou esta en Nivel4_China (InsertarJefes)");
+        GameObject j = GameObject.FindGameObjectWithTag(Tags.Player);
+        Assert.IsNotNull(j, "el nivel tiene jugador");
+        var rb = j.GetComponent<Rigidbody>();
+        if (rb != null) rb.isKinematic = true;          // flota quieto dentro de la arena
+        Vector3 dentro = new Vector3(128f, ch.Posicion.y + 4f, 0f);
+        j.transform.position = dentro;
+        if (rb != null) rb.position = dentro;
+        float x0 = ch.Posicion.x;
+
+        float fin = Time.realtimeSinceStartup + 8f;
+        while (Time.realtimeSinceStartup < fin && ch.Posicion.x > x0 - 3f)
+        {
+            Time.timeScale = 1f;                        // por si una cinematica o la narracion pausan
+            j.transform.position = dentro;
+            yield return null;
+        }
+        Assert.AreNotEqual(EstadoJefe.Inactivo, ch.Estado, "la puerta de la arena lo activa");
+        Assert.Less(ch.Posicion.x, x0 - 3f, "camina hacia el jugador por el adarve");
     }
 }

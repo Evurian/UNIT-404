@@ -14,7 +14,7 @@ using UnityEngine.SceneManagement;
 // Se puede correr las veces que haga falta: reemplaza el jefe y el activador que ya hubiera.
 // Para que no se pierdan al regenerar los niveles, LevelSceneBuilder.BuildAll puede llamar a
 // InsertarJefes.Run() despues de InsertarJugador.Run().
-// Por ahora solo los niveles 1 y 2 (Cronos y Chiyou cuando tengan sus animaciones).
+// Niveles 1, 2 y 4 (Cronos, nivel 3, cuando tenga sus animaciones).
 public static class InsertarJefes
 {
     public const string NombreActivador = "ActivadorJefe";
@@ -31,6 +31,7 @@ public static class InsertarJefes
     {
         new Jefe(1, "Tiamat", "Assets/Integrante2/Prefabs/Tiamat.prefab"),
         new Jefe(2, "Apofis", "Assets/Integrante2/Prefabs/Apofis.prefab"),
+        new Jefe(4, "Chiyou", "Assets/Integrante2/Prefabs/Chiyou.prefab"),   // 3D: camina hacia el jugador
     };
 
     [MenuItem("UNIT-404/Integrante 2/Insertar jefes en niveles")]
@@ -151,6 +152,16 @@ public static class InsertarJefes
         return alto;
     }
 
+    public const float AnchoArena3D = 28f;
+
+    public static bool EsNivel3D(Scene escena)
+    {
+        foreach (GameObject raiz in escena.GetRootGameObjects())
+            foreach (LevelSettings ls in raiz.GetComponentsInChildren<LevelSettings>(true))
+                return ls.mode == FlightMode.Mode3D;
+        return false;
+    }
+
     static void ConectarPuerta(Scene escena, JefeBase jefe)
     {
         Transform puerta = null;
@@ -171,8 +182,11 @@ public static class InsertarJefes
         go.transform.SetParent(puerta, false);
         var caja = go.AddComponent<BoxCollider>();
         caja.isTrigger = true;
+        // En los niveles 3D el jugador vuela a lo ancho (adarve de 8 m y senderos laterales a z +-9..12):
+        // la zona cubre todo ese fondo.
+        float fondo = EsNivel3D(escena) ? AnchoArena3D : 2f;
         caja.center = new Vector3(largo / 2f, 4.5f, 0f);
-        caja.size = new Vector3(largo, 11f, 2f);
+        caja.size = new Vector3(largo, 11f, fondo);
         var p = go.AddComponent<PuertaArena>();
         p.jefe = jefe;
         p.mostrarFranja = false;
