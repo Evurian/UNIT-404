@@ -23,7 +23,6 @@ GameObject:
   - component: {fileID: 3904958425364679429}
   - component: {fileID: 2663803450708191750}
   - component: {fileID: 4716001008919887142}
-  - component: {fileID: 8699790489611772816}
   - component: {fileID: 7204265612604286718}
   m_Layer: 8
   m_Name: Chiyou
@@ -224,7 +223,6 @@ MonoBehaviour:
     - {fileID: 3904958425364679429}
     - {fileID: 2663803450708191750}
     - {fileID: 4716001008919887142}
-    - {fileID: 8699790489611772816}
     pausaEntreAtaques: 1
     ordenAleatorio: 1
   empezarAlIniciar: 0
@@ -234,6 +232,12 @@ MonoBehaviour:
   aturdible: 1
   inmunidadTrasAturdir: 3
   colorAturdido: {r: 0.6, g: 0.3, b: 1, a: 1}
+  usaPostura: 1
+  posturaMaxima: 20
+  tiempoQuebrado: 4.2916665
+  danoQuebrado: 2
+  esperaRecuperarPostura: 3
+  recuperacionPostura: 3
   cuerpo: {fileID: 8770085800219867550}
   colorExpuesto: {r: 1, g: 0.6, b: 0.3, a: 1}
   colorDano: {r: 1, g: 1, b: 1, a: 1}
@@ -357,6 +361,8 @@ MonoBehaviour:
   prefabOla: {fileID: 466526977059772752, guid: db282fb4e7aaa9d4393d54ae40c54821, type: 3}
   apuntarAlJugador: 1
   anguloMaximo: 60
+  obstaculos:
+  - Mastil
 --- !u!114 &465889153150572424
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -460,7 +466,7 @@ MonoBehaviour:
   golpes:
   - {fileID: 5376264874092640910}
   - {fileID: 242712980762060548}
-  escalaAnuncioGolpes: 0.75
+  escalaAnuncioGolpes: 1
   pausaEntreGolpes: 0.25
 --- !u!114 &2663803450708191750
 MonoBehaviour:
@@ -486,7 +492,7 @@ MonoBehaviour:
   golpes:
   - {fileID: 8844663620534627381}
   - {fileID: 5376264874092640910}
-  escalaAnuncioGolpes: 0.75
+  escalaAnuncioGolpes: 1
   pausaEntreGolpes: 0.25
 --- !u!114 &4716001008919887142
 MonoBehaviour:
@@ -513,34 +519,7 @@ MonoBehaviour:
   - {fileID: 242712980762060548}
   - {fileID: 8844663620534627381}
   - {fileID: 5376264874092640910}
-  escalaAnuncioGolpes: 0.75
-  pausaEntreGolpes: 0.25
---- !u!114 &8699790489611772816
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 811983729885175748}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: aab97f526f7c91c4cac6204c59d965fb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AtaqueCombinacion
-  nombre: Embestida, embestida y hachazo (niebla)
-  tiempoAnuncio: 0.3
-  colorAnuncio: {r: 0.9, g: 0.75, b: 0.4, a: 1}
-  sonidoAnuncio: {fileID: 0}
-  arma: {fileID: 0}
-  ventanaCastigo: 2
-  repeticiones: 0
-  retrasoRepeticion: 1
-  colorRepeticion: {r: 0.7, g: 0.5, b: 1, a: 1}
-  golpes:
-  - {fileID: 5376264874092640910}
-  - {fileID: 5376264874092640910}
-  - {fileID: 8844663620534627381}
-  escalaAnuncioGolpes: 0.75
+  escalaAnuncioGolpes: 1
   pausaEntreGolpes: 0.25
 --- !u!114 &7204265612604286718
 MonoBehaviour:
@@ -561,6 +540,8 @@ MonoBehaviour:
   colorRastro: {r: 1, g: 0.92, b: 0.7, a: 1}
   colorTexto: {r: 0.85882354, g: 0.77254903, b: 0.5803922, a: 1}
   colorVulnerable: {r: 0.45, g: 0.95, b: 1, a: 1}
+  colorPostura: {r: 1, g: 0.78, b: 0.25, a: 1}
+  colorQuebrado: {r: 1, g: 0.95, b: 0.75, a: 1}
   esperaRastro: 0.4
   velocidadRastro: 0.6
   duracionAviso: 2.5

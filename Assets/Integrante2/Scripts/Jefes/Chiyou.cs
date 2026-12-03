@@ -14,6 +14,10 @@ using UnityEngine;
 //            entonces se le ve).
 //   Dano (balance 2026-12-02): recibe dano en todo momento salvo en el cambio de fase
 //            (tiempoCambioDeFase, cuando levanta la niebla).
+//   Postura (2026-12-03): el dano llena una barra; llena, Chiyou queda quebrado ~4,3 s (de rodillas
+//            con el hacha clavada, clip "Quebrado"), expuesto y con dano doble.
+//   Alivio (2026-12-03): en la niebla los anuncios duran lo mismo que en la fase 1, sin la
+//            combinacion de doble embestida, y el tajo se rompe contra los mastiles de la arena.
 //   Recompensa: chip Cronoespada (la entrega el Integrante 1 al escuchar OnBossDefeated).
 //
 // Si "fases" esta vacio al empezar, se configura sola con los valores del GDD.
@@ -140,6 +144,13 @@ public class Chiyou : JefeBase
         soloRecibeDanoEnCastigo = false;             // dano siempre; inmune solo en el cambio de fase
         colorExpuesto = new Color(1f, 0.6f, 0.3f);
 
+        usaPostura = true;
+        posturaMaxima = 20f;                         // ~20 pulsos (1 de dano cada uno)
+        tiempoQuebrado = 103f / 24f;                 // clip Quebrado: cuadros 531-634 a 24 fps
+        danoQuebrado = 2f;
+        esperaRecuperarPostura = 3f;
+        recuperacionPostura = 3f;
+
         foreach (AtaqueBase viejo in GetComponents<AtaqueBase>()) Borrar(viejo);
         CrearArmas();
 
@@ -187,6 +198,7 @@ public class Chiyou : JefeBase
         tajo.fondo = 10f;
         tajo.prefabOla = ondaTajo;
         tajo.apuntarAlJugador = true;
+        tajo.obstaculos = new[] { "Mastil" };         // Mastil_1 del nivel 4: cobertura contra el tajo
 
         fases = new[]
         {
@@ -201,10 +213,10 @@ public class Chiyou : JefeBase
                            ordenAleatorio = true,
                            ataques = new AtaqueBase[]
                            {
-                               Combinacion("Embestida y tajo (niebla)", 0.75f, estocada, tajo),
-                               Combinacion("Hachazo y embestida (niebla)", 0.75f, hachazo, estocada),
-                               Combinacion("Tajo, hachazo y embestida (niebla)", 0.75f, tajo, hachazo, estocada),
-                               Combinacion("Embestida, embestida y hachazo (niebla)", 0.75f, estocada, estocada, hachazo),
+                               // Alivio: anuncios normales (no se le ve: ya es bastante) y sin doble embestida.
+                               Combinacion("Embestida y tajo (niebla)", 1f, estocada, tajo),
+                               Combinacion("Hachazo y embestida (niebla)", 1f, hachazo, estocada),
+                               Combinacion("Tajo, hachazo y embestida (niebla)", 1f, tajo, hachazo, estocada),
                            } },
         };
     }

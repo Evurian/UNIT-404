@@ -10,6 +10,8 @@ using UnityEngine;
 //  - Caminar: en los niveles 3D, mientras PersecucionJefe acerca el jefe al jugador.
 //  - Golpe: cuando el jefe pierde vida se reproduce "Golpe" en la capa aditiva "Golpe".
 //  - Muerte: al ser derrotado se pasa a "Muerte" (JefeBase.tiempoOcultarAlMorir deja verla).
+//  - Quebrado: con la postura rota (JefeBase.usaPostura) se pasa a "Quebrado" (cae de rodillas y se
+//    levanta; dura lo mismo que JefeBase.tiempoQuebrado). Mientras tanto no se voltea ni camina.
 //  - Al reiniciarse la pelea (el jugador murio) vuelve al Idle.
 //  - Volteo: mientras espera o anuncia un ataque, el modelo se gira hacia el jugador (en 2.5D solo
 //    mira a la izquierda o a la derecha). Para vueltas grandes reproduce "Giro" (el cuerpo adelanta
@@ -33,6 +35,7 @@ public class AnimacionJefe : MonoBehaviour
     public const string CapaGolpe = "Golpe";
     public const string EstadoGiro = "Giro";
     public const string EstadoCaminar = "Caminar";
+    public const string EstadoQuebrado = "Quebrado";
 
     public JefeBase jefe;
     [Tooltip("Velocidad de la animacion mientras el jefe esta aturdido (0 = congelada).")]
@@ -71,6 +74,7 @@ public class AnimacionJefe : MonoBehaviour
     PersecucionJefe persecucion;
     bool caminando;
     bool muerto;
+    bool quebrado;
     float vidaAnterior = -1f;
 
     // Ultimo estado pedido (para las pruebas y la depuracion).
@@ -101,13 +105,20 @@ public class AnimacionJefe : MonoBehaviour
         if (jefe.Estado == EstadoJefe.Inactivo)
         {
             // Pelea reiniciada (o aun no empezo): volver al Idle y a la orientacion inicial.
-            if (muerto || ataqueAnterior != null || girando || caminando) { muerto = false; ataqueAnterior = null; Pasar(EstadoIdle); }
+            if (muerto || quebrado || ataqueAnterior != null || girando || caminando) { muerto = false; quebrado = false; ataqueAnterior = null; Pasar(EstadoIdle); }
             girando = false;
             caminando = false;
             objetivo2_5D = 0f;
             PonerGiro(0f);
             return;
         }
+        if (jefe.Estado == EstadoJefe.Quebrado)
+        {
+            // El ataque se corto: el clip vuelve solo al Idle al terminar.
+            if (!quebrado) { quebrado = true; girando = false; caminando = false; ataqueAnterior = null; Pasar(EstadoQuebrado); }
+            return;
+        }
+        quebrado = false;
 
         Voltear();
 

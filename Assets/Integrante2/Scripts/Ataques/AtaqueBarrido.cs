@@ -8,6 +8,8 @@ using UnityEngine;
 // Con "apuntarAlJugador" (tajo de Chiyou) no va por el suelo: sale del jefe hacia donde esta el
 // jugador al soltar el golpe, tambien en altura, y sigue recto sin perseguirlo. Si el jugador se
 // queda quieto (aunque sea en el aire) le llega; si se mueve a tiempo, lo esquiva.
+// Con "obstaculos" la onda se rompe contra los objetos cuyo nombre empieza asi (mastiles de la arena
+// del nivel 4 para el tajo de Chiyou): detras de ellos el jugador esta a cubierto.
 public class AtaqueBarrido : AtaqueBase
 {
     [Header("Franja")]
@@ -33,6 +35,11 @@ public class AtaqueBarrido : AtaqueBase
     public bool apuntarAlJugador = false;
     [Tooltip("Inclinacion maxima (grados sobre la horizontal) al apuntar a un jugador en el aire.")]
     public float anguloMaximo = 60f;
+    [Tooltip("Principio del nombre de los objetos (con collider) contra los que la onda se rompe. Vacio = nada la para.")]
+    public string[] obstaculos = new string[0];
+
+    // La ultima onda se rompio contra un obstaculo (para las pruebas).
+    public bool Rota { get; private set; }
 
     GameObject indicador;
 
@@ -73,6 +80,7 @@ public class AtaqueBarrido : AtaqueBase
 
         bool golpeo = false;
         float recorrido = 0f;
+        Rota = false;
         while (recorrido <= alcance)
         {
             Vector3 centro = inicio + direccion * recorrido;
@@ -85,10 +93,34 @@ public class AtaqueBarrido : AtaqueBase
             }
 
             yield return null;
-            recorrido += velocidad * LocalTime.Delta(centro);
+            float avance = velocidad * LocalTime.Delta(centro);
+            if (Bloqueada(centro, direccion, avance))
+            {
+                Rota = true;
+                break;
+            }
+            recorrido += avance;
         }
 
         Detener();
+    }
+
+    // Hay un obstaculo entre el centro de la onda y donde estara tras avanzar (contando su grosor)?
+    public bool Bloqueada(Vector3 desde, Vector3 direccion, float distancia)
+    {
+        if (obstaculos == null || obstaculos.Length == 0) return false;
+        float largo = Mathf.Max(distancia, 0f) + grosor * 0.5f;
+        foreach (RaycastHit h in Physics.RaycastAll(desde, direccion, largo, ~0, QueryTriggerInteraction.Ignore))
+            if (EsObstaculo(h.collider.transform)) return true;
+        return false;
+    }
+
+    bool EsObstaculo(Transform t)
+    {
+        for (; t != null; t = t.parent)
+            foreach (string o in obstaculos)
+                if (!string.IsNullOrEmpty(o) && t.name.StartsWith(o)) return true;
+        return false;
     }
 
     // El jugador esta dentro de la franja (caja girada hacia la direccion del barrido)?

@@ -14,7 +14,7 @@ using UnityEngine.TestTools;
 public class ChiyouAnimacionesTests
 {
     const string RutaPrefab = "Assets/Integrante2/Prefabs/Chiyou.prefab";
-    static readonly string[] Acciones = { "Embestida", "Hachazo", "Tajo", "Giro" };
+    static readonly string[] Acciones = { "Embestida", "Hachazo", "Tajo", "Giro", "Quebrado" };
 
     static AnimatorController Controller()
     {
@@ -96,6 +96,9 @@ public class ChiyouAnimacionesTests
         Assert.Greater(ch.tiempoOcultarAlMorir, ConfigurarModeloChiyou.DuracionMuerte, "no desaparece antes de terminar la muerte");
         Assert.AreEqual(1f, Mathf.Abs(anim.sentidoGiro), 0.001f, "el sentido del giro se midio (+1 o -1)");
         Assert.AreEqual(((AnimationClip)Estado(c, 0, "Giro").motion).length, anim.duracionGiro, 0.01f);
+        Assert.AreEqual(((AnimationClip)Estado(c, 0, "Quebrado").motion).length, ch.tiempoQuebrado, 0.05f,
+                        "el clip Quebrado dura lo mismo que el quebrado");
+        Assert.IsTrue(ch.usaPostura, "el prefab tiene la postura");
     }
 
     // ---------------------------------------------------------------- en juego

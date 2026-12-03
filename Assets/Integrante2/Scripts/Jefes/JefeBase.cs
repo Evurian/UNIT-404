@@ -11,6 +11,7 @@ public enum EstadoJefe
     Castigo,        // ventana de castigo: el jefe queda expuesto
     CambioDeFase,   // transicion entre fases (no recibe dano)
     Aturdido,       // Onda de eco: el ataque se corta y el jefe queda expuesto
+    Quebrado,       // postura rota (usaPostura): el ataque se corta, queda expuesto y recibe mas dano
     Derrotado
 }
 
@@ -63,6 +64,20 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
     public float inmunidadTrasAturdir = 3f;
     public Color colorAturdido = new Color(0.6f, 0.3f, 1f);
 
+    [Header("Postura (opcional, Chiyou)")]
+    [Tooltip("El dano recibido llena una barra de postura; llena, el jefe queda quebrado (de rodillas, expuesto y con mas dano).")]
+    public bool usaPostura = false;
+    [Tooltip("Dano que hace falta para quebrarlo.")]
+    public float posturaMaxima = 20f;
+    [Tooltip("Segundos que queda quebrado (lo que dura su animacion).")]
+    public float tiempoQuebrado = 4.3f;
+    [Tooltip("Multiplicador del dano que recibe mientras esta quebrado.")]
+    public float danoQuebrado = 2f;
+    [Tooltip("Segundos sin recibir dano antes de que la postura empiece a bajar.")]
+    public float esperaRecuperarPostura = 3f;
+    [Tooltip("Postura que recupera por segundo pasada la espera.")]
+    public float recuperacionPostura = 3f;
+
     [Header("Aspecto (sustituto hasta tener el modelo)")]
     public Renderer cuerpo;
     public Color colorExpuesto = new Color(0.3f, 0.6f, 1f);
@@ -76,7 +91,12 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
     public int FaseActual { get; private set; }
     public EstadoJefe Estado { get; private set; }
     public Transform Objetivo { get; private set; }
-    public bool Expuesto => Estado == EstadoJefe.Castigo || Estado == EstadoJefe.Aturdido;
+    public bool Expuesto => Estado == EstadoJefe.Castigo || Estado == EstadoJefe.Aturdido || Estado == EstadoJefe.Quebrado;
+    // Postura acumulada (baja sola si pasa un rato sin recibir dano). Quebrado, la barra se vacia
+    // mientras dura (PosturaNormalizada va de 1 a 0).
+    public float Postura => Mathf.Max(0f, postura - Mathf.Max(0f, Time.time - ultimoGolpePostura - esperaRecuperarPostura) * recuperacionPostura);
+    public float PosturaNormalizada => Estado == EstadoJefe.Quebrado ? 1f - quebradoProgreso
+                                     : posturaMaxima > 0f ? Mathf.Clamp01(Postura / posturaMaxima) : 0f;
     public float VidaNormalizada => vidaMaxima > 0f ? Vida / vidaMaxima : 0f;
     // Ataque que se esta ejecutando (anuncio y golpe), o null. AnimacionJefe lo usa para animarlo.
     public AtaqueBase AtaqueEnCurso => ataqueEnCurso;
@@ -111,6 +131,8 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
     Coroutine combate;
     Coroutine destello;
     Coroutine aturdimiento;
+    Coroutine quebranto;
+    float postura, ultimoGolpePostura, quebradoProgreso;
     float aturdibleDesde;           // Time.time a partir del cual se le puede aturdir otra vez
     AtaqueBase ataqueEnCurso;
     AtaqueBase ultimoAtaque;
@@ -193,7 +215,7 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
     {
         if (!aturdible || segundos <= 0f) return;
         if (Estado == EstadoJefe.Inactivo || Estado == EstadoJefe.Derrotado || Estado == EstadoJefe.CambioDeFase) return;
-        if (Estado == EstadoJefe.Aturdido || Time.time < aturdibleDesde) return;
+        if (Estado == EstadoJefe.Aturdido || Estado == EstadoJefe.Quebrado || Time.time < aturdibleDesde) return;
 
         DetenerCombate();
         Estado = EstadoJefe.Aturdido;
@@ -230,6 +252,8 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
         DetenerCombate();
         BorrarProyectiles();
         aturdibleDesde = 0f;
+        postura = 0f;
+        quebradoProgreso = 0f;
         Vida = vidaMaxima;
         FaseActual = 0;
         faseSiguiente = -1;
@@ -249,6 +273,8 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
         if (Estado == EstadoJefe.Inactivo || Estado == EstadoJefe.Derrotado || Estado == EstadoJefe.CambioDeFase) return;
         if (soloRecibeDanoEnCastigo && !Expuesto) return;
 
+        bool quebrado = Estado == EstadoJefe.Quebrado;
+        if (quebrado) cantidad *= danoQuebrado;
         Vida = Mathf.Max(0f, Vida - cantidad);
         OnVidaJefeCambiada?.Invoke(this, VidaNormalizada);
         ReproducirSonido(sonidoGolpeRecibido);
@@ -269,6 +295,45 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
                 break;
             }
         }
+
+        if (usaPostura && !quebrado)
+        {
+            postura = Postura + cantidad;
+            ultimoGolpePostura = Time.time;
+            if (postura >= posturaMaxima) Quebrar();
+        }
+    }
+
+    // Postura llena: corta el ataque en curso y queda quebrado tiempoQuebrado segundos (expuesto,
+    // recibe danoQuebrado veces el dano). Despues vuelve al ciclo con la postura vacia; si la vida
+    // cruzo un umbral, cambia de fase.
+    public void Quebrar()
+    {
+        if (Estado == EstadoJefe.Inactivo || Estado == EstadoJefe.Derrotado || Estado == EstadoJefe.CambioDeFase || Estado == EstadoJefe.Quebrado) return;
+
+        DetenerCombate();
+        Estado = EstadoJefe.Quebrado;
+        quebradoProgreso = 0f;
+        PonerColor(ColorDeEstado());
+        Debug.Log("[JefeBase] " + nombreJefe + " quebrado " + tiempoQuebrado + " s.");
+        quebranto = StartCoroutine(Quebranto());
+    }
+
+    IEnumerator Quebranto()
+    {
+        float t = 0f;
+        while (t < tiempoQuebrado)
+        {
+            quebradoProgreso = Mathf.Clamp01(t / Mathf.Max(tiempoQuebrado, 0.01f));
+            yield return null;
+            t += LocalTime.Delta(Posicion);
+        }
+        quebranto = null;
+        postura = 0f;
+        quebradoProgreso = 0f;
+        Estado = EstadoJefe.Esperando;
+        PonerColor(ColorDeEstado());
+        combate = StartCoroutine(Combate(0f));
     }
 
     // ---------------------------------------------------------------- ciclo
@@ -384,6 +449,8 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
         destello = null;
         if (aturdimiento != null) StopCoroutine(aturdimiento);
         aturdimiento = null;
+        if (quebranto != null) StopCoroutine(quebranto);
+        quebranto = null;
     }
 
     // ---------------------------------------------------------------- ayudas para los ataques

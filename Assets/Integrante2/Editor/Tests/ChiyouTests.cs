@@ -86,6 +86,7 @@ public class ChiyouTests
     {
         c.pausaAlActivarse = 0f;
         c.tiempoCambioDeFase = 0.1f;
+        c.usaPostura = false;                        // el golpe grande no debe quebrarlo (pruebas de la niebla)
         foreach (AtaqueBase a in c.GetComponents<AtaqueBase>()) a.enabled = false;
         yield return null;
 
@@ -132,8 +133,96 @@ public class ChiyouTests
         Assert.AreEqual(1, c.GetComponentsInChildren<Renderer>(true).Count(r => r.name == "Hacha"), "una sola arma");
         Assert.IsNull(c.transform.Find("Lanza"));
         Assert.IsNull(c.transform.Find("Espada"));
-        Assert.IsTrue(c.fases[1].ataques.Cast<AtaqueCombinacion>().All(x => x.escalaAnuncioGolpes < 1f),
-                      "en la niebla los anuncios son mas cortos");
+        // Alivio 2026-12-03: en la niebla los anuncios no se acortan y no hay doble embestida.
+        Assert.IsTrue(c.fases[1].ataques.Cast<AtaqueCombinacion>().All(x => Mathf.Approximately(x.escalaAnuncioGolpes, 1f)),
+                      "en la niebla los anuncios duran lo mismo que en la fase 1");
+        Assert.IsFalse(c.fases.SelectMany(f => f.ataques).Cast<AtaqueCombinacion>().Any(x => x.golpes.Count(g => g.nombre == "Embestida") > 1),
+                       "ninguna combinacion con dos embestidas");
+        Assert.IsTrue(c.usaPostura, "Chiyou tiene barra de postura");
+        Assert.AreEqual(2f, c.danoQuebrado, 0.001f, "quebrado recibe dano doble");
+        CollectionAssert.Contains(c.GetComponents<AtaqueBarrido>().First(a => a.nombre == "Tajo").obstaculos, "Mastil",
+                                  "el tajo se rompe contra los mastiles");
+    }
+
+    // ---------------------------------------------------------------- postura
+
+    [UnityTest]
+    public IEnumerator Postura_LlenaLoQuiebraConDanoDobleYLuegoSigue()
+    {
+        Chiyou c = CrearChiyou();
+        c.pausaAlActivarse = 0.3f;
+        c.tiempoQuebrado = 1f;
+        yield return null;
+        c.Activar();
+        yield return EsperarHasta(() => c.Estado == EstadoJefe.Atacando, 5f);
+
+        for (int i = 0; i < 9; i++) c.TakeDamage(2f);
+        Assert.AreEqual(EstadoJefe.Atacando, c.Estado, "con 18 de 20 aun no se quiebra");
+        Assert.AreEqual(0.9f, c.PosturaNormalizada, 0.01f);
+
+        c.TakeDamage(2f);
+        Assert.AreEqual(EstadoJefe.Quebrado, c.Estado, "postura llena: quebrado");
+        Assert.IsNull(c.AtaqueEnCurso, "el ataque en curso se corta");
+        Assert.IsTrue(c.Expuesto, "quebrado queda expuesto");
+
+        float v = c.Vida;
+        c.TakeDamage(1f);
+        Assert.AreEqual(v - 2f, c.Vida, 0.001f, "quebrado recibe el doble");
+        c.Stun(1f);
+        Assert.AreEqual(EstadoJefe.Quebrado, c.Estado, "la onda de eco no corta el quebrado");
+
+        yield return EsperarHasta(() => c.Estado != EstadoJefe.Quebrado, 3f);
+        Assert.AreNotEqual(EstadoJefe.Quebrado, c.Estado, "se levanta al acabar tiempoQuebrado");
+        Assert.AreEqual(0f, c.PosturaNormalizada, 0.001f, "la postura vuelve a cero");
+        v = c.Vida;
+        c.TakeDamage(1f);
+        Assert.AreEqual(v - 1f, c.Vida, 0.001f, "ya no recibe dano doble");
+        yield return EsperarHasta(() => c.Estado == EstadoJefe.Atacando, 5f);
+        Assert.AreEqual(EstadoJefe.Atacando, c.Estado, "vuelve a atacar");
+    }
+
+    [UnityTest]
+    public IEnumerator Postura_BajaSiNoLeGolpeanYSeVaciaAlReiniciar()
+    {
+        Chiyou c = CrearChiyou();
+        c.pausaAlActivarse = 5f;                     // quieto: solo cuenta la postura
+        c.esperaRecuperarPostura = 0.3f;
+        c.recuperacionPostura = 10f;
+        yield return null;
+        c.Activar();
+        c.TakeDamage(5f);
+        Assert.AreEqual(5f, c.Postura, 0.01f);
+        yield return Esperar(0.2f);
+        Assert.AreEqual(5f, c.Postura, 0.01f, "durante la espera no baja");
+        yield return Esperar(0.6f);
+        Assert.AreEqual(0f, c.Postura, 0.01f, "pasada la espera baja sola");
+
+        c.TakeDamage(8f);
+        c.Reiniciar();
+        Assert.AreEqual(0f, c.Postura, 0.01f, "al reiniciar la pelea la postura vuelve a cero");
+    }
+
+    [UnityTest]
+    public IEnumerator Postura_BarraDeVidaMuestraLaPosturaYQuebrado()
+    {
+        Chiyou c = CrearChiyou();
+        c.pausaAlActivarse = 5f;
+        c.tiempoQuebrado = 2f;
+        var barra = objetoJefe.AddComponent<BarraVidaJefe>();
+        yield return null;
+        Assert.IsTrue(barra.PosturaVisible, "Chiyou tiene barra de postura");
+        c.Activar();
+        c.TakeDamage(10f);
+        yield return CuadrosDelJuego(2);
+        Assert.AreEqual(0.5f, barra.FraccionPostura, 0.02f, "la barra muestra la postura");
+        c.TakeDamage(10f);
+        yield return CuadrosDelJuego(2);
+        Assert.AreEqual(EstadoJefe.Quebrado, c.Estado);
+        Assert.IsTrue(barra.MarcaVulnerable);
+        Assert.AreEqual("QUEBRADO", barra.TextoVulnerable);
+        Assert.Greater(barra.FraccionPostura, 0.8f, "recien quebrado la barra esta casi llena");
+        yield return Esperar(1f);
+        Assert.Less(barra.FraccionPostura, 0.7f, "y se vacia mientras dura");
     }
 
     [UnityTest]
@@ -284,6 +373,29 @@ public class ChiyouTests
         jugador.transform.position = new Vector3(-9f, 9f, 0f);      // 5,5 m sobre el centro de Chiyou
         yield return LanzarTajo(c, null);
         Assert.AreEqual(1, golpesAlJugador, "quieto en el aire, el tajo le llega");
+    }
+
+    [UnityTest]
+    public IEnumerator Tajo_SeRompeContraUnMastil()
+    {
+        Chiyou c = CrearChiyou();
+        jugador.transform.position = new Vector3(-9f, 3.5f, 0f);
+        // Un mastil entre Chiyou y el robot (como Mastil_1 del nivel 4).
+        GameObject mastil = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        mastil.name = "Mastil_1";
+        mastil.transform.position = new Vector3(-5f, 4f, 0f);
+        mastil.transform.localScale = new Vector3(0.5f, 8f, 2f);
+        try
+        {
+            yield return LanzarTajo(c, null);
+            Assert.AreEqual(0, golpesAlJugador, "detras del mastil el tajo no le llega");
+            Assert.IsTrue(c.GetComponents<AtaqueBarrido>().First(a => a.nombre == "Tajo").Rota, "la onda se rompe");
+
+            mastil.name = "Caja";                     // otro objeto no la para
+            yield return LanzarTajo(c, null);
+            Assert.AreEqual(1, golpesAlJugador, "solo los mastiles cubren");
+        }
+        finally { Object.Destroy(mastil); }
     }
 
     [UnityTest]

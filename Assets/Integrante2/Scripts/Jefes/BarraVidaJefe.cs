@@ -8,7 +8,9 @@ using UnityEngine.UI;
 //   - Nombre a la izquierda y fase a la derecha; marca en la barra donde empieza cada fase.
 //   - El dano se ve al momento y una franja clara baja detras, para notar cada golpe.
 //   - Al cambiar de fase, aviso grande en el centro ("FASE 2" y el nombre de la fase).
-//   - "VULNERABLE" mientras esta expuesto (castigo o aturdido).
+//   - "VULNERABLE" mientras esta expuesto (castigo o aturdido); "QUEBRADO" con la postura rota.
+//   - Jefes con postura (JefeBase.usaPostura, Chiyou): barra fina dorada bajo la vida. Se llena con
+//     el dano; llena, el jefe queda quebrado y la barra se vacia mientras dura.
 // Va en el prefab de cada jefe (CrearPrefabsJefes) y crea su propio Canvas al empezar.
 [RequireComponent(typeof(JefeBase))]
 public class BarraVidaJefe : MonoBehaviour
@@ -21,6 +23,8 @@ public class BarraVidaJefe : MonoBehaviour
     public Color colorRastro = new Color(1f, 0.92f, 0.7f);
     public Color colorTexto = new Color32(0xDB, 0xC5, 0x94, 0xFF);   // pergamino (UiSkin.Parchment)
     public Color colorVulnerable = new Color(0.45f, 0.95f, 1f);
+    public Color colorPostura = new Color(1f, 0.78f, 0.25f);
+    public Color colorQuebrado = new Color(1f, 0.95f, 0.75f);
 
     [Header("Tiempos")]
     [Tooltip("Segundos que la franja clara espera antes de bajar hasta la vida real.")]
@@ -39,9 +43,13 @@ public class BarraVidaJefe : MonoBehaviour
     public bool AvisoVisible => aviso != null && aviso.activeSelf;
     public string TextoAviso => textoAviso != null ? textoAviso.text : "";
     public bool MarcaVulnerable => textoVulnerable != null && textoVulnerable.gameObject.activeSelf;
+    public string TextoVulnerable => textoVulnerable != null ? textoVulnerable.text : "";
+    public bool PosturaVisible => rellenoPostura != null;
+    public float FraccionPostura => rellenoPostura != null ? rellenoPostura.anchorMax.x : 0f;
 
     GameObject lienzo, panel, aviso;
-    RectTransform rellenoVida, rellenoRastro;
+    RectTransform rellenoVida, rellenoRastro, rellenoPostura;
+    Image imagenPostura;
     Text textoNombre, textoFase, textoAviso, textoAvisoNombre, textoVulnerable;
     CanvasGroup grupoAviso;
     float rastro = 1f, rastroQuietoHasta, avisoHasta;
@@ -85,6 +93,17 @@ public class BarraVidaJefe : MonoBehaviour
         textoNombre.text = Jefe.nombreJefe.ToUpperInvariant();
         textoFase.text = "FASE " + (Jefe.FaseActual + 1) + " / " + Mathf.Max(1, Jefe.fases != null ? Jefe.fases.Length : 1);
         textoVulnerable.gameObject.SetActive(Jefe.Expuesto);
+        bool quebrado = Jefe.Estado == EstadoJefe.Quebrado;
+        textoVulnerable.text = quebrado ? "QUEBRADO" : "VULNERABLE";
+        if (rellenoPostura != null)
+        {
+            PonerFraccion(rellenoPostura, Jefe.PosturaNormalizada);
+            // Quebrado parpadea; casi llena se aclara para avisar.
+            float casi = Mathf.InverseLerp(0.7f, 1f, Jefe.PosturaNormalizada);
+            imagenPostura.color = quebrado
+                ? Color.Lerp(colorPostura, colorQuebrado, Mathf.PingPong(Time.unscaledTime * 4f, 1f))
+                : Color.Lerp(colorPostura, colorQuebrado, casi * 0.6f);
+        }
 
         if (Jefe.FaseActual != faseMostrada)
         {
@@ -156,11 +175,27 @@ public class BarraVidaJefe : MonoBehaviour
 
         RectTransform barra = Rect("Barra", p);
         Anclar(barra, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f));
-        barra.offsetMin = new Vector2(24f, 18f);
-        barra.offsetMax = new Vector2(-24f, 44f);
+        bool conPostura = Jefe.usaPostura;
+        barra.offsetMin = new Vector2(24f, conPostura ? 24f : 18f);
+        barra.offsetMax = new Vector2(-24f, conPostura ? 48f : 44f);
         Imagen(barra.gameObject, fondoBarra, fondoBarra != null ? Color.white : new Color(0.07f, 0.05f, 0.03f, 0.95f));
         rellenoRastro = Relleno("Rastro", barra, colorRastro);
         rellenoVida = Relleno("Vida", barra, colorVida);
+
+        // Postura: barra fina bajo la de vida.
+        if (conPostura)
+        {
+            RectTransform bp = Rect("BarraPostura", p);
+            Anclar(bp, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f));
+            bp.offsetMin = new Vector2(24f, 10f);
+            bp.offsetMax = new Vector2(-24f, 20f);
+            Imagen(bp.gameObject, fondoBarra, fondoBarra != null ? Color.white : new Color(0.07f, 0.05f, 0.03f, 0.95f));
+            rellenoPostura = Relleno("Postura", bp, colorPostura);
+            rellenoPostura.offsetMin = new Vector2(2f, 2f);
+            rellenoPostura.offsetMax = new Vector2(-2f, -2f);
+            imagenPostura = rellenoPostura.GetComponent<Image>();
+            PonerFraccion(rellenoPostura, 0f);
+        }
 
         // Donde empieza cada fase (sin contar la primera): una raya en la barra.
         if (Jefe.fases != null)

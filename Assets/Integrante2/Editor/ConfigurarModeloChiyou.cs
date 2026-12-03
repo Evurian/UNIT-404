@@ -29,6 +29,7 @@ public static class ConfigurarModeloChiyou
         new ConfigurarModelo.Clip("Muerte", 371, 442),
         new ConfigurarModelo.Clip("Giro", 451, 486),        // se voltea hacia el jugador (AnimacionJefe)
         new ConfigurarModelo.Clip("Caminar", 491, 519, bucle: true),   // nivel 3D: va hacia el jugador (PersecucionJefe)
+        new ConfigurarModelo.Clip("Quebrado", 531, 634),    // postura rota: de rodillas con el hacha clavada, jadea y se levanta
     };
 
     // Golpe de Chiyou.cs -> clip.
@@ -40,6 +41,7 @@ public static class ConfigurarModeloChiyou
     };
 
     public const float DuracionMuerte = (442 - 371) / 24f;
+    public const float DuracionQuebrado = (634 - 531) / 24f;   // = Chiyou.tiempoQuebrado
 
     // Velocidad a la que los pies del ciclo Caminar no patinan (chiyou_unity_acciones.py: 2 x 1,5 m por
     // 0,6 x 28 cuadros en Blender = 4,29 m/s, por la escala del modelo en Unity, 0,567).
