@@ -9,6 +9,7 @@ using UnityEngine;
 //           suelo alrededor (naranja) y tajo horizontal barrido (rojo).
 //   Fase 2 (desde la mitad de la vida): levanta una niebla espesa y ataca desde dentro de ella.
 //           Su cuerpo no se ve; solo brilla el hacha cuando anuncia el golpe que viene.
+//   Entre combinaciones camina hacia el jugador por la muralla (PersecucionJefe, solo en 3D).
 //   Castigo: tras cada combinacion clava el hacha en el suelo y queda expuesto 2 s
 //            (solo recibe dano en la ventana de castigo; en la niebla, entonces se le ve).
 //   Recompensa: chip Cronoespada (la entrega el Integrante 1 al escuchar OnBossDefeated).
@@ -60,6 +61,9 @@ public class Chiyou : JefeBase
         bool debe = FaseActual >= faseNiebla && Estado != EstadoJefe.Inactivo && Estado != EstadoJefe.Derrotado;
         if (debe != EnNiebla) PonerNiebla(debe);
         if (EnNiebla) ActualizarVisibilidad();
+        // Cuando camina hacia el jugador (3D) la niebla lo acompana; al embestir se queda donde estaba.
+        if (EnNiebla && Niebla != null && Estado == EstadoJefe.Esperando)
+            Niebla.transform.position = Vector3.MoveTowards(Niebla.transform.position, Posicion, 6f * LocalTime.Delta(Posicion));
     }
 
     void PonerNiebla(bool niebla)
@@ -67,7 +71,7 @@ public class Chiyou : JefeBase
         EnNiebla = niebla;
         if (niebla)
         {
-            // Fija en la arena (no sigue a Chiyou cuando embiste).
+            // No sigue a Chiyou cuando embiste; si camina entre ataques, si (Update).
             Niebla = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             Niebla.name = "Niebla";
             Destroy(Niebla.GetComponent<Collider>());
@@ -134,6 +138,15 @@ public class Chiyou : JefeBase
 
         foreach (AtaqueBase viejo in GetComponents<AtaqueBase>()) Borrar(viejo);
         CrearArmas();
+
+        // Nivel 4 es 3D: entre combinaciones camina hacia el jugador por el tramo de muralla
+        // (x 122-158 con el jefe en x 150; el adarve mide 8 m de ancho).
+        var persecucion = GetComponent<PersecucionJefe>();
+        if (persecucion == null) persecucion = gameObject.AddComponent<PersecucionJefe>();
+        persecucion.velocidad = 2.43f;              // la del ciclo Caminar: los pies no patinan
+        persecucion.distanciaDeGolpe = 8f;
+        persecucion.limitesX = new Vector2(-28f, 8f);
+        persecucion.limitesZ = new Vector2(-2f, 2f);
 
         // Golpes (no van en las fases: los usan las combinaciones).
         // Embestida: se lanza hacia el jugador con el hacha por delante.

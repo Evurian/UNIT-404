@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 5441981472968951690}
   - component: {fileID: 233490127971845154}
   - component: {fileID: 3267422263271394058}
+  - component: {fileID: 1729244640609522414}
   - component: {fileID: 5376264874092640910}
   - component: {fileID: 8844663620534627381}
   - component: {fileID: 242712980762060548}
@@ -243,6 +244,25 @@ MonoBehaviour:
   faseNiebla: 1
   radioNiebla: 16
   colorNiebla: {r: 0.75, g: 0.78, b: 0.8, a: 0.55}
+--- !u!114 &1729244640609522414
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811983729885175748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4aacc46f7a49fac46b3ba3845ca353d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PersecucionJefe
+  velocidad: 2.43
+  aceleracion: 8
+  distanciaDeGolpe: 8
+  anguloParaCaminar: 40
+  tiempoMaximo: 4
+  limitesX: {x: -28, y: 8}
+  limitesZ: {x: -2, y: 2}
 --- !u!114 &5376264874092640910
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -40,7 +40,8 @@ public static class ConfigurarModelo
 
     // Un clip cortado de la linea de tiempo del FBX (fotogramas de Blender, 24 fps).
     // "Idle" es el estado por defecto; "Golpe" va en una capa aditiva aparte; "Muerte" se queda
-    // en su ultima pose; los demas vuelven solos al Idle al terminar.
+    // en su ultima pose; los que van en bucle (Caminar) siguen hasta que se pida otro; los demas
+    // vuelven solos al Idle al terminar.
     public struct Clip
     {
         public string nombre;
@@ -249,7 +250,8 @@ public static class ConfigurarModelo
             AnimatorState e = sm.AddState(datos.nombre);
             e.motion = clip;
             if (datos.nombre == AnimacionJefe.EstadoIdle) idle = e;
-            else if (datos.nombre != AnimacionJefe.EstadoMuerte) acciones.Add(e);
+            // En bucle (Caminar): se queda hasta que AnimacionJefe pida otro estado.
+            else if (datos.nombre != AnimacionJefe.EstadoMuerte && !datos.bucle) acciones.Add(e);
         }
         if (idle == null) { Debug.LogError("[Integrante2] Falta el clip Idle en " + rutaFbx); return; }
         sm.defaultState = idle;

@@ -7,6 +7,7 @@ using UnityEngine;
 //  - Ataques: al empezar un ataque se pasa a su estado (lista "ataques": nombre del ataque ->
 //    estado del Animator). El clip dura lo mismo que anuncio + golpe + castigo y vuelve solo al Idle.
 //    En una combinacion (Chiyou) cuenta cada golpe: se anima el golpe en curso, no la combinacion.
+//  - Caminar: en los niveles 3D, mientras PersecucionJefe acerca el jefe al jugador.
 //  - Golpe: cuando el jefe pierde vida se reproduce "Golpe" en la capa aditiva "Golpe".
 //  - Muerte: al ser derrotado se pasa a "Muerte" (JefeBase.tiempoOcultarAlMorir deja verla).
 //  - Al reiniciarse la pelea (el jugador murio) vuelve al Idle.
@@ -31,6 +32,7 @@ public class AnimacionJefe : MonoBehaviour
     public const string EstadoMuerte = "Muerte";
     public const string CapaGolpe = "Golpe";
     public const string EstadoGiro = "Giro";
+    public const string EstadoCaminar = "Caminar";
 
     public JefeBase jefe;
     [Tooltip("Velocidad de la animacion mientras el jefe esta aturdido (0 = congelada).")]
@@ -66,6 +68,8 @@ public class AnimacionJefe : MonoBehaviour
     public float Giro => giro;
     public bool Girando => girando;
     AtaqueBase ataqueAnterior;
+    PersecucionJefe persecucion;
+    bool caminando;
     bool muerto;
     float vidaAnterior = -1f;
 
@@ -76,6 +80,7 @@ public class AnimacionJefe : MonoBehaviour
     {
         animator = GetComponent<Animator>();
         if (jefe == null) jefe = GetComponentInParent<JefeBase>();
+        if (jefe != null) persecucion = jefe.GetComponent<PersecucionJefe>();
         posicionInicial = transform.localPosition;
         rotacionInicial = transform.localRotation;
     }
@@ -96,8 +101,9 @@ public class AnimacionJefe : MonoBehaviour
         if (jefe.Estado == EstadoJefe.Inactivo)
         {
             // Pelea reiniciada (o aun no empezo): volver al Idle y a la orientacion inicial.
-            if (muerto || ataqueAnterior != null || girando) { muerto = false; ataqueAnterior = null; Pasar(EstadoIdle); }
+            if (muerto || ataqueAnterior != null || girando || caminando) { muerto = false; ataqueAnterior = null; Pasar(EstadoIdle); }
             girando = false;
+            caminando = false;
             objetivo2_5D = 0f;
             PonerGiro(0f);
             return;
@@ -111,8 +117,22 @@ public class AnimacionJefe : MonoBehaviour
         {
             string estado = EstadoDe(ataque.nombre);
             if (estado != null) Pasar(estado);
+            caminando = false;          // el clip del ataque sustituye al de caminar
         }
         ataqueAnterior = ataque;
+        if (ataque == null) Caminar();
+    }
+
+    // Niveles 3D: "Caminar" mientras PersecucionJefe acerca al jefe, "Idle" al pararse.
+    // Durante el clip Giro no se cambia (al terminar vuelve solo al Idle y, si sigue andando, aqui
+    // se pasa a Caminar).
+    void Caminar()
+    {
+        bool anda = persecucion != null && persecucion.Caminando;
+        if (girando) { caminando = false; return; }
+        if (anda == caminando) return;
+        caminando = anda;
+        Pasar(anda ? EstadoCaminar : EstadoIdle);
     }
 
     public float Velocidad(JefeBase j)
@@ -180,6 +200,13 @@ public class AnimacionJefe : MonoBehaviour
         }
         if (d.sqrMagnitude < 0.01f) return giro;
         return Vector3.SignedAngle(frente, d, Vector3.up);
+    }
+
+    // Grados que le faltan al modelo para mirar al jugador (0 sin jugador). Lo usa PersecucionJefe.
+    public float DiferenciaAlJugador()
+    {
+        if (jefe == null || jefe.Objetivo == null) return 0f;
+        return Mathf.DeltaAngle(giro, GiroDeseado());
     }
 
     void PonerGiro(float grados)

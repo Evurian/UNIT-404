@@ -275,7 +275,7 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
 
     IEnumerator Combate(float pausaInicial)
     {
-        if (pausaInicial > 0f) yield return Esperar(pausaInicial);
+        if (pausaInicial > 0f) yield return PausaEntreAtaques(pausaInicial);   // en 3D ya va hacia el jugador
 
         while (Estado != EstadoJefe.Derrotado)
         {
@@ -301,8 +301,18 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
 
             Estado = EstadoJefe.Esperando;
             PonerColor(ColorDeEstado());
-            yield return Esperar(fase.pausaEntreAtaques);
+            yield return PausaEntreAtaques(fase.pausaEntreAtaques);
         }
+    }
+
+    // En los niveles 3D, un jefe con PersecucionJefe camina hacia el jugador durante la pausa.
+    IEnumerator PausaEntreAtaques(float segundos)
+    {
+        var persecucion = GetComponent<PersecucionJefe>();
+        if (persecucion != null && persecucion.enabled && !Es2_5D)
+            yield return persecucion.Acercarse(this, segundos);
+        else
+            yield return Esperar(segundos);
     }
 
     IEnumerator CambiarDeFase()
