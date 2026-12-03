@@ -6,10 +6,11 @@ using UnityEngine.TestTools;
 
 // Guardias (lanceros) y arqueros de los niveles 1 y 2 (EnemigoHumano sobre los Observadores de Blender):
 // patrullan sin caerse, ven al jugador y atacan (estocada / flecha), mueren y el cono de vision no recibe dano.
+// En 3D (nivel 4) tambien se mueven a los lados (Z) y su vision es un cono de verdad.
 // Ejecutar: Window > General > Test Runner > EditMode > EnemigoHumanoTests.
 public class EnemigoHumanoTests
 {
-    GameObject suelo, jugador, capsula;
+    GameObject suelo, jugador, capsula, ajustes;
     int golpes;
 
     void ContarGolpe() => golpes++;
@@ -41,7 +42,7 @@ public class EnemigoHumanoTests
         GameEvents.OnPlayerHit -= ContarGolpe;
         foreach (var p in Object.FindObjectsByType<ProyectilJefe>(FindObjectsSortMode.None)) Object.Destroy(p.gameObject);
         foreach (var o in Object.FindObjectsByType<Observador>(FindObjectsSortMode.None)) Object.Destroy(o.gameObject);
-        foreach (var o in new[] { suelo, jugador, capsula }) if (o != null) Object.Destroy(o);
+        foreach (var o in new[] { suelo, jugador, capsula, ajustes }) if (o != null) Object.Destroy(o);
         yield return null;
         yield return new ExitPlayMode();
     }
@@ -61,6 +62,72 @@ public class EnemigoHumanoTests
         var e = capsula.GetComponent<EnemigoHumano>();
         Assert.IsNotNull(e, personaje + " debe llevar EnemigoHumano");
         return e;
+    }
+
+    // Nivel 3D: LevelSettings en Mode3D y suelo ancho (x -6 a 6, z -5 a 5).
+    void Montar3D()
+    {
+        ajustes = new GameObject("LevelSettingsPrueba");
+        ajustes.AddComponent<LevelSettings>().mode = FlightMode.Mode3D;
+        suelo.transform.localScale = new Vector3(12f, 1f, 10f);
+    }
+
+    [UnityTest]
+    public IEnumerator EnJuego3D_PatrullaTambienALosLados()
+    {
+        Montar3D();
+        yield return null;
+        EnemigoHumano e = Crear("Guardia_Meso", 0f);
+        e.velocidadPatrulla = 3f;
+        float minZ = 99f, maxZ = -99f, maxX = 0f, maxFrenteZ = 0f;
+        float fin = Time.time + 10f;
+        while (Time.time < fin)
+        {
+            Vector3 p = e.transform.position;
+            minZ = Mathf.Min(minZ, p.z); maxZ = Mathf.Max(maxZ, p.z);
+            maxX = Mathf.Max(maxX, Mathf.Abs(p.x));
+            maxFrenteZ = Mathf.Max(maxFrenteZ, Mathf.Abs(e.Frente.z));
+            yield return null;
+        }
+        Assert.IsTrue(e.Es3D);
+        Assert.Greater(maxZ - minZ, 1.5f, "se mueve a los lados, no solo adelante y atras (franja " + e.LimiteAtras + " .. " + e.LimiteDelante + ", tramo " + e.LimiteIzq + " .. " + e.LimiteDer + ", estado " + e.EstadoActual + ")");
+        Assert.Greater(maxFrenteZ, 0.5f, "y se gira hacia donde va");
+        Assert.Less(Mathf.Max(-minZ, maxZ), 5f, "no se cae por los lados");
+        Assert.Less(maxX, 6f, "ni por los extremos");
+    }
+
+    [UnityTest]
+    public IEnumerator EnJuego3D_PersigueAlJugadorDeLadoYLoGolpea()
+    {
+        Montar3D();
+        yield return null;
+        EnemigoHumano e = Crear("Guardia_Meso", 2f);
+        e.velocidadPatrulla = 0f;                                         // espera quieto mirando a -X
+        yield return null;
+        jugador.transform.position = new Vector3(-4f, 1.8f, -2.5f);     // delante y a un lado (dentro del cono)
+        float fin = Time.time + 6f;
+        float minZ = 0f;
+        while (Time.time < fin && golpes == 0) { minZ = Mathf.Min(minZ, e.transform.position.z); yield return null; }
+        Assert.Greater(golpes, 0, "lo alcanza y le da la estocada");
+        Assert.Less(minZ, -0.5f, "camina hacia el lado del jugador");
+        Assert.Less(e.Frente.z, -0.3f, "mira hacia el jugador, no solo a -X");
+    }
+
+    [UnityTest]
+    public IEnumerator EnJuego3D_VisionEsUnConoDeVerdad()
+    {
+        Montar3D();
+        yield return null;
+        Crear("Guardia_Meso", 0f);
+        yield return null;
+        Observador obs = Object.FindAnyObjectByType<Observador>();
+        Assert.IsTrue(obs.cono3D, "en 3D el cono se activa solo");
+        Mesh m = obs.GetComponentInChildren<MeshFilter>().sharedMesh;
+        Assert.AreEqual("ConoVision3D", m.name);
+        Assert.Greater(m.bounds.size.x, 3f, "abierto a los lados");
+        Assert.Greater(m.bounds.size.y, 3f, "y arriba y abajo");
+        jugador.transform.position = obs.transform.position + obs.transform.forward * 4f + Vector3.forward * 1.5f;
+        Assert.IsTrue(obs.PuedeVer(jugador.transform), "ve al jugador aunque este a un lado");
     }
 
     static IEnumerator Segundos(float s)

@@ -18,6 +18,9 @@ public enum TipoEnemigo { Lancero, Arquero, Sacerdote }
 //     al morir, cae (clip Caida) y deja de vigilar y de chocar.
 //   - En juego su tag pasa a Enemigo: chocar con el quita una vida (PlayerCollisions) y Q lo puede fijar.
 //     En la escena guardada sigue siendo Observador (las pruebas de nivel del Integrante 4 lo cuentan asi).
+// En los niveles 3D (LevelSettings Mode3D) se mueve en el plano: patrulla eligiendo puntos dentro de su tramo
+// en X y de una franja a los lados (Z, hasta anchoPatrulla o el muro/borde), persigue al jugador en X y Z y
+// se gira hacia donde va; el cono de vision mira hacia su frente (algo levantado: el robot vuela).
 // El campo de vision se saca del cuerpo al empezar: es un trigger de 7 m y, si colgara del enemigo,
 // el Pulso lo "golpearia" al tocar el cono (ChipDamage busca IDamageable en los padres).
 [DisallowMultipleComponent]
@@ -46,6 +49,12 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
     [Tooltip("Sin deMuroAMuro: metros a cada lado de su puesto que recorre patrullando (0 = no patrulla).")]
     public float rangoPatrulla = 3f;
     public float velocidadPatrulla = 1.1f;
+    [Tooltip("3D: metros que se aparta a cada lado (Z) de su puesto, si no hay antes muro o borde.")]
+    public float anchoPatrulla = 4f;
+    [Tooltip("3D: grados por segundo que gira hacia donde va.")]
+    public float velocidadGiro = 300f;
+    [Tooltip("3D: grados que levanta el cono de vision sobre su frente.")]
+    public float inclinacionVision = 12f;
     public float velocidadPersecucion = 2.2f;
     [Tooltip("Metros que se aleja de su puesto al perseguir.")]
     public float rangoPersecucion = 5f;
@@ -72,6 +81,11 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
     public float LimiteIzq { get; private set; }
     public float LimiteDer { get; private set; }
     public bool LimitesListos { get; private set; }
+    // 3D: franja en Z que patrulla y frente (horizontal) hacia el que mira.
+    public float LimiteAtras { get; private set; }
+    public float LimiteDelante { get; private set; }
+    public Vector3 Frente { get; private set; } = Vector3.left;
+    public bool Es3D => es3D ?? (es3D = LevelSettings.Instance != null && LevelSettings.Instance.mode == FlightMode.Mode3D).Value;
 
     Transform jugador;
     Transform vision;
@@ -85,6 +99,11 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
     float aturdidoHasta;
     bool golpeHecho;
     int sentidoPatrulla = -1;
+    bool? es3D;
+    float dtActual;
+    Vector3 destino;
+    bool hayDestino;
+    float pausaHasta;
 
     // Valores por tipo (Insertar los llama; tambien se pueden ajustar en el inspector).
     public void Configurar(TipoEnemigo t)
@@ -182,6 +201,7 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
             if (go != null) jugador = go.transform;
         }
         float dt = LocalTime.Delta(transform.position);           // respeta el Ralenti cronal
+        dtActual = dt;
         reloj += dt;
 
         if (observador != null && observador.ViendoAlJugador) ultimaVezVisto = Time.time;
@@ -225,13 +245,13 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
                 if (!hostil) { Cambiar(Estado.Patrulla); break; }
                 MirarAlJugador();
                 if (PuedeAtacar()) { Caminar(0, 0f); Cambiar(Estado.Anuncio); break; }
-                if (tipo != TipoEnemigo.Arquero) Acercarse(dt);
+                if (tipo != TipoEnemigo.Arquero) { if (Es3D) Acercarse3D(dt); else Acercarse(dt); }
                 else Caminar(0, 0f);                                     // el arquero no deja su puesto: dispara
                 break;
 
             default:                                                     // Patrulla
                 if (hostil) { Cambiar(Estado.Persigue); break; }
-                Patrullar(dt);
+                if (Es3D) Patrullar3D(dt); else Patrullar(dt);
                 break;
         }
     }
@@ -239,8 +259,14 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
     void LateUpdate()
     {
         if (vision == null) return;
-        vision.position = transform.position + new Vector3(offsetVision.x * -Mirada, offsetVision.y, offsetVision.z);
-        vision.rotation = Quaternion.LookRotation(new Vector3(Mirada, 0f, 0f));
+        if (!Es3D)
+        {
+            vision.position = transform.position + new Vector3(offsetVision.x * -Mirada, offsetVision.y, offsetVision.z);
+            vision.rotation = Quaternion.LookRotation(new Vector3(Mirada, 0f, 0f));
+            return;
+        }
+        vision.position = transform.position + Giro() * offsetVision;
+        vision.rotation = Quaternion.LookRotation(Frente) * Quaternion.Euler(-inclinacionVision, 0f, 0f);
     }
 
     void Cambiar(Estado e)
@@ -254,6 +280,11 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
     {
         if (jugador == null) return false;
         Vector3 d = jugador.position - Centro();
+        if (tipo == TipoEnemigo.Lancero && Es3D)
+        {
+            var plano = new Vector3(d.x, 0f, d.z);
+            return plano.magnitude <= alcance && Mathf.Abs(d.y) <= 1.6f && Vector3.Angle(Frente, plano) < 40f;
+        }
         if (tipo == TipoEnemigo.Lancero)
             return Mathf.Abs(d.x) <= alcance && Mathf.Abs(d.y) <= 1.6f;
         return d.magnitude <= alcance && Mathf.Abs(d.y) <= 8f && LineaLibre(Mano(), jugador.position);
@@ -262,6 +293,7 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
     // Busca el muro o el borde a cada lado (mismas comprobaciones que al caminar) y deja un margen.
     public void CalcularLimites()
     {
+        Physics.SyncTransforms();                        // muros o suelos recien puestos o movidos
         if (deMuroAMuro)
         {
             LimiteIzq = Explorar(-1);
@@ -273,7 +305,19 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
             LimiteIzq = origenX - rangoPatrulla;
             LimiteDer = origenX + rangoPatrulla;
         }
+        float z = transform.position.z;
+        LimiteAtras = z - Explorar(Vector3.back, anchoPatrulla);
+        LimiteDelante = z + Explorar(Vector3.forward, anchoPatrulla);
         LimitesListos = true;
+    }
+
+    // Metros que puede andar en la direccion dir (hasta max) sin muro ni borde.
+    float Explorar(Vector3 dir, float max)
+    {
+        const float paso = 0.2f;
+        for (float d = 0f; d < max; d += paso)
+            if (!HaySuelo(dir, transform.position + dir * d)) return d;
+        return max;
     }
 
     float Explorar(int s)
@@ -297,6 +341,59 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
         Caminar(sentidoPatrulla, velocidadPatrulla * dt);
     }
 
+    // 3D: va a un punto al azar de su tramo (X) y su franja (Z), se para un momento y elige otro.
+    void Patrullar3D(float dt)
+    {
+        if (!LimitesListos) CalcularLimites();
+        if (Time.time < pausaHasta) { Caminar(0, 0f); return; }
+        if (!hayDestino)
+        {
+            destino = new Vector3(Random.Range(LimiteIzq, LimiteDer), transform.position.y, Random.Range(LimiteAtras, LimiteDelante));
+            hayDestino = true;
+        }
+        Vector3 d = destino - transform.position;
+        d.y = 0f;
+        if (d.magnitude < 0.3f)
+        {
+            hayDestino = false;
+            pausaHasta = Time.time + Random.Range(0.6f, 1.6f);
+            Caminar(0, 0f);
+            return;
+        }
+        if (!HaySuelo(d.normalized, transform.position)) { hayDestino = false; Caminar(0, 0f); return; }   // otro punto
+        AvanzarHacia(d.normalized, velocidadPatrulla * dt, dt);
+    }
+
+    // 3D: hacia el jugador en X y Z, sin salir de su tramo ni de su franja.
+    void Acercarse3D(float dt)
+    {
+        if (!LimitesListos) CalcularLimites();
+        Vector3 d = jugador.position - transform.position;
+        d.y = 0f;
+        if (d.sqrMagnitude < 0.01f) { Caminar(0, 0f); return; }
+        Vector3 dir = d.normalized;
+        Vector3 nuevo = transform.position + dir * velocidadPersecucion * dt;
+        bool dentro = nuevo.x >= LimiteIzq && nuevo.x <= LimiteDer && nuevo.z >= LimiteAtras && nuevo.z <= LimiteDelante;
+        if (dentro && HaySuelo(dir, transform.position)) AvanzarHacia(dir, velocidadPersecucion * dt, dt);
+        else { Caminar(0, 0f); Girar(dir, dt); }
+    }
+
+    // Gira hacia dir y avanza cuando ya casi mira hacia alli (no camina de lado ni de espaldas).
+    void AvanzarHacia(Vector3 dir, float paso, float dt)
+    {
+        Girar(dir, dt);
+        if (Vector3.Angle(Frente, dir) > 50f) { Caminar(0, 0f); return; }
+        if (visual != null) visual.Patrullar(true);
+        transform.position += dir * paso;
+    }
+
+    void Girar(Vector3 dir, float dt)
+    {
+        dir.y = 0f;
+        if (dir.sqrMagnitude < 1e-4f) return;
+        PonerFrente(Vector3.RotateTowards(Frente, dir.normalized, velocidadGiro * Mathf.Deg2Rad * dt, 0f));
+    }
+
     void Acercarse(float dt)
     {
         int s = jugador.position.x > transform.position.x ? 1 : -1;
@@ -317,30 +414,43 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
 
     void MirarAlJugador()
     {
-        if (jugador != null) MirarHacia(jugador.position.x > transform.position.x ? 1 : -1);
+        if (jugador == null) return;
+        if (Es3D) Girar(jugador.position - transform.position, dtActual);
+        else MirarHacia(jugador.position.x > transform.position.x ? 1 : -1);
     }
 
     void MirarHacia(int s) { if (s != Mirada) Mirar(s); }
 
-    void Mirar(int s)
+    void Mirar(int s) => PonerFrente(new Vector3(s >= 0 ? 1f : -1f, 0f, 0f));
+
+    // El modelo mira a -X con rotacion identidad.
+    Quaternion Giro() => Quaternion.LookRotation(Frente) * Quaternion.Euler(0f, 90f, 0f);
+
+    void PonerFrente(Vector3 f)
     {
-        Mirada = s >= 0 ? 1 : -1;
-        if (personaje != null) personaje.rotation = Mirada < 0 ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f);
+        f.y = 0f;
+        if (f.sqrMagnitude < 1e-6f) return;
+        Frente = f.normalized;
+        if (Mathf.Abs(Frente.x) > 0.01f) Mirada = Frente.x > 0f ? 1 : -1;
+        if (personaje != null) personaje.rotation = Giro();
     }
 
     // Suelo delante (no cae de la plataforma) y nada solido a la altura de las rodillas.
     bool HaySuelo(int s) => HaySuelo(s, transform.position.x);
 
     // Igual, pero como si el pivote estuviera en x (para explorar el tramo sin moverse).
-    bool HaySuelo(int s, float x)
+    bool HaySuelo(int s, float x) => HaySuelo(new Vector3(s, 0f, 0f), new Vector3(x, transform.position.y, transform.position.z));
+
+    // Igual en cualquier direccion horizontal, con el pivote en pos.
+    bool HaySuelo(Vector3 dir, Vector3 pos)
     {
-        Vector3 pies = new Vector3(x, transform.position.y + piesY, transform.position.z);
-        Vector3 delante = pies + new Vector3(s * 0.6f, 0f, 0f);
+        Vector3 pies = pos + Vector3.up * piesY;
+        Vector3 delante = pies + dir * 0.6f;
         bool suelo = false;
         foreach (RaycastHit h in Physics.RaycastAll(delante + Vector3.up * 0.3f, Vector3.down, 1.2f, ~0, QueryTriggerInteraction.Ignore))
             if (!EsMio(h.collider) && !DanoJugador.EsJugador(h.collider)) { suelo = true; break; }
         if (!suelo) return false;
-        foreach (RaycastHit h in Physics.RaycastAll(pies + Vector3.up * 0.6f, new Vector3(s, 0f, 0f), 0.7f, ~0, QueryTriggerInteraction.Ignore))
+        foreach (RaycastHit h in Physics.RaycastAll(pies + Vector3.up * 0.6f, dir, 0.7f, ~0, QueryTriggerInteraction.Ignore))
             if (!EsMio(h.collider) && !DanoJugador.EsJugador(h.collider)) return false;
         return true;
     }
@@ -356,15 +466,15 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
     }
 
     Vector3 Centro() => transform.position + Vector3.up * (piesY + 1.0f);
-    Vector3 Mano() => transform.position + new Vector3(Mirada * 0.55f, piesY + 1.45f, 0f);
+    Vector3 Mano() => transform.position + Frente * 0.55f + Vector3.up * (piesY + 1.45f);
 
     // ------------------------------------------------------------------ ataques
     // Lanza: caja delante del guardia, del pecho a la punta.
     void Estocada()
     {
-        Vector3 centro = transform.position + new Vector3(Mirada * (0.3f + alcance) * 0.5f, piesY + 1.2f, 0f);
-        Vector3 medio = new Vector3((alcance + 0.3f) * 0.5f, 0.9f, 1.2f);
-        foreach (Collider c in Physics.OverlapBox(centro, medio, Quaternion.identity, ~0, QueryTriggerInteraction.Collide))
+        Vector3 centro = transform.position + Frente * (0.3f + alcance) * 0.5f + Vector3.up * (piesY + 1.2f);
+        Vector3 medio = new Vector3(1.2f, 0.9f, (alcance + 0.3f) * 0.5f);         // z = a lo largo del frente
+        foreach (Collider c in Physics.OverlapBox(centro, medio, Quaternion.LookRotation(Frente), ~0, QueryTriggerInteraction.Collide))
         {
             if (!DanoJugador.EsJugador(c)) continue;
             DanoJugador.Golpear(c);
@@ -376,10 +486,10 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
     public ProyectilJefe Disparar()
     {
         Vector3 desde = Mano();
-        Vector3 hacia = jugador != null ? jugador.position : desde + new Vector3(Mirada, 0f, 0f);
+        Vector3 hacia = jugador != null ? jugador.position : desde + Frente;
         Vector3 dir = hacia - desde;
-        dir.z = 0f;                                        // 2.5D
-        if (dir.sqrMagnitude < 0.01f) dir = new Vector3(Mirada, 0f, 0f);
+        if (!Es3D) dir.z = 0f;                             // 2.5D
+        if (dir.sqrMagnitude < 0.01f) dir = Frente;
         ProyectilJefe f = tipo == TipoEnemigo.Sacerdote ? CrearHechizo(desde) : CrearFlecha(desde);
         f.Lanzar(dir, velocidadFlecha, transform);
         return f;
