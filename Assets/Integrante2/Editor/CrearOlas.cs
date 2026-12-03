@@ -8,6 +8,8 @@ using UnityEngine;
 // (Proyecto_IDSE/Proyectiles/scripts/olas_unity.py):
 //   Prefabs/Ola_Agua.prefab   coletazo de Tiamat: cresta con rizo y espuma, gotas que salen de la cresta
 //   Prefabs/Ola_Arena.prefab  ondas por el suelo de Apofis: loma de arena que se derrama y deja polvo
+//   Prefabs/Tajo_Chiyou.prefab tajo de Chiyou: media luna roja de energia que suelta chispas
+//                              (Proyecto_IDSE/Proyectiles/scripts/tajo_unity.py)
 // El prefab mide 1 x 1 x 1 m centrado (como la caja de prueba): AtaqueBarrido lo escala a
 // fondo x alto x grosor, asi la cresta mide justo lo que golpea. +Z = hacia donde avanza.
 // Jerarquia: raiz -> Pivote (OlaVisual, en la base) -> Modelo (malla) + Particulas.
@@ -16,6 +18,7 @@ public static class CrearOlas
     const string Carpeta = "Assets/Integrante2/Modelos/Proyectiles/";
     public const string RutaAgua = "Assets/Integrante2/Prefabs/Ola_Agua.prefab";
     public const string RutaArena = "Assets/Integrante2/Prefabs/Ola_Arena.prefab";
+    public const string RutaTajo = "Assets/Integrante2/Prefabs/Tajo_Chiyou.prefab";
     const string RutaParticula = Carpeta + "Texturas/Particula_Suave.png";
 
     [MenuItem("UNIT-404/Integrante 2/Crear olas")]
@@ -23,6 +26,7 @@ public static class CrearOlas
     {
         Agua();
         Arena();
+        Tajo();
         AssetDatabase.SaveAssets();
     }
 
@@ -61,6 +65,31 @@ public static class CrearOlas
             tam.enabled = true;
             tam.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 1.4f));
         });
+    }
+
+    // Media luna de energia: transparente (la textura trae el alfa: hoja arriba, cortina tenue debajo,
+    // puntas que se desvanecen) y con emision fuerte; no ondula, es un corte.
+    public static GameObject Tajo()
+    {
+        Material m = CrearProyectiles.Material("Tajo_Chiyou", "Tajo_Chiyou_Color.png", transparente: true,
+                                               color: Color.white, emision: new Color(1.6f, 1.6f, 1.6f), suavidad: 0.5f);
+        Material chispas = MaterialParticula("Tajo_Chiyou_Chispas", new Color(1f, 0.6f, 0.2f, 1f));
+        GameObject p = Crear(RutaTajo, "Tajo_Chiyou", Carpeta + "Tajo_Chiyou.fbx", m, ondulacion: 0f, particulas: go =>
+        {
+            // Chispas que salen del filo hacia arriba y atras y caen.
+            ParticleSystem ps = Particulas(go, "Chispas", chispas, centro: new Vector3(0f, 0.85f, 0.15f), tamano: new Vector3(0.9f, 0.1f, 0.3f),
+                                           giroX: -110f, vida: 0.5f, velocidad: new Vector2(1.5f, 4f), tam: new Vector2(0.05f, 0.14f),
+                                           ritmo: 110f, gravedad: 0.8f);
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            col.color = Degradado(new Color(1f, 0.85f, 0.5f), new Color(0.9f, 0.1f, 0.05f), 1f);
+        });
+        // Volumen cerrado y transparente: solo caras de frente (con doble cara las de atras se
+        // dibujan encima en desorden y salen manchas en el filo).
+        m.SetFloat("_Cull", 2f);
+        EditorUtility.SetDirty(m);
+        AssetDatabase.SaveAssets();
+        return p;
     }
 
     static GameObject Crear(string ruta, string nombre, string rutaFbx, Material material, float ondulacion,

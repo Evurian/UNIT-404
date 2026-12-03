@@ -28,6 +28,7 @@ public class OlasModeloTests
 
     [TestCase(CrearOlas.RutaAgua)]
     [TestCase(CrearOlas.RutaArena)]
+    [TestCase(CrearOlas.RutaTajo)]
     public void Ola_EncajaEnLaCajaUnidad(string ruta)
     {
         GameObject ola = Object.Instantiate(Cargar(ruta));
@@ -47,6 +48,7 @@ public class OlasModeloTests
 
     [TestCase(CrearOlas.RutaAgua)]
     [TestCase(CrearOlas.RutaArena)]
+    [TestCase(CrearOlas.RutaTajo)]
     public void Ola_CrestaHaciaDondeAvanza(string ruta)
     {
         GameObject ola = Object.Instantiate(Cargar(ruta));
@@ -63,6 +65,7 @@ public class OlasModeloTests
 
     [TestCase(CrearOlas.RutaAgua)]
     [TestCase(CrearOlas.RutaArena)]
+    [TestCase(CrearOlas.RutaTajo)]
     public void Ola_SoloSeVe(string ruta)
     {
         GameObject ola = Cargar(ruta);
@@ -85,6 +88,16 @@ public class OlasModeloTests
     public void Apofis_OndasUsanOlaDeArena()
     {
         Assert.AreSame(Cargar(CrearOlas.RutaArena), Barrido("Assets/Integrante2/Prefabs/Apofis.prefab", "Ondas por el suelo").prefabOla);
+    }
+
+    [Test]
+    public void Chiyou_TajoUsaLaMediaLunaRoja()
+    {
+        AtaqueBarrido tajo = Barrido("Assets/Integrante2/Prefabs/Chiyou.prefab", "Tajo");
+        Assert.AreSame(Cargar(CrearOlas.RutaTajo), tajo.prefabOla);
+        Assert.AreEqual(16f, tajo.velocidad, 0.01f, "balance: antes 22 m/s");
+        Material mat = tajo.prefabOla.GetComponentInChildren<MeshRenderer>().sharedMaterial;
+        Assert.AreEqual(1f, mat.GetFloat("_Surface"), "energia transparente (la textura trae el alfa)");
     }
 
     [Test]

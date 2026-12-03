@@ -25,6 +25,8 @@ public class Chiyou : JefeBase
 
     [Header("Chiyou")]
     public Renderer hacha;
+    [Tooltip("Onda del Tajo (Prefabs/Tajo_Chiyou: media luna roja). Vacio = caja de prueba.")]
+    public GameObject ondaTajo;
     [Tooltip("Indice de la fase en que levanta la niebla (1 = fase 2).")]
     public int faseNiebla = 1;
     public float radioNiebla = 16f;
@@ -173,15 +175,16 @@ public class Chiyou : JefeBase
         hachazo.duracionActiva = 0.3f;
 
         var tajo = gameObject.AddComponent<AtaqueBarrido>();
-        // Tajo horizontal: la onda del barrido del hacha recorre el suelo.
+        // Tajo horizontal: la onda del barrido del hacha (media luna roja) recorre el suelo.
         tajo.nombre = "Tajo";
         tajo.arma = hacha;
         tajo.tiempoAnuncio = 0.6f;
         tajo.colorAnuncio = new Color(1f, 0.25f, 0.25f);
         tajo.alcance = 14f;
-        tajo.velocidad = 22f;
+        tajo.velocidad = 16f;                        // balance: antes 22 m/s (como el coletazo de Tiamat)
         tajo.alto = 2.5f;
         tajo.fondo = 10f;
+        tajo.prefabOla = ondaTajo;
 
         fases = new[]
         {

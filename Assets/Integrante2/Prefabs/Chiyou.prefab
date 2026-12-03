@@ -241,6 +241,7 @@ MonoBehaviour:
   sonidoDerrota: {fileID: 0}
   tiempoOcultarAlMorir: 3.4583333
   hacha: {fileID: 7001741176266798345}
+  ondaTajo: {fileID: 466526977059772752, guid: db282fb4e7aaa9d4393d54ae40c54821, type: 3}
   faseNiebla: 1
   radioNiebla: 16
   colorNiebla: {r: 0.75, g: 0.78, b: 0.8, a: 0.55}
@@ -346,14 +347,14 @@ MonoBehaviour:
   retrasoRepeticion: 1
   colorRepeticion: {r: 0.7, g: 0.5, b: 1, a: 1}
   alcance: 14
-  velocidad: 22
+  velocidad: 16
   alto: 2.5
   alturaSobreLaBase: 0
   grosor: 2
   fondo: 10
   margen: 0.5
   colorBarrido: {r: 0.2, g: 0.6, b: 1, a: 0.45}
-  prefabOla: {fileID: 0}
+  prefabOla: {fileID: 466526977059772752, guid: db282fb4e7aaa9d4393d54ae40c54821, type: 3}
 --- !u!114 &465889153150572424
 MonoBehaviour:
   m_ObjectHideFlags: 0

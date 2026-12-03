@@ -27,6 +27,7 @@ public static class CrearPrefabsJefes
         // Dios guerrero de bronce (GDD 8.4).
         GameObject go = Capsula("Chiyou", new Vector3(3f, 3.5f, 3f), new Color(0.4f, 0.25f, 0.12f));
         Chiyou c = go.AddComponent<Chiyou>();
+        c.ondaTajo = CrearOlas.Tajo();                   // antes de Configurar: el Tajo la copia
         c.Configurar();
         // El hacha brilla con MaterialPropertyBlock; su material base se guarda como asset.
         c.hacha.sharedMaterial = Material("Chiyou_Arma_Bronce", new Color(0.55f, 0.42f, 0.2f));
