@@ -41,6 +41,8 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
     public bool deMuroAMuro = true;
     [Tooltip("Metros que mira a cada lado buscando el muro o el borde.")]
     public float alcanceMuro = 60f;
+    [Tooltip("Con deMuroAMuro y > 0: no patrulla a la izquierda de esta x (donde aparece el jugador), aunque no haya muro.")]
+    public float limiteIzqMinimo = 0f;
     [Tooltip("Sin deMuroAMuro: metros a cada lado de su puesto que recorre patrullando (0 = no patrulla).")]
     public float rangoPatrulla = 3f;
     public float velocidadPatrulla = 1.1f;
@@ -263,6 +265,7 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
         if (deMuroAMuro)
         {
             LimiteIzq = Explorar(-1);
+            if (limiteIzqMinimo > 0f) LimiteIzq = Mathf.Max(LimiteIzq, Mathf.Min(transform.position.x, limiteIzqMinimo));
             LimiteDer = Explorar(1);
         }
         else

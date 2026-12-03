@@ -9,8 +9,9 @@ using UnityEngine.SceneManagement;
 // Menu: UNIT-404 > Integrante 2 > Crear Observadores / Insertar Observadores en niveles
 // Personajes de Blender (Proyecto_IDSE/Observadores: cuerpos realistas de hombre y de mujer -base TurboSquid
 // 1425443 FreeM&F- con vestuario por cultura, rig compartido y 6 animaciones) para los Observadores de los
-// niveles 1 y 2: Guardia_Meso (nivel 1), Sacerdote_Meso (ritual del nivel 1), Sacerdote_Egipcio y
-// Arquero_Egipcio (nivel 2), cada uno en version hombre (<nombre>) y mujer (<nombre>_Mujer).
+// niveles 1, 2 y 4: Guardia_Meso (nivel 1), Sacerdote_Meso (ritual del nivel 1), Sacerdote_Egipcio y
+// Arquero_Egipcio (nivel 2), Ballestero_Han (ballesta nu, en las torres) y Alabardero_Han (ji, en el
+// suelo y el adarve) del nivel 4, cada uno en version hombre (<nombre>) y mujer (<nombre>_Mujer).
 // En los niveles se alternan hombre y mujer (ver PersonajePara).
 // Crear: configura cada FBX (clips, materiales del atlas), su controller y Prefabs/Observadores/<nombre>.prefab.
 // Insertar: en cada NivelN, a cada capsula con tag Observador (la pone LevelSceneBuilder del Integrante 4):
@@ -24,7 +25,7 @@ public static class CrearObservadores
 {
     public const string Carpeta = "Assets/Integrante2/Modelos/Observadores";
     public const string CarpetaPrefabs = "Assets/Integrante2/Prefabs/Observadores";
-    public static readonly string[] Tipos = { "Guardia_Meso", "Sacerdote_Meso", "Sacerdote_Egipcio", "Arquero_Egipcio" };
+    public static readonly string[] Tipos = { "Guardia_Meso", "Sacerdote_Meso", "Sacerdote_Egipcio", "Arquero_Egipcio", "Ballestero_Han", "Alabardero_Han" };
     public const string SufijoMujer = "_Mujer";
     public static readonly string[] Personajes = Tipos.SelectMany(t => new[] { t, t + SufijoMujer }).ToArray();
     public const float Alto = 1.8f;
@@ -45,10 +46,15 @@ public static class CrearObservadores
     // Que personaje va en cada capsula, por nivel y nombre (Guardia_1, Sacerdote_2, Arquero_1...).
     // Hombre y mujer se alternan con el numero de la capsula, y el nivel cambia quien empieza:
     //   nivel 1: Guardia_1 hombre, Guardia_2 mujer; nivel 2: Sacerdote_1 mujer, Sacerdote_2 hombre, Arquero_1 mujer.
+    // Nivel 4 (LevelSceneBuilder las llama a todas Ballestero_N): las de las torres (1 y 2) son ballesteros
+    // y las del suelo y el adarve (3, 4 y 5) alabarderos con ji.
+    public static readonly string[] BallesterosEnTorre = { "Ballestero_1", "Ballestero_2" };
+
     public static string PersonajePara(int nivel, string nombreCapsula)
     {
         string tipo = null;
-        if (nombreCapsula.StartsWith("Guardia")) tipo = "Guardia_Meso";
+        if (nombreCapsula.StartsWith("Ballestero")) tipo = BallesterosEnTorre.Contains(nombreCapsula) ? "Ballestero_Han" : "Alabardero_Han";
+        else if (nombreCapsula.StartsWith("Guardia")) tipo = "Guardia_Meso";
         else if (nombreCapsula.StartsWith("Arquero")) tipo = "Arquero_Egipcio";
         else if (nombreCapsula.StartsWith("Sacerdote")) tipo = nivel == 1 ? "Sacerdote_Meso" : "Sacerdote_Egipcio";
         if (tipo == null) return null;
@@ -68,6 +74,7 @@ public static class CrearObservadores
     public static readonly (string tono, Color tinte)[] Tonos =
     {
         ("Meso", new Color(0.47f, 0.326f, 0.221f)), ("Egi", new Color(0.55f, 0.359f, 0.209f)),
+        ("Han", new Color(0.62f, 0.489f, 0.372f)),
     };
     public static readonly string[] Sexos = { "Hombre", "Mujer" };
 
@@ -279,6 +286,9 @@ public static class CrearObservadores
     }
 
     public const float InicioArena = 120f;
+    // Los enemigos no patrullan por aqui (x < 10): el jugador aparece cerca de x 0 (en el nivel 4 el suelo
+    // sigue abierto hasta Torre_1 y el alabardero de x 20 llegaba al inicio).
+    public const float ZonaInicio = 10f;
 
     public static readonly Puesto[] Puestos =
     {
@@ -290,6 +300,32 @@ public static class CrearObservadores
         new Puesto(2, "Sacerdote_3", 95f, 0f, "sala de columnas, entre Columna_2 y Columna_3"),
         new Puesto(2, "Arquero_2", 107f, 0f, "sala de columnas, entre Columna_4 y Columna_5"),
     };
+
+    // Capsulas de LevelSceneBuilder que caen en la arena del jefe y se llevan antes de ella.
+    public static readonly Puesto[] Reubicar =
+    {
+        new Puesto(4, "Ballestero_5", 108.5f, 6f, "adarve de la muralla (x 92-120), entre el 2.o y el 3.er carro"),
+    };
+
+    // Pone en su sitio las capsulas de Reubicar que sigan en la arena. Devuelve cuantas movio.
+    public static int ReubicarPuestos(Scene escena, int nivel)
+    {
+        int n = 0;
+        foreach (Puesto p in Reubicar.Where(p => p.nivel == nivel))
+        {
+            Transform t = escena.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true))
+                                .FirstOrDefault(o => o.name == p.nombre && o.CompareTag(Tags.Observador));
+            if (t == null || t.position.x < InicioArena) continue;
+            float pies = BaseMundo(t.gameObject);
+            t.position = new Vector3(p.x, t.position.y + p.suelo - pies, t.position.z);
+            Debug.Log("[Observadores] " + p.nombre + " estaba en la arena: ahora en " + p.donde);
+            n++;
+        }
+        return n;
+    }
+
+    // Niveles con Observadores con personaje (el 3 aun no tiene los suyos).
+    public static readonly int[] Niveles = { 1, 2, 4 };
 
     // Crea las capsulas de los Puestos del nivel que falten (como Guard() de LevelSceneBuilder: capsula de
     // 2 m escalada a 3 m, tag Observador, capa Enemigo, dentro de "Nivel"). Devuelve cuantas creo.
@@ -313,15 +349,31 @@ public static class CrearObservadores
         return n;
     }
     [MenuItem("UNIT-404/Integrante 2/Insertar Observadores en niveles")]
-    public static void InsertarObservadores()
+    public static void InsertarObservadores() => InsertarObservadores(Niveles);
+
+    // Solo el nivel 4 (sin volver a guardar los niveles 1 y 2):
+    //   Unity.exe -batchmode -quit -projectPath <proyecto> -executeMethod CrearObservadores.Nivel4
+    public static void Nivel4()
+    {
+        Material atlas = MaterialAtlas("MAT_Observadores_Atlas", false);
+        Material ojos = MaterialAtlas("MAT_Observadores_Ojos", true);
+        foreach (string sexo in Sexos)
+            foreach (var t in Tonos) MaterialPiel(sexo, t.tono, t.tinte);
+        foreach (string n in Personajes.Where(n => n.Contains("_Han"))) Crear(n, atlas, ojos);
+        AssetDatabase.SaveAssets();
+        InsertarObservadores(new[] { 4 });
+    }
+
+    public static void InsertarObservadores(int[] niveles)
     {
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         foreach (string guid in AssetDatabase.FindAssets("t:Scene", new[] { "Assets" }))
         {
             string ruta = AssetDatabase.GUIDToAssetPath(guid);
             int nivel = InsertarJefes.NumeroNivel(Path.GetFileNameWithoutExtension(ruta));
-            if (nivel != 1 && nivel != 2) continue;           // por ahora solo los niveles 1 y 2
+            if (!niveles.Contains(nivel)) continue;
             Scene escena = EditorSceneManager.OpenScene(ruta, OpenSceneMode.Single);
+            ReubicarPuestos(escena, nivel);
             int nuevos = AgregarPuestos(escena, nivel);
             if (nuevos > 0) Debug.Log("[Observadores] " + escena.name + ": " + nuevos + " enemigos nuevos repartidos por el recorrido");
             int n = 0;
@@ -432,6 +484,7 @@ public static class CrearObservadores
         if (tipo == null) return;
         var e = capsula.AddComponent<EnemigoHumano>();
         e.Configurar(tipo.Value);
+        e.limiteIzqMinimo = ZonaInicio;                  // no baja hasta donde aparece el jugador
         e.visual = p.GetComponent<ObservadorVisual>();
         e.observador = obs;
         e.personaje = p.transform;
@@ -439,8 +492,8 @@ public static class CrearObservadores
 
     public static TipoEnemigo? TipoPara(string personaje)
     {
-        if (personaje.StartsWith("Guardia_Meso")) return TipoEnemigo.Lancero;
-        if (personaje.StartsWith("Arquero_Egipcio")) return TipoEnemigo.Arquero;
+        if (personaje.StartsWith("Guardia_Meso") || personaje.StartsWith("Alabardero_Han")) return TipoEnemigo.Lancero;
+        if (personaje.StartsWith("Arquero_Egipcio") || personaje.StartsWith("Ballestero_Han")) return TipoEnemigo.Arquero;
         if (personaje.StartsWith("Sacerdote")) return TipoEnemigo.Sacerdote;
         return null;
     }

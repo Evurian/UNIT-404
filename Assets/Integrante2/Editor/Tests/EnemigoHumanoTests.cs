@@ -56,6 +56,7 @@ public class EnemigoHumanoTests
         capsula.transform.localScale = new Vector3(1f, 1.5f, 1f);
         capsula.SetActive(false);                                       // configurar antes de Awake
         CrearObservadores.Vestir(capsula, personaje);
+        capsula.GetComponent<EnemigoHumano>().limiteIzqMinimo = 0f;     // estas pruebas montan su escenario junto a x 0
         capsula.SetActive(true);
         var e = capsula.GetComponent<EnemigoHumano>();
         Assert.IsNotNull(e, personaje + " debe llevar EnemigoHumano");

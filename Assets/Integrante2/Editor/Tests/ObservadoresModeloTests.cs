@@ -27,6 +27,10 @@ public class ObservadoresModeloTests
     [TestCase("Sacerdote_Meso_Mujer")]
     [TestCase("Sacerdote_Egipcio_Mujer")]
     [TestCase("Arquero_Egipcio_Mujer")]
+    [TestCase("Ballestero_Han")]
+    [TestCase("Ballestero_Han_Mujer")]
+    [TestCase("Alabardero_Han")]
+    [TestCase("Alabardero_Han_Mujer")]
     public void Prefab_TieneAnimacionesYOjos(string n)
     {
         GameObject p = Prefab(n);
@@ -58,6 +62,8 @@ public class ObservadoresModeloTests
     [TestCase("Guardia_Meso_Mujer")]
     [TestCase("Sacerdote_Egipcio_Mujer")]
     [TestCase("Arquero_Egipcio_Mujer")]
+    [TestCase("Ballestero_Han")]
+    [TestCase("Alabardero_Han_Mujer")]
     public void Prefab_DePieYMirandoAlJugador(string n)
     {
         GameObject p = Object.Instantiate(Prefab(n));
@@ -80,9 +86,11 @@ public class ObservadoresModeloTests
     }
 
     // Enemigos repartidos por el recorrido (no solo en x 40-80) y ninguno en la arena del jefe.
-    [TestCase("Assets/Integrante4/Scenes/Nivel1_Mesopotamia.unity", 5)]
-    [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", 5)]
-    public void Nivel_EnemigosRepartidosFueraDeLaArena(string escena, int cuantos)
+    // Nivel 4: LevelSceneBuilder pone 4 en x 20-70 (torres y puertas); el 5.o se lleva al adarve.
+    [TestCase("Assets/Integrante4/Scenes/Nivel1_Mesopotamia.unity", 5, 2)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", 5, 2)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel4_China.unity", 5, 1)]
+    public void Nivel_EnemigosRepartidosFueraDeLaArena(string escena, int cuantos, int antesDeLaArena)
     {
         EditorSceneManager.OpenScene(escena);
         float[] xs = Object.FindObjectsByType<EnemigoHumano>(FindObjectsInactive.Include, FindObjectsSortMode.None)
@@ -90,7 +98,7 @@ public class ObservadoresModeloTests
         Assert.AreEqual(cuantos, xs.Length, "enemigos en el nivel");
         Assert.IsTrue(xs.All(x => x < CrearObservadores.InicioArena), "ninguno en la arena del jefe: " + string.Join(", ", xs));
         Assert.GreaterOrEqual(xs.Count(x => x >= 40f && x < 80f), 1, "en la ciudad / el patio");
-        Assert.GreaterOrEqual(xs.Count(x => x >= 80f && x < 120f), 2, "en el tramo antes de la arena");
+        Assert.GreaterOrEqual(xs.Count(x => x >= 80f && x < 120f), antesDeLaArena, "en el tramo antes de la arena");
         Assert.LessOrEqual(xs.Count(x => x < 40f), 1, "el tutorial casi libre");
     }
 
@@ -105,6 +113,13 @@ public class ObservadoresModeloTests
         Assert.AreEqual(TipoEnemigo.Lancero, CrearObservadores.TipoPara("Guardia_Meso_Mujer"));
         Assert.AreEqual(TipoEnemigo.Arquero, CrearObservadores.TipoPara("Arquero_Egipcio_Mujer"));
         Assert.AreEqual(TipoEnemigo.Sacerdote, CrearObservadores.TipoPara("Sacerdote_Meso_Mujer"));
+        // nivel 4: ballesteros en las torres, alabarderos (ji) en el suelo y el adarve
+        Assert.AreEqual("Ballestero_Han_Mujer", CrearObservadores.PersonajePara(4, "Ballestero_1"));
+        Assert.AreEqual("Ballestero_Han", CrearObservadores.PersonajePara(4, "Ballestero_2"));
+        Assert.AreEqual("Alabardero_Han_Mujer", CrearObservadores.PersonajePara(4, "Ballestero_3"));
+        Assert.AreEqual("Alabardero_Han", CrearObservadores.PersonajePara(4, "Ballestero_4"));
+        Assert.AreEqual(TipoEnemigo.Arquero, CrearObservadores.TipoPara("Ballestero_Han"));
+        Assert.AreEqual(TipoEnemigo.Lancero, CrearObservadores.TipoPara("Alabardero_Han_Mujer"));
     }
 
     [Test]
@@ -136,13 +151,17 @@ public class ObservadoresModeloTests
     [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", "Sacerdote_Egipcio_Mujer", 2)]
     [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", "Arquero_Egipcio_Mujer", 1)]
     [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", "Arquero_Egipcio", 1)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel4_China.unity", "Ballestero_Han", 1)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel4_China.unity", "Ballestero_Han_Mujer", 1)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel4_China.unity", "Alabardero_Han", 1)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel4_China.unity", "Alabardero_Han_Mujer", 2)]
     public void Nivel_CapsulasConPersonajeYVision(string escena, string personaje, int cuantos)
     {
         Prefab(personaje);
         EditorSceneManager.OpenScene(escena);
         var capsulas = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
             .Where(t => t.CompareTag(Tags.Observador) && t.GetComponent<Observador>() == null)
-            .Where(t => CrearObservadores.PersonajePara(escena.Contains("Nivel1") ? 1 : 2, t.name) == personaje).ToArray();
+            .Where(t => CrearObservadores.PersonajePara(InsertarJefes.NumeroNivel(System.IO.Path.GetFileNameWithoutExtension(escena)), t.name) == personaje).ToArray();
         Assert.AreEqual(cuantos, capsulas.Length, personaje);
         foreach (Transform c in capsulas)
         {

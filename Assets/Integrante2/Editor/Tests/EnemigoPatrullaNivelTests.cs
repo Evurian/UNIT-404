@@ -18,6 +18,9 @@ public class EnemigoPatrullaNivelTests
     [UnityTest]
     public IEnumerator Nivel2_EnemigosPatrullanDeMuroAMuro() => Revisar("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", 5);
 
+    [UnityTest]
+    public IEnumerator Nivel4_EnemigosPatrullanDeMuroAMuro() => Revisar("Assets/Integrante4/Scenes/Nivel4_China.unity", 5);
+
     static IEnumerator Revisar(string escena, int cuantos)
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
