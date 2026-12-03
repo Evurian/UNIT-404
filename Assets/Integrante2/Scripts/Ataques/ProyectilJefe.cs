@@ -16,6 +16,8 @@ public class ProyectilJefe : MonoBehaviour, IReflectable
     public float danoReflejado = 3f;
     [Tooltip("Caida en m/s2 (0 = recto). Con gravedad hace una parabola (veneno de Apofis). Reflejado vuelve recto.")]
     public float gravedad = 0f;
+    [Tooltip("Efecto al chocar (rotura de la columna de Cronos), con la escala del proyectil. Vacio = nada.")]
+    public GameObject efectoImpacto;
 
     public bool Reflejado { get; private set; }
     public Transform Dueno => dueno;      // quien lo disparo (el jefe)
@@ -80,7 +82,7 @@ public class ProyectilJefe : MonoBehaviour, IReflectable
             if (Reflejado) return;                       // ya es del jugador
             if (JugadorConEscudo(otro)) return;          // el escudo lo refleja en su FixedUpdate
             DanoJugador.Golpear(otro);
-            Destroy(gameObject);
+            Impactar();
             return;
         }
 
@@ -92,7 +94,7 @@ public class ProyectilJefe : MonoBehaviour, IReflectable
             if (objetivo != null)
             {
                 objetivo.TakeDamage(danoReflejado);
-                Destroy(gameObject);
+                Impactar();
                 return;
             }
         }
@@ -100,7 +102,18 @@ public class ProyectilJefe : MonoBehaviour, IReflectable
         if (otro.isTrigger) return;                                                    // zonas
         if (!Reflejado && dueno != null && otro.transform.IsChildOf(dueno)) return;    // el propio jefe
 
-        Destroy(gameObject);   // choco con el escenario
+        Impactar();   // choco con el escenario
+    }
+
+    void Impactar()
+    {
+        if (efectoImpacto != null)
+        {
+            GameObject e = Instantiate(efectoImpacto, transform.position, Quaternion.identity);
+            e.transform.localScale = transform.localScale;
+            Destroy(e, 3f);
+        }
+        Destroy(gameObject);
     }
 
     static bool JugadorConEscudo(Collider otro)

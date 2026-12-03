@@ -24,6 +24,8 @@ public class Cronos : JefeBase
     public Color relojExpuesto = new Color(1f, 0.85f, 0.3f);
     [Tooltip("Ola de la coz (Prefabs/Ola_Arena, la misma de Apofis). Vacio = caja de prueba.")]
     public GameObject olaArena;
+    [Tooltip("Columna de marmol rota (Prefabs/Proyectil_Columna). Vacio = cilindro de prueba.")]
+    public ProyectilJefe columna;
 
     public bool RelojExpuesto { get; private set; }
 
@@ -149,7 +151,8 @@ public class Cronos : JefeBase
         c.tiempoAnuncio = 0.9f;
         c.colorAnuncio = new Color(1f, 0.6f, 0.3f);
         c.ventanaCastigo = 0.6f;
-        c.formaPrueba = PrimitiveType.Cylinder;
+        c.prefab = columna;                                  // tambor de columna roto (CrearColumnas)
+        c.formaPrueba = PrimitiveType.Cylinder;              // sin prefab: cilindro de prueba
         c.tamano = 1.4f;
         c.colorPrueba = new Color(0.85f, 0.82f, 0.75f);   // marmol
         c.gravedad = 12f;

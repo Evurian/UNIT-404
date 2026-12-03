@@ -166,7 +166,7 @@ public static class CrearOlas
         modelo.localPosition = -(giro * Vector3.Scale(b.center, escala)) + new Vector3(0f, 0.5f, 0f);
     }
 
-    static ParticleSystem Particulas(GameObject padre, string nombre, Material material, Vector3 centro, Vector3 tamano,
+    internal static ParticleSystem Particulas(GameObject padre, string nombre, Material material, Vector3 centro, Vector3 tamano,
                                      float giroX, float vida, Vector2 velocidad, Vector2 tam, float ritmo, float gravedad)
     {
         var go = new GameObject(nombre);
@@ -203,7 +203,7 @@ public static class CrearOlas
         return ps;
     }
 
-    static Gradient Degradado(Color a, Color b, float alfa)
+    internal static Gradient Degradado(Color a, Color b, float alfa)
     {
         var g = new Gradient();
         g.SetKeys(new[] { new GradientColorKey(a, 0f), new GradientColorKey(b, 1f) },
@@ -211,7 +211,7 @@ public static class CrearOlas
         return g;
     }
 
-    static Material MaterialParticula(string nombre, Color color)
+    internal static Material MaterialParticula(string nombre, Color color)
     {
         string ruta = Carpeta + nombre + ".mat";
         var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);

@@ -74,6 +74,7 @@ public static class CrearPrefabsJefes
         GameObject go = Capsula("Cronos", new Vector3(3f, 3.5f, 3f), new Color(0.45f, 0.42f, 0.38f));
         Cronos c = go.AddComponent<Cronos>();
         c.olaArena = CrearOlas.Arena();                 // antes de Configurar: la coz la copia
+        c.columna = CrearColumnas.Columna();            // y las columnas, su tambor de marmol
         c.Configurar();
         // El reloj se colorea con MaterialPropertyBlock: basta un material sin luz blanco guardado.
         Material materialReloj = MaterialSinLuz("Cronos_Reloj", Color.white);

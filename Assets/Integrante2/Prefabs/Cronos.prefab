@@ -245,6 +245,7 @@ MonoBehaviour:
   relojCubierto: {r: 0.35, g: 0.28, b: 0.12, a: 1}
   relojExpuesto: {r: 1, g: 0.85, b: 0.3, a: 1}
   olaArena: {fileID: 7503932461694485485, guid: debfa482c5af05b4f9fc802b019f0237, type: 3}
+  columna: {fileID: 7342018243427167064, guid: 88f6a99fb487eca409defc501695a7d5, type: 3}
 --- !u!114 &6810370178917628260
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -318,7 +319,7 @@ MonoBehaviour:
   repeticiones: 0
   retrasoRepeticion: 1.2
   colorRepeticion: {r: 0.7, g: 0.5, b: 1, a: 1}
-  prefab: {fileID: 0}
+  prefab: {fileID: 7342018243427167064, guid: 88f6a99fb487eca409defc501695a7d5, type: 3}
   puntosDeDisparo: []
   velocidad: 12
   tamano: 1.4
@@ -413,7 +414,7 @@ MonoBehaviour:
   repeticiones: 1
   retrasoRepeticion: 1.2
   colorRepeticion: {r: 0.7, g: 0.5, b: 1, a: 1}
-  prefab: {fileID: 0}
+  prefab: {fileID: 7342018243427167064, guid: 88f6a99fb487eca409defc501695a7d5, type: 3}
   puntosDeDisparo: []
   velocidad: 12
   tamano: 1.4
