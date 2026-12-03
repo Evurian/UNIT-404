@@ -17,6 +17,13 @@ public class PlayerController : MonoBehaviour
     public float maxTilt2D = 35f;
     public float tiltStiffness = 80f;
 
+    // 3D: W/S inclinan adelante/atras hasta un angulo maximo y al soltar el robot vuelve a la vertical
+    // (sin ladearse nunca); A/D giran sobre el eje vertical del mundo, tambien en el suelo.
+    public float maxTilt3D = 30f;
+    public float tiltStiffness3D = 60f;
+    public float yawSpeed3D = 110f;          // grados por segundo con A/D
+    public float yawResponse3D = 8f;         // rapidez con que alcanza (o frena) ese giro
+
     // Lo apaga FuelSystem cuando no queda combustible.
     [HideInInspector] public bool thrustEnabled = true;
 
@@ -117,7 +124,9 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (IsGrounded)
+        bool grounded = IsGrounded;
+        float yawInput = inputH;     // en 3D se puede girar parado en el suelo
+        if (grounded)
         {
             inputH = 0f;
             inputV = 0f;
@@ -152,8 +161,46 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
-            rb.AddRelativeTorque(0f, inputH * torque, 0f);
-            rb.AddRelativeTorque(inputV * torque, 0f, 0f);
+            Control3D(yawInput, inputV);
         }
+    }
+
+    // Rumbo actual (grados alrededor del eje Y del mundo), sin saltos aunque el robot este inclinado:
+    // la parte "giro en Y" de su rotacion (descomposicion swing-twist). Proyectar el frente o leer
+    // eulerAngles.y salta 180 grados en cuanto se cabecea mas de 90.
+    public float Heading
+    {
+        get
+        {
+            Quaternion q = transform.rotation;
+            if (q.y * q.y + q.w * q.w > 1e-6f) return 2f * Mathf.Atan2(q.y, q.w) * Mathf.Rad2Deg;
+            Vector3 f = Vector3.ProjectOnPlane(transform.forward, Vector3.up);    // volteado del todo
+            return f.sqrMagnitude < 1e-6f ? 0f : Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;
+        }
+    }
+
+    // 3D (pendiente del Integrante 1, docs/PENDIENTES-INTEGRANTE1.md): control PD como en 2.5D.
+    //  - Inclinacion: el "arriba" del robot busca la vertical inclinada maxTilt3D hacia delante (W) o
+    //    atras (S) segun el rumbo; sin teclas, la vertical. Nunca se ladea, asi no se voltea.
+    //  - Rumbo: A/D fijan una velocidad de giro sobre el eje Y del mundo; al soltar se frena.
+    void Control3D(float yaw, float pitch)
+    {
+        Quaternion rumbo = Quaternion.Euler(0f, Heading, 0f);
+        Vector3 arribaDeseado = rumbo * (Quaternion.Euler(pitch * maxTilt3D, 0f, 0f) * Vector3.up);
+
+        Vector3 arriba = transform.up;
+        float angulo = Vector3.Angle(arriba, arribaDeseado) * Mathf.Deg2Rad;
+        Vector3 eje = Vector3.Cross(arriba, arribaDeseado);
+        if (eje.sqrMagnitude < 1e-6f) eje = angulo > 1f ? rumbo * Vector3.right : Vector3.zero;   // boca abajo
+        eje.Normalize();
+
+        Vector3 w = rb.angularVelocity;
+        Vector3 wInclinacion = w - Vector3.Project(w, Vector3.up);
+        float kd = 2f * Mathf.Sqrt(tiltStiffness3D);
+        Vector3 acc = tiltStiffness3D * angulo * eje - kd * wInclinacion;
+
+        float giroDeseado = yaw * yawSpeed3D * Mathf.Deg2Rad;
+        acc.y += (giroDeseado - w.y) * yawResponse3D;
+        rb.AddTorque(acc, ForceMode.Acceleration);
     }
 }
