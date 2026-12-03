@@ -91,9 +91,7 @@ public class ChiyouTests
 
         c.Activar();
         yield return CuadrosDelJuego(1);
-        c.soloRecibeDanoEnCastigo = false;           // para bajarle la vida en la prueba
         c.TakeDamage(c.vidaMaxima * 0.6f);
-        c.soloRecibeDanoEnCastigo = true;
         yield return EsperarHasta(() => c.EnNiebla, 3f);
         Assert.IsTrue(c.EnNiebla, "en la fase 2 levanta la niebla");
         yield return EsperarHasta(() => c.Estado != EstadoJefe.CambioDeFase, 3f);
@@ -110,7 +108,8 @@ public class ChiyouTests
         Assert.AreEqual(2, c.fases.Length, "2 fases");
         Assert.AreEqual(0.5f, c.fases[1].empiezaConVida, 0.001f, "la fase 2 empieza a mitad de vida");
         Assert.AreEqual(1, c.faseNiebla, "la niebla llega en la fase 2");
-        Assert.IsTrue(c.soloRecibeDanoEnCastigo, "solo recibe dano expuesto");
+        Assert.IsFalse(c.soloRecibeDanoEnCastigo, "recibe dano en todo momento (salvo en el cambio de fase)");
+        Assert.AreEqual(14f, c.GetComponents<AtaqueCarga>().First(a => a.nombre == "Embestida").velocidad, 0.01f, "embestida a 14 m/s");
 
         foreach (FaseJefe f in c.fases)
             foreach (AtaqueBase a in f.ataques)
@@ -224,17 +223,13 @@ public class ChiyouTests
         foreach (AtaqueBase g in combo.golpes) { g.enabled = true; g.tiempoAnuncio = 0.1f; }
         combo.tiempoAnuncio = 0.05f;
         combo.enabled = true;
-        float vida = c.Vida;
-
-        c.TakeDamage(5f);
-        Assert.AreEqual(vida, c.Vida, 0.001f, "sin estar expuesto no recibe dano");
-
         yield return EsperarHasta(() => c.Estado == EstadoJefe.Castigo, 5f);
         Assert.AreEqual(EstadoJefe.Castigo, c.Estado, "tras la combinacion queda en castigo");
         yield return CuadrosDelJuego(2);
         Assert.IsTrue(c.CuerpoVisible, "expuesto se le ve en la niebla");
         Assert.IsTrue(c.hacha.enabled, "con el hacha clavada");
 
+        float vida = c.Vida;
         c.TakeDamage(5f);
         Assert.AreEqual(vida - 5f, c.Vida, 0.001f, "expuesto recibe dano");
     }
@@ -322,5 +317,40 @@ public class ChiyouTests
         yield return LlevarALaNiebla(c);
         Assert.IsTrue(modelo.GetComponentsInChildren<Renderer>().All(r => !r.enabled),
                       "en la niebla el modelo entero se oculta");
+    }
+
+    // Balance 2026-12-02: recibe dano en todo momento (esperando, atacando, en castigo) salvo durante el
+    // cambio de fase, cuando levanta la niebla.
+    [UnityTest]
+    public IEnumerator Dano_EnTodoMomentoMenosEnElCambioDeFase()
+    {
+        Chiyou c = CrearChiyou();
+        c.pausaAlActivarse = 0.5f;
+        c.tiempoCambioDeFase = 1.5f;
+        yield return null;
+        c.Activar();
+        yield return CuadrosDelJuego(1);
+
+        float v = c.Vida;
+        c.TakeDamage(1f);
+        Assert.AreEqual(v - 1f, c.Vida, 0.001f, "recibe dano esperando (" + c.Estado + ")");
+
+        yield return EsperarHasta(() => c.Estado == EstadoJefe.Atacando, 5f);
+        v = c.Vida;
+        c.TakeDamage(1f);
+        Assert.AreEqual(v - 1f, c.Vida, 0.001f, "recibe dano atacando");
+
+        // Baja de la mitad: al terminar el ataque en curso cambia de fase y ahi no recibe dano.
+        c.TakeDamage(c.Vida - c.vidaMaxima * 0.45f);
+        yield return EsperarHasta(() => c.Estado == EstadoJefe.CambioDeFase, 8f);
+        Assert.AreEqual(EstadoJefe.CambioDeFase, c.Estado);
+        v = c.Vida;
+        c.TakeDamage(5f);
+        Assert.AreEqual(v, c.Vida, 0.001f, "inmune durante el cambio de fase");
+
+        yield return EsperarHasta(() => c.Estado != EstadoJefe.CambioDeFase, 3f);
+        v = c.Vida;
+        c.TakeDamage(1f);
+        Assert.AreEqual(v - 1f, c.Vida, 0.001f, "pasado el cambio de fase vuelve a recibir dano");
     }
 }

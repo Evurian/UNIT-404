@@ -22,7 +22,7 @@ public static class ConfigurarModeloChiyou
     public static readonly ConfigurarModelo.Clip[] Clips =
     {
         new ConfigurarModelo.Clip("Idle", 1, 193, bucle: true),
-        new ConfigurarModelo.Clip("Embestida", 201, 252),   // hacha al hombro, carga en 0,7 s, vuelve
+        new ConfigurarModelo.Clip("Embestida", 201, 259),   // hacha al hombro, carga 10 m a 14 m/s, vuelve
         new ConfigurarModelo.Clip("Hachazo", 261, 304),     // hacha en alto, golpe al suelo en 1,2 s
         new ConfigurarModelo.Clip("Tajo", 311, 346),        // barrido horizontal en 0,6 s
         new ConfigurarModelo.Clip("Golpe", 351, 362),

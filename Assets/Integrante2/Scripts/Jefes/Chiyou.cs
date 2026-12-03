@@ -10,8 +10,10 @@ using UnityEngine;
 //   Fase 2 (desde la mitad de la vida): levanta una niebla espesa y ataca desde dentro de ella.
 //           Su cuerpo no se ve; solo brilla el hacha cuando anuncia el golpe que viene.
 //   Entre combinaciones camina hacia el jugador por la muralla (PersecucionJefe, solo en 3D).
-//   Castigo: tras cada combinacion clava el hacha en el suelo y queda expuesto 2 s
-//            (solo recibe dano en la ventana de castigo; en la niebla, entonces se le ve).
+//   Castigo: tras cada combinacion clava el hacha en el suelo y queda expuesto 2 s (en la niebla,
+//            entonces se le ve).
+//   Dano (balance 2026-12-02): recibe dano en todo momento salvo en el cambio de fase
+//            (tiempoCambioDeFase, cuando levanta la niebla).
 //   Recompensa: chip Cronoespada (la entrega el Integrante 1 al escuchar OnBossDefeated).
 //
 // Si "fases" esta vacio al empezar, se configura sola con los valores del GDD.
@@ -133,7 +135,7 @@ public class Chiyou : JefeBase
         vidaMaxima = 90f;
         pausaAlActivarse = 1.5f;
         tiempoCambioDeFase = 2f;
-        soloRecibeDanoEnCastigo = true;              // expuesto tras cada combinacion
+        soloRecibeDanoEnCastigo = false;             // dano siempre; inmune solo en el cambio de fase
         colorExpuesto = new Color(1f, 0.6f, 0.3f);
 
         foreach (AtaqueBase viejo in GetComponents<AtaqueBase>()) Borrar(viejo);
@@ -155,7 +157,7 @@ public class Chiyou : JefeBase
         estocada.arma = hacha;
         estocada.tiempoAnuncio = 0.7f;
         estocada.colorAnuncio = new Color(0.4f, 0.9f, 1f);
-        estocada.velocidad = 24f;
+        estocada.velocidad = 14f;                    // balance: antes 24 m/s, demasiado rapida para esquivarla
         estocada.distanciaMaxima = 10f;
         estocada.radioGolpe = 2.5f;
         estocada.velocidadRegreso = 10f;

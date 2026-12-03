@@ -228,7 +228,7 @@ MonoBehaviour:
     pausaEntreAtaques: 1
     ordenAleatorio: 1
   empezarAlIniciar: 0
-  soloRecibeDanoEnCastigo: 1
+  soloRecibeDanoEnCastigo: 0
   pausaAlActivarse: 1.5
   tiempoCambioDeFase: 2
   aturdible: 1
@@ -284,7 +284,7 @@ MonoBehaviour:
   repeticiones: 0
   retrasoRepeticion: 1
   colorRepeticion: {r: 0.7, g: 0.5, b: 1, a: 1}
-  velocidad: 24
+  velocidad: 14
   distanciaMaxima: 10
   radioGolpe: 2.5
   soloHorizontal: 1
