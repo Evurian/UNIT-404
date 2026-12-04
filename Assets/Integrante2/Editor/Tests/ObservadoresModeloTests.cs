@@ -90,7 +90,8 @@ public class ObservadoresModeloTests
     }
 
     // Enemigos repartidos por el recorrido (no solo en x 40-80) y ninguno en la arena del jefe.
-    // Nivel 4: LevelSceneBuilder pone 4 en x 20-70 (torres y puertas); el 5.o se lleva al adarve.
+    // Nivel 4: LevelSceneBuilder pone 4 en x 20-70 (torres y puertas); los de las torres bajan al pie de ellas
+    // (x 45,5 y 74,5) y el 5.o se lleva al adarve.
     // Nivel 3: 4 hoplitas en el agora (x 46-73); el 5.o, del altar de la arena al sendero lateral de la ladera.
     [TestCase("Assets/Integrante4/Scenes/Nivel1_Mesopotamia.unity", 5, 2)]
     [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", 5, 2)]
@@ -119,7 +120,7 @@ public class ObservadoresModeloTests
         Assert.AreEqual(TipoEnemigo.Lancero, CrearObservadores.TipoPara("Guardia_Meso_Mujer"));
         Assert.AreEqual(TipoEnemigo.Arquero, CrearObservadores.TipoPara("Arquero_Egipcio_Mujer"));
         Assert.AreEqual(TipoEnemigo.Sacerdote, CrearObservadores.TipoPara("Sacerdote_Meso_Mujer"));
-        // nivel 4: ballesteros en las torres, alabarderos (ji) en el suelo y el adarve
+        // nivel 4: ballesteros al pie de las torres, alabarderos (ji) en las puertas y el adarve
         Assert.AreEqual("Ballestero_Han_Mujer", CrearObservadores.PersonajePara(4, "Ballestero_1"));
         Assert.AreEqual("Ballestero_Han", CrearObservadores.PersonajePara(4, "Ballestero_2"));
         Assert.AreEqual("Alabardero_Han_Mujer", CrearObservadores.PersonajePara(4, "Ballestero_3"));

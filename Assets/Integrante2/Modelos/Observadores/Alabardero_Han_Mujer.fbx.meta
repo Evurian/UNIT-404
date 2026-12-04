@@ -22,6 +22,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: MAT_Piel_Hombre_Gre
+    second: {fileID: 2100000, guid: 546faeb696be45b4d9c5c1a0b7e9e2a1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: MAT_Piel_Hombre_Han
     second: {fileID: 2100000, guid: b07f1622d2a73254b80177284302029f, type: 2}
   - first:
@@ -34,6 +39,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: MAT_Piel_Mujer_Egi
     second: {fileID: 2100000, guid: fad4da0d0bd70834986b2bc02436ee39, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Piel_Mujer_Gre
+    second: {fileID: 2100000, guid: 22cc9ef24c3801f41a9b688306c86d78, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

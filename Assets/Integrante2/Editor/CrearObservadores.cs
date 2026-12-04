@@ -19,8 +19,8 @@ using UnityEngine.SceneManagement;
 //   - oculta la capsula y ajusta su collider al tamano de una persona (conserva nombre, tag, capa);
 //   - le pone el personaje (hijo "Personaje", mirando al jugador, -X) y el campo de vision (hijo "Vision"
 //     con Observador: cono vertical de 7 m y 70 grados, como en la escena de prueba).
-// Se puede correr las veces que haga falta. Para no perderlos al regenerar los niveles, BuildAll puede
-// llamar a InsertarObservadores() despues de InsertarJefes.Run().
+// Se puede correr las veces que haga falta. Para no perderlos al regenerar los niveles: menu "Regenerar
+// niveles (con jefes y Observadores)" (RegenerarNiveles.cs), o BuildAll llama a RegenerarNiveles.Insertar().
 //   Unity.exe -batchmode -quit -projectPath <proyecto> -executeMethod CrearObservadores.Todo
 public static class CrearObservadores
 {
@@ -305,15 +305,21 @@ public static class CrearObservadores
         new Puesto(2, "Arquero_2", 107f, 0f, "sala de columnas, entre Columna_4 y Columna_5"),
     };
 
-    // Capsulas de LevelSceneBuilder que caen en la arena del jefe y se llevan antes de ella.
+    // Capsulas de LevelSceneBuilder que caen en la arena del jefe o en un sitio donde no se puede estar, y se
+    // llevan a otro puesto.
     public static readonly Puesto[] Reubicar =
     {
+        // Nivel 4: LevelSceneBuilder las pone sobre Torre_1 y Torre_2 (collider plano a y 8), pero el modelo
+        // china_tower tiene un tejado de 4 aguas de y 8,3 a 10,1 sin collider: quedaban hundidas en el tejado.
+        // Ballesteros al pie de cada torre, en el lado de fuera (Torre_1 x 48-52, Torre_2 x 68-72).
+        new Puesto(4, "Ballestero_1", 45.5f, 0f, 0f, "suelo, al pie de Torre_1 (antes de la torre)"),
+        new Puesto(4, "Ballestero_2", 74.5f, 0f, 0f, "suelo, al pie de Torre_2 (despues de la torre)"),
         new Puesto(4, "Ballestero_5", 108.5f, 6f, "adarve de la muralla (x 92-120), entre el 2.o y el 3.er carro"),
         // Nivel 3: LevelSceneBuilder pone Hoplita_5 en el altar de la arena de Cronos (x 170)
         new Puesto(3, "Hoplita_5", 104f, 4f, -9f, "sendero lateral de la ladera (x 93-107, z -12..-6), pasado el tronco lateral (x 98-100)"),
     };
 
-    // Pone en su sitio las capsulas de Reubicar que sigan en la arena. Devuelve cuantas movio.
+    // Pone en su sitio las capsulas de Reubicar que no esten ya alli. Devuelve cuantas movio.
     public static int ReubicarPuestos(Scene escena, int nivel)
     {
         int n = 0;
@@ -321,10 +327,11 @@ public static class CrearObservadores
         {
             Transform t = escena.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true))
                                 .FirstOrDefault(o => o.name == p.nombre && o.CompareTag(Tags.Observador));
-            if (t == null || t.position.x < InicioArena) continue;
+            if (t == null) continue;
             float pies = BaseMundo(t.gameObject);
+            if (Mathf.Abs(t.position.x - p.x) < 0.05f && Mathf.Abs(pies - p.suelo) < 0.05f) continue;   // ya esta
             t.position = new Vector3(p.x, t.position.y + p.suelo - pies, p.z ?? t.position.z);
-            Debug.Log("[Observadores] " + p.nombre + " estaba en la arena: ahora en " + p.donde);
+            Debug.Log("[Observadores] " + p.nombre + " ahora en " + p.donde);
             n++;
         }
         return n;
