@@ -9,9 +9,10 @@ using UnityEngine.SceneManagement;
 // Menu: UNIT-404 > Integrante 2 > Crear Observadores / Insertar Observadores en niveles
 // Personajes de Blender (Proyecto_IDSE/Observadores: cuerpos realistas de hombre y de mujer -base TurboSquid
 // 1425443 FreeM&F- con vestuario por cultura, rig compartido y 6 animaciones) para los Observadores de los
-// niveles 1, 2 y 4: Guardia_Meso (nivel 1), Sacerdote_Meso (ritual del nivel 1), Sacerdote_Egipcio y
-// Arquero_Egipcio (nivel 2), Ballestero_Han (ballesta nu, en las torres) y Alabardero_Han (ji, en el
-// suelo y el adarve) del nivel 4, cada uno en version hombre (<nombre>) y mujer (<nombre>_Mujer).
+// niveles 1 a 4: Guardia_Meso (nivel 1), Sacerdote_Meso (ritual del nivel 1), Sacerdote_Egipcio y
+// Arquero_Egipcio (nivel 2), Hoplita_Griego (casco corintio, dory y aspis; nivel 3), Ballestero_Han (ballesta
+// nu, en las torres) y Alabardero_Han (ji, en el suelo y el adarve) del nivel 4, cada uno en version hombre
+// (<nombre>) y mujer (<nombre>_Mujer).
 // En los niveles se alternan hombre y mujer (ver PersonajePara).
 // Crear: configura cada FBX (clips, materiales del atlas), su controller y Prefabs/Observadores/<nombre>.prefab.
 // Insertar: en cada NivelN, a cada capsula con tag Observador (la pone LevelSceneBuilder del Integrante 4):
@@ -25,7 +26,7 @@ public static class CrearObservadores
 {
     public const string Carpeta = "Assets/Integrante2/Modelos/Observadores";
     public const string CarpetaPrefabs = "Assets/Integrante2/Prefabs/Observadores";
-    public static readonly string[] Tipos = { "Guardia_Meso", "Sacerdote_Meso", "Sacerdote_Egipcio", "Arquero_Egipcio", "Ballestero_Han", "Alabardero_Han" };
+    public static readonly string[] Tipos = { "Guardia_Meso", "Sacerdote_Meso", "Sacerdote_Egipcio", "Arquero_Egipcio", "Ballestero_Han", "Alabardero_Han", "Hoplita_Griego" };
     public const string SufijoMujer = "_Mujer";
     public static readonly string[] Personajes = Tipos.SelectMany(t => new[] { t, t + SufijoMujer }).ToArray();
     public const float Alto = 1.8f;
@@ -55,6 +56,7 @@ public static class CrearObservadores
         string tipo = null;
         if (nombreCapsula.StartsWith("Ballestero")) tipo = BallesterosEnTorre.Contains(nombreCapsula) ? "Ballestero_Han" : "Alabardero_Han";
         else if (nombreCapsula.StartsWith("Guardia")) tipo = "Guardia_Meso";
+        else if (nombreCapsula.StartsWith("Hoplita")) tipo = "Hoplita_Griego";
         else if (nombreCapsula.StartsWith("Arquero")) tipo = "Arquero_Egipcio";
         else if (nombreCapsula.StartsWith("Sacerdote")) tipo = nivel == 1 ? "Sacerdote_Meso" : "Sacerdote_Egipcio";
         if (tipo == null) return null;
@@ -74,7 +76,7 @@ public static class CrearObservadores
     public static readonly (string tono, Color tinte)[] Tonos =
     {
         ("Meso", new Color(0.47f, 0.326f, 0.221f)), ("Egi", new Color(0.55f, 0.359f, 0.209f)),
-        ("Han", new Color(0.62f, 0.489f, 0.372f)),
+        ("Han", new Color(0.62f, 0.489f, 0.372f)), ("Gre", new Color(0.60f, 0.457f, 0.326f)),
     };
     public static readonly string[] Sexos = { "Hombre", "Mujer" };
 
@@ -282,7 +284,9 @@ public static class CrearObservadores
     public struct Puesto
     {
         public int nivel; public string nombre; public float x, suelo; public string donde;
-        public Puesto(int n, string nom, float x, float s, string d) { nivel = n; nombre = nom; this.x = x; suelo = s; donde = d; }
+        public float? z;                                  // null = la z que ya tenga la capsula
+        public Puesto(int n, string nom, float x, float s, string d) { nivel = n; nombre = nom; this.x = x; suelo = s; donde = d; z = null; }
+        public Puesto(int n, string nom, float x, float s, float z, string d) : this(n, nom, x, s, d) { this.z = z; }
     }
 
     public const float InicioArena = 120f;
@@ -305,6 +309,8 @@ public static class CrearObservadores
     public static readonly Puesto[] Reubicar =
     {
         new Puesto(4, "Ballestero_5", 108.5f, 6f, "adarve de la muralla (x 92-120), entre el 2.o y el 3.er carro"),
+        // Nivel 3: LevelSceneBuilder pone Hoplita_5 en el altar de la arena de Cronos (x 170)
+        new Puesto(3, "Hoplita_5", 104f, 4f, -9f, "sendero lateral de la ladera (x 93-107, z -12..-6), pasado el tronco lateral (x 98-100)"),
     };
 
     // Pone en su sitio las capsulas de Reubicar que sigan en la arena. Devuelve cuantas movio.
@@ -317,15 +323,15 @@ public static class CrearObservadores
                                 .FirstOrDefault(o => o.name == p.nombre && o.CompareTag(Tags.Observador));
             if (t == null || t.position.x < InicioArena) continue;
             float pies = BaseMundo(t.gameObject);
-            t.position = new Vector3(p.x, t.position.y + p.suelo - pies, t.position.z);
+            t.position = new Vector3(p.x, t.position.y + p.suelo - pies, p.z ?? t.position.z);
             Debug.Log("[Observadores] " + p.nombre + " estaba en la arena: ahora en " + p.donde);
             n++;
         }
         return n;
     }
 
-    // Niveles con Observadores con personaje (el 3 aun no tiene los suyos).
-    public static readonly int[] Niveles = { 1, 2, 4 };
+    // Niveles con Observadores con personaje.
+    public static readonly int[] Niveles = { 1, 2, 3, 4 };
 
     // Crea las capsulas de los Puestos del nivel que falten (como Guard() de LevelSceneBuilder: capsula de
     // 2 m escalada a 3 m, tag Observador, capa Enemigo, dentro de "Nivel"). Devuelve cuantas creo.
@@ -351,17 +357,20 @@ public static class CrearObservadores
     [MenuItem("UNIT-404/Integrante 2/Insertar Observadores en niveles")]
     public static void InsertarObservadores() => InsertarObservadores(Niveles);
 
-    // Solo el nivel 4 (sin volver a guardar los niveles 1 y 2):
-    //   Unity.exe -batchmode -quit -projectPath <proyecto> -executeMethod CrearObservadores.Nivel4
-    public static void Nivel4()
+    // Solo el nivel 4 o el 3 (sin volver a guardar los demas):
+    //   Unity.exe -batchmode -quit -projectPath <proyecto> -executeMethod CrearObservadores.Nivel4 (o Nivel3)
+    public static void Nivel4() => SoloNivel(4, "_Han");
+    public static void Nivel3() => SoloNivel(3, "Hoplita_");
+
+    static void SoloNivel(int nivel, string contiene)
     {
         Material atlas = MaterialAtlas("MAT_Observadores_Atlas", false);
         Material ojos = MaterialAtlas("MAT_Observadores_Ojos", true);
         foreach (string sexo in Sexos)
             foreach (var t in Tonos) MaterialPiel(sexo, t.tono, t.tinte);
-        foreach (string n in Personajes.Where(n => n.Contains("_Han"))) Crear(n, atlas, ojos);
+        foreach (string n in Personajes.Where(n => n.Contains(contiene))) Crear(n, atlas, ojos);
         AssetDatabase.SaveAssets();
-        InsertarObservadores(new[] { 4 });
+        InsertarObservadores(new[] { nivel });
     }
 
     public static void InsertarObservadores(int[] niveles)
@@ -492,7 +501,7 @@ public static class CrearObservadores
 
     public static TipoEnemigo? TipoPara(string personaje)
     {
-        if (personaje.StartsWith("Guardia_Meso") || personaje.StartsWith("Alabardero_Han")) return TipoEnemigo.Lancero;
+        if (personaje.StartsWith("Guardia_Meso") || personaje.StartsWith("Alabardero_Han") || personaje.StartsWith("Hoplita_Griego")) return TipoEnemigo.Lancero;
         if (personaje.StartsWith("Arquero_Egipcio") || personaje.StartsWith("Ballestero_Han")) return TipoEnemigo.Arquero;
         if (personaje.StartsWith("Sacerdote")) return TipoEnemigo.Sacerdote;
         return null;

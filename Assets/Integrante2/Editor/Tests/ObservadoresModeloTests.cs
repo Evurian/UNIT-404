@@ -31,6 +31,8 @@ public class ObservadoresModeloTests
     [TestCase("Ballestero_Han_Mujer")]
     [TestCase("Alabardero_Han")]
     [TestCase("Alabardero_Han_Mujer")]
+    [TestCase("Hoplita_Griego")]
+    [TestCase("Hoplita_Griego_Mujer")]
     public void Prefab_TieneAnimacionesYOjos(string n)
     {
         GameObject p = Prefab(n);
@@ -64,6 +66,8 @@ public class ObservadoresModeloTests
     [TestCase("Arquero_Egipcio_Mujer")]
     [TestCase("Ballestero_Han")]
     [TestCase("Alabardero_Han_Mujer")]
+    [TestCase("Hoplita_Griego")]
+    [TestCase("Hoplita_Griego_Mujer")]
     public void Prefab_DePieYMirandoAlJugador(string n)
     {
         GameObject p = Object.Instantiate(Prefab(n));
@@ -80,15 +84,17 @@ public class ObservadoresModeloTests
             float[] ys = malla.vertices.Select(v => smr.transform.TransformPoint(v).y).ToArray();
             Object.DestroyImmediate(malla);
             Assert.AreEqual(0f, ys.Min(), 0.03f, "pies en el suelo");
-            Assert.That(ys.Max(), Is.InRange(1.6f, 2.5f), "alto de una persona (la lanza llega mas arriba)");
+            Assert.That(ys.Max(), Is.InRange(1.6f, 2.6f), "alto de una persona (la lanza llega mas arriba; la dory del hoplita, a 2,55)");
         }
         finally { Object.DestroyImmediate(p); }
     }
 
     // Enemigos repartidos por el recorrido (no solo en x 40-80) y ninguno en la arena del jefe.
     // Nivel 4: LevelSceneBuilder pone 4 en x 20-70 (torres y puertas); el 5.o se lleva al adarve.
+    // Nivel 3: 4 hoplitas en el agora (x 46-73); el 5.o, del altar de la arena al sendero lateral de la ladera.
     [TestCase("Assets/Integrante4/Scenes/Nivel1_Mesopotamia.unity", 5, 2)]
     [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", 5, 2)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel3_Grecia.unity", 5, 1)]
     [TestCase("Assets/Integrante4/Scenes/Nivel4_China.unity", 5, 1)]
     public void Nivel_EnemigosRepartidosFueraDeLaArena(string escena, int cuantos, int antesDeLaArena)
     {
@@ -120,6 +126,10 @@ public class ObservadoresModeloTests
         Assert.AreEqual("Alabardero_Han", CrearObservadores.PersonajePara(4, "Ballestero_4"));
         Assert.AreEqual(TipoEnemigo.Arquero, CrearObservadores.TipoPara("Ballestero_Han"));
         Assert.AreEqual(TipoEnemigo.Lancero, CrearObservadores.TipoPara("Alabardero_Han_Mujer"));
+        // nivel 3: hoplitas (lanceros)
+        Assert.AreEqual("Hoplita_Griego", CrearObservadores.PersonajePara(3, "Hoplita_1"));
+        Assert.AreEqual("Hoplita_Griego_Mujer", CrearObservadores.PersonajePara(3, "Hoplita_2"));
+        Assert.AreEqual(TipoEnemigo.Lancero, CrearObservadores.TipoPara("Hoplita_Griego_Mujer"));
     }
 
     [Test]
@@ -151,6 +161,8 @@ public class ObservadoresModeloTests
     [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", "Sacerdote_Egipcio_Mujer", 2)]
     [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", "Arquero_Egipcio_Mujer", 1)]
     [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", "Arquero_Egipcio", 1)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel3_Grecia.unity", "Hoplita_Griego", 3)]
+    [TestCase("Assets/Integrante4/Scenes/Nivel3_Grecia.unity", "Hoplita_Griego_Mujer", 2)]
     [TestCase("Assets/Integrante4/Scenes/Nivel4_China.unity", "Ballestero_Han", 1)]
     [TestCase("Assets/Integrante4/Scenes/Nivel4_China.unity", "Ballestero_Han_Mujer", 1)]
     [TestCase("Assets/Integrante4/Scenes/Nivel4_China.unity", "Alabardero_Han", 1)]
