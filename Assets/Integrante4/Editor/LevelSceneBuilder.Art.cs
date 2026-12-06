@@ -22,7 +22,7 @@ public static partial class LevelSceneBuilder
     // Size of each landmark (width, height, depth) as exported by landmarks.py, and where it stands: x along the level,
     // gap behind the play area (between the mid hills and the far strip), uniform scale.
     static readonly Vector3[] LandmarkSizes = { new Vector3(58f, 20.8f, 9.6f), new Vector3(22f, 15.9f, 43.5f), new Vector3(57f, 30.3f, 58f), new Vector3(72f, 25.5f, 72f) };
-    static readonly float[] LandmarkX = { 70f, 60f, 70f, 70f }, LandmarkGap = { 40f, 46f, 48f, 54f }, LandmarkScale = { 1.3f, 1.8f, 1.3f, 1.0f }, LandmarkLift = { 0f, 1f, 0f, 12f }, LandmarkYaw = { 0f, -118f, 0f, 0f }; // the Sphinx (T16) turns 3/4 (the FBX front is +Z in Unity, so -118): face and nemes towards the camera and the start, the lion body runs back to the right
+    static readonly float[] LandmarkX = { 70f, 60f, 70f, 70f }, LandmarkGap = { 40f, 46f, 48f, 54f }, LandmarkScale = { 1.3f, 1.8f, 1.3f, 1.0f }, LandmarkLift = { 0f, 1f, 0f, 12f }, LandmarkYaw = { 180f, -118f, 180f, 180f }; // the FBX front (Blender -Y) lands on +Z in Unity: 180 turns the reliefs, colonnade and army to the camera (T18); the Sphinx (T16) turns 3/4 (-118): face and nemes towards the camera and the start, the lion body runs back to the right
 
     static void Landmark(int level)
     {
