@@ -14,6 +14,9 @@ namespace Unit404.Integrante4.Tests
         [TestCase(-5f, 0f, 0f, -1f, 0f, 0f)]
         [TestCase(0f, 0f, 6f, 0f, 0f, 1f)]
         [TestCase(0.1f, 0.1f, 0f, 1f, 0f, 0f)] // almost still: level forward
+        [TestCase(3f, -4f, 0f, 1f, 0f, 0f)]    // falling: never push down (L103)
+        [TestCase(-5f, -5f, 0f, -1f, 0f, 0f)]
+        [TestCase(0f, -9f, 0f, 1f, 0f, 0f)]    // falling straight: level forward
         public void PushDirection_FollowsTheTravelDirection(float vx, float vy, float vz, float ex, float ey, float ez)
         {
             RingMath.PushDirection(vx, vy, vz, out float x, out float y, out float z);
