@@ -688,7 +688,7 @@ public static class LevelSceneBuilder
         foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
         {
             string tag = r.gameObject.tag;
-            bool accented = tag == "Fragmento" || r.gameObject.name == "AroVisual" || tag == "Glifo" || tag == "Checkpoint" || r.gameObject.name == "PortalLlegada" || r.gameObject.name == "PortalFaro";
+            bool accented = tag == "Fragmento" || r.gameObject.name == "AroVisual" || tag == "Glifo" || tag == "Checkpoint" || r.gameObject.name == "PortalLlegada" || r.gameObject.name == "PortalFaro" || r.gameObject.name == "CirculoLlegada";
             if (accented)
             {
                 var m = Mat(accent);
@@ -1338,6 +1338,20 @@ public static class LevelSceneBuilder
         Tagged(p, "PortalLlegada", "Plataforma", PrimitiveType.Cube, new Vector3(x, floorTopY - 0.18f, 0f), new Vector3(6f, 0.4f, pathDepth), false);
         var beacon = Make(p, "PortalFaro", PrimitiveType.Cube, new Vector3(x, floorTopY + 3.2f, 0f), new Vector3(0.4f, 5.6f, 0.4f), Color.white, "Default");
         Object.DestroyImmediate(beacon.GetComponent<Collider>());
+
+        // Arrival zone (ODD S62, T61): entering the middle of the temple top completes the level, no speed or tilt condition.
+        // A glowing disc (only a mark, no collider) shows the spot; ApplyPalette gives it the culture accent.
+        var zone = new GameObject("ZonaLlegada");
+        zone.transform.SetParent(p, false);
+        zone.transform.position = new Vector3(x, floorTopY + 2.5f, 0f);
+        zone.layer = Layer("Entorno");
+        var box = zone.AddComponent<BoxCollider>();
+        box.isTrigger = true;
+        box.size = new Vector3(6f, 5f, pathDepth);
+        zone.AddComponent<ArrivalZone>();
+        var circle = Make(p, "CirculoLlegada", PrimitiveType.Cylinder, new Vector3(x, floorTopY + 0.05f, 0f),
+            new Vector3(5f, 0.02f, Mathf.Min(5f, pathDepth)), Color.white, "Default");
+        Object.DestroyImmediate(circle.GetComponent<Collider>());
     }
 
     // Harbour ship (L80, L82): the kit ship (kits.py: length 6, hull beam 3 and height 0.8, low bow and stern posts up to

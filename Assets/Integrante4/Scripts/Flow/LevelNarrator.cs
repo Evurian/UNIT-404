@@ -51,8 +51,13 @@ public class LevelNarrator : MonoBehaviour
     void SetFuel(float value) => fuel = value;
     void SetGlyphs(int collected, int total) => glyphsCollected = collected;
 
+    // The arrival zone (T61) and Integrante 1's landing can both raise OnLevelCompleted: only the first counts.
+    public bool Completed { get; private set; }
+
     void Complete()
     {
+        if (Completed) return;
+        Completed = true;
         Say(AdaDialogue.End(level));
         string[] earned = Achievements.Evaluate(level, score, glyphsCollected, glyphTotal, fuel).ToArray();
         if (summaryCard != null) summaryCard.SetActive(true);
