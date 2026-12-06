@@ -295,7 +295,7 @@ namespace Unit404.Integrante3.Jefes
             alTerminar?.Invoke(toco);
         }
 
-        void EmpujarAlTocar()
+        protected void EmpujarAlTocar()
         {
             Golpear();
             Vector3 d = jugador.position - transform.position;

@@ -6,6 +6,8 @@ namespace Unit404.Integrante3.Jefes
 {
     /// <summary>
     /// Camazotz (jefe 5, GDD §8.5), en la Casa de los Murciélagos.
+    /// Vuelo: entre ataques planea en círculo alrededor del robot subiendo y bajando; las picadas salen de un lado al azar
+    /// y a una altura distinta cada vez, en curva (Bézier) que baja en diagonal, pasa rasante por el robot y remonta.
     /// Fase 1: picadas y chillido que empuja. Fase 2: la caverna se apaga y Camazotz se funde con la oscuridad: queda una
     /// silueta tenue con los ojos encendidos, y se ve entero al chillar o si la Onda de eco lo revela (IRevealable).
     /// Fase 3: chilla y de las grietas de la caverna (lejos del robot, para que los vea venir) salen enjambres de
@@ -16,6 +18,11 @@ namespace Unit404.Integrante3.Jefes
     {
         [Header("Camazotz")]
         public float alturaVuelo = 6f;
+        [Tooltip("Alturas (sobre el suelo, a los pies) entre las que elige cada picada y por las que planea.")]
+        public float alturaMinima = 3.5f, alturaMaxima = 7f;
+        [Tooltip("Distancia al robot desde la que empieza la picada y a la que lo rodea al planear.")]
+        public float distanciaPicada = 7.5f;
+        public float velocidadVuelo = 7f;
         public float velocidadPicada = 16f;
         public float aturdidoTrasFallo = 3f;
         public Light luzArena;
@@ -38,6 +45,10 @@ namespace Unit404.Integrante3.Jefes
         public int maximoMurcielagos = 10;
         public Color brilloGrieta = new Color(1f, 0.3f, 0.08f);
 
+        /// <summary>Dónde empezó la última picada y cuántas lleva (para los tests y el panel de revisión).</summary>
+        public Vector3 InicioUltimaPicada { get; private set; }
+        public int PicadasHechas { get; private set; }
+
         protected override string Prefijo => "CMZ_";
         protected override bool Vuela => true;
 
@@ -49,6 +60,8 @@ namespace Unit404.Integrante3.Jefes
         Renderer ojos;                  // la malla CMZ_Ojos del modelo: va pegada a la cabeza en todas las animaciones
         Material[] ojosOriginales;
         bool oscuro, chillando;
+        float ritmoAlas = 1f;           // < 1 al planear: bate las alas más despacio
+        float anguloRodeo;
         float reveladoHasta;
         float luzOriginal;
         Color ambienteOriginal;
@@ -73,6 +86,7 @@ namespace Unit404.Integrante3.Jefes
         protected override void Update()
         {
             base.Update();
+            if (animator != null) animator.speed *= ritmoAlas;
             if (!oscuro) return;
             float objetivo = chillando || Time.time < reveladoHasta ? 1f : alfaOculto;
             alfa = Mathf.MoveTowards(alfa, objetivo, Time.deltaTime / Mathf.Max(0.01f, fundido));
@@ -93,7 +107,7 @@ namespace Unit404.Integrante3.Jefes
         protected override IEnumerator AlEmpezar()
         {
             Animar("Vuelo_Idle");
-            yield return Carga(transform.position + Vector3.up * alturaVuelo, 5f);
+            yield return Volar(transform.position + Vector3.up * alturaVuelo, 5f);
         }
 
         protected override IEnumerator Turno(int fase)
@@ -101,26 +115,159 @@ namespace Unit404.Integrante3.Jefes
             if (fase == 3) yield return Enjambre();
 
             yield return Picada();
-            yield return Esperar(fase == 1 ? 1.2f : 0.8f);
+            yield return Planear(fase == 1 ? 1.6f : 1.1f);
             yield return Chillido();
-            yield return Esperar(1f);
+            yield return Planear(1.2f);
             if (fase >= 2) yield return Picada();
         }
 
+        // ---------------- Vuelo ----------------
+
+        /// <summary>Recorre la curva `punto(t)` (t de 0 a 1, `largo` metros) a `velocidad`, orientado hacia donde va y
+        /// sin bajar del suelo. Con `golpea`, se para al tocar al robot, lo golpea y avisa con true.</summary>
+        IEnumerator Recorrer(System.Func<float, Vector3> punto, float largo, float velocidad, bool golpea = false, System.Action<bool> alTerminar = null)
+        {
+            bool toco = false;
+            for (float t = 0f; t < 1f;)
+            {
+                float dt = LocalTime.Delta(transform.position);
+                t = Mathf.Min(1f, t + velocidad * dt / Mathf.Max(0.1f, largo));
+                Vector3 antes = transform.position, p = DentroDeArena(punto(t), 1f);
+                if (golpea && TocaAlJugador(p)) { toco = true; EmpujarAlTocar(); break; }
+                float y = SueloEn(p, 1f);
+                if (!float.IsNaN(y) && p.y < y) p.y = y;
+                transform.position = p;
+                Orientar(p - antes, dt);
+                yield return null;
+            }
+            alTerminar?.Invoke(toco);
+        }
+
+        /// <summary>Vuela hasta `destino` en un arco suave (sube un poco a mitad de camino).</summary>
+        IEnumerator Volar(Vector3 destino, float velocidad)
+        {
+            Vector3 a = transform.position, b = DentroDeArena(destino), c = (a + b) / 2f + Vector3.up * Mathf.Min(1.5f, Vector3.Distance(a, b) * 0.15f);
+            yield return Recorrer(t => Bezier(a, c, b, t), LargoBezier(a, c, b), velocidad);
+        }
+
+        /// <summary>Planea `segundos` en círculo alrededor del robot, a su distancia de picada, subiendo y bajando.</summary>
+        IEnumerator Planear(float segundos)
+        {
+            ritmoAlas = 0.55f;
+            Animar("Vuelo_Idle");
+            float sentido = Random.value < 0.5f ? -1f : 1f, alto = Random.Range(alturaMinima + 0.5f, alturaMaxima - 0.5f);
+            Vector3 d = transform.position - PosJugador; d.y = 0f;
+            anguloRodeo = Mathf.Atan2(d.z, d.x);
+            for (float t = 0f; t < segundos;)
+            {
+                float dt = LocalTime.Delta(transform.position);
+                t += dt;
+                anguloRodeo += sentido * velocidadVuelo / distanciaPicada * 0.6f * dt;
+                Vector3 meta = DentroDeArena(PosJugador + new Vector3(Mathf.Cos(anguloRodeo), 0f, Mathf.Sin(anguloRodeo)) * distanciaPicada);
+                meta.y = suelo + alto + Mathf.Sin(t * 1.7f) * 0.6f;
+                Vector3 antes = transform.position;
+                transform.position = Vector3.MoveTowards(antes, meta, velocidadVuelo * dt);
+                Orientar(transform.position - antes, dt);
+                yield return null;
+            }
+            ritmoAlas = 1f;
+        }
+
+        /// <summary>Se sostiene en el aire `segundos` sin quedarse clavado: sube y baja un poco con cada aletazo.</summary>
+        IEnumerator Flotar(float segundos)
+        {
+            Vector3 centro = transform.position;
+            for (float t = 0f; t < segundos;)
+            {
+                t += LocalTime.Delta(transform.position);
+                Vector3 p = centro + Vector3.up * (Mathf.Sin(t * 5f) * 0.18f);
+                float y = SueloEn(p, 1f);
+                if (!float.IsNaN(y) && p.y < y) p.y = y;
+                transform.position = p;
+                yield return null;
+            }
+        }
+
+        // Mira hacia donde vuela, cabecea al bajar (hasta 50°) y se inclina en las curvas (alabeo).
+        Vector3 ultimaDireccion;
+        void Orientar(Vector3 movimiento, float dt)
+        {
+            if (dt <= 0f || movimiento.sqrMagnitude < 1e-6f) return;
+            Vector3 plano = new Vector3(movimiento.x, 0f, movimiento.z);
+            if (plano.sqrMagnitude < 1e-6f) plano = transform.forward;
+            float cabeceo = Mathf.Clamp(-Mathf.Atan2(movimiento.y, plano.magnitude) * Mathf.Rad2Deg, -25f, 50f);
+            float giro = ultimaDireccion == Vector3.zero ? 0f : Vector3.SignedAngle(ultimaDireccion, plano, Vector3.up) / dt;
+            ultimaDireccion = plano;
+            var objetivo = Quaternion.LookRotation(plano) * Quaternion.Euler(cabeceo, 0f, Mathf.Clamp(-giro * 0.15f, -25f, 25f));
+            transform.rotation = Quaternion.Slerp(transform.rotation, objetivo, 6f * dt);
+        }
+
+        void Enderezar()
+        {
+            Vector3 f = transform.forward; f.y = 0f;
+            if (f.sqrMagnitude > 1e-4f) transform.rotation = Quaternion.LookRotation(f);
+            ultimaDireccion = Vector3.zero;
+        }
+
+        static Vector3 Bezier(Vector3 a, Vector3 b, Vector3 c, float t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
+        static float LargoBezier(Vector3 a, Vector3 b, Vector3 c)
+        {
+            float l = 0f; Vector3 p = a;
+            for (int i = 1; i <= 8; i++) { Vector3 q = Bezier(a, b, c, i / 8f); l += Vector3.Distance(p, q); p = q; }
+            return l;
+        }
+
+        // ---------------- Picada ----------------
+
         IEnumerator Picada()
         {
+            // 1. se coloca a un lado del robot elegido al azar (delante, detrás o a los costados) y a una altura distinta
             Animar("Vuelo_Idle");
-            Vector3 arriba = DentroDeArena(new Vector3(PosJugador.x, suelo + alturaVuelo, PosJugador.z));
-            yield return Carga(arriba, 8f);
+            Vector3 inicio = Vector3.zero;
+            for (int i = 0; i < 8; i++)
+            {
+                float a = Random.Range(0f, Mathf.PI * 2f);
+                inicio = DentroDeArena(PosJugador + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * Random.Range(distanciaPicada - 1.5f, distanciaPicada + 1.5f));
+                Vector3 d = inicio - PosJugador; d.y = 0f;
+                if (d.magnitude >= 4.5f) break;   // pegado a una pared el lado elegido puede quedar demasiado cerca: otro
+            }
+            inicio.y = suelo + Random.Range(alturaMinima, alturaMaxima);
+            yield return Volar(inicio, velocidadVuelo * 1.3f);
+            InicioUltimaPicada = transform.position;
+            PicadasHechas++;
+
+            // 2. anuncio: se gira hacia el robot y se pliega
+            Enderezar();
             MirarJugador();
             Animar("Picada");
-            yield return Esperar(0.45f);                                   // anuncio: se pliega antes de caer
-            Vector3 objetivo = DentroDeArena(new Vector3(PosJugador.x, suelo, PosJugador.z), 1f);
+            yield return Flotar(0.45f);
+
+            // 3. baja en curva: en diagonal, rasante por donde está el robot y sigue hasta el suelo un poco más allá
+            Vector3 p0 = transform.position, objetivo = PosJugador;
+            objetivo.y = Mathf.Max(suelo + 0.3f, objetivo.y - 0.3f);
+            Vector3 dir = objetivo - p0; dir.y = 0f;
+            dir = dir.sqrMagnitude > 0.01f ? dir.normalized : transform.forward;
+            Vector3 p1 = objetivo - dir * 1.5f; p1.y = objetivo.y + 0.3f;
+            Vector3 p2 = DentroDeArena(objetivo + dir * 3f, 1f); p2.y = suelo;
             bool acerto = false;
-            yield return Carga(objetivo, velocidadPicada, t => acerto = t);
-            if (!acerto) yield return VentanaDeCastigo(aturdidoTrasFallo, "Aturdido");   // choca contra las estalagmitas
-            Animar("Vuelo_Idle");
-            yield return Carga(new Vector3(transform.position.x, suelo + alturaVuelo, transform.position.z), 6f);
+            yield return Recorrer(t => Bezier(p0, p1, p2, t), LargoBezier(p0, p1, p2), velocidadPicada, true, t => acerto = t);
+
+            if (acerto)
+            {
+                // 4a. le dio: remonta en curva hacia delante
+                Animar("Vuelo_Idle");
+                Vector3 r0 = transform.position, r1 = r0 + dir * 3f, r2 = r0 + dir * 5f;
+                r2.y = suelo + Random.Range(alturaMinima, alturaMaxima);
+                yield return Recorrer(t => Bezier(r0, r1, r2, t), LargoBezier(r0, r1, r2), velocidadVuelo * 1.4f);
+            }
+            else
+            {
+                // 4b. falló: se estrella contra el suelo y queda aturdido (ventana de castigo), luego vuelve a despegar
+                Enderezar();
+                yield return VentanaDeCastigo(aturdidoTrasFallo, "Aturdido");
+                Animar("Vuelo_Idle");
+                yield return Volar(transform.position + Vector3.up * Random.Range(alturaMinima, alturaMaxima), velocidadVuelo);
+            }
         }
 
         IEnumerator Chillido()
@@ -128,9 +275,9 @@ namespace Unit404.Integrante3.Jefes
             MirarJugador();
             Animar("Chillido");
             chillando = true;
-            yield return Esperar(0.5f);
+            yield return Flotar(0.5f);
             Empujar(transform.position, 10f, 14f);
-            yield return Esperar(0.9f);
+            yield return Flotar(0.9f);
             chillando = false;
         }
 
@@ -149,7 +296,7 @@ namespace Unit404.Integrante3.Jefes
             Animar("Chillido");
             chillando = true;
             foreach (var g in elegidas) StartCoroutine(SalirDeGrieta(System.Array.IndexOf(grietas, g)));
-            yield return Esperar(1f);
+            yield return Flotar(1f);
             chillando = false;
         }
 
@@ -232,6 +379,8 @@ namespace Unit404.Integrante3.Jefes
 
         void Restaurar()
         {
+            ritmoAlas = 1f;
+            ultimaDireccion = Vector3.zero;
             oscuro = false;
             if (originales != null) Translucido(false);
             OjosEncendidos(false);
