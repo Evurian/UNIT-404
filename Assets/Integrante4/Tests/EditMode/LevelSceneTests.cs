@@ -123,7 +123,7 @@ namespace Unit404.Integrante4.Tests
             foreach (string tag in new[] { "Fragmento", "Propulsor", "Glifo" })
             {
                 var go = GameObject.FindGameObjectsWithTag(tag).First();
-                var mat = go.GetComponent<Renderer>().sharedMaterial;
+                var mat = go.GetComponentInChildren<Renderer>().sharedMaterial; // rings render on their hoop child
                 Assert.IsTrue(mat.IsKeywordEnabled("_EMISSION"), tag + " emission");
                 Color e = mat.GetColor("_EmissionColor");
                 Assert.AreEqual(accent.r * 1.5f, e.r, 0.01f, tag + " accent r");
@@ -148,7 +148,7 @@ namespace Unit404.Integrante4.Tests
         {
             Open(sceneName);
             Assert.GreaterOrEqual(GameObject.FindGameObjectsWithTag("Obstaculo").Length, 2, "obstacles");
-            Assert.GreaterOrEqual(GameObject.FindGameObjectsWithTag("Propulsor").Length, 6, "rings");
+            Assert.GreaterOrEqual(GameObject.FindGameObjectsWithTag("Propulsor").Length, 4, "rings");
             float[] edges = { 0f, 40f, 80f, 120f, 160f, 200f };
             var fragments = GameObject.FindGameObjectsWithTag("Fragmento");
             for (int zone = 0; zone < 5; zone++)
@@ -217,7 +217,9 @@ namespace Unit404.Integrante4.Tests
                 // blocks get a sibling skin; gameplay elements (T18) carry it as a child so it moves and hides with them
                 var host = k.transform.parent.name == hostName ? k.transform.parent : k.transform.parent.Find(hostName);
                 Assert.IsNotNull(host, k.gameObject.name + " host block");
-                Assert.IsNotNull(host.GetComponent<Collider>(), host.name + " keeps its collider");
+                // a ring's hoop renders under the root that holds the trigger (ODD S55)
+                var owner = host.name == "AroVisual" ? host.parent : host;
+                Assert.IsNotNull(owner.GetComponent<Collider>(), host.name + " keeps its collider");
                 Assert.IsFalse(host.GetComponent<Renderer>().enabled, host.name + " grey renderer off");
             }
         }
@@ -899,10 +901,12 @@ namespace Unit404.Integrante4.Tests
             expected.AddRange(obstacles);
             foreach (var (go, art) in expected)
             {
-                var kit = go.transform.Find("Kit_" + go.name);
+                Transform body = art == "ring" ? go.transform.Find("AroVisual") : go.transform;
+                Assert.IsNotNull(body, go.name + " hoop");
+                var kit = body.Find("Kit_" + body.name);
                 Assert.IsNotNull(kit, go.name + " art child");
                 Assert.AreEqual(culture + "_" + art, kit.GetComponent<MeshFilter>().sharedMesh.name, go.name);
-                Assert.IsFalse(go.GetComponent<Renderer>().enabled, go.name + " grey primitive hidden");
+                Assert.IsFalse(body.GetComponent<Renderer>().enabled, go.name + " grey primitive hidden");
                 Assert.IsNotNull(go.GetComponent<Collider>(), go.name + " keeps its collider");
                 Bounds col = go.GetComponent<Collider>().bounds, vis = kit.GetComponent<Renderer>().bounds;
                 col.Expand(0.3f);

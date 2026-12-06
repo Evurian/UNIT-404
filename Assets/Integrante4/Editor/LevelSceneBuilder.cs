@@ -41,7 +41,7 @@ public static class LevelSceneBuilder
         // 1. Orillas del rio (x 0-40): first thrusts, landings, Propulsor rings
         Floor(root, "Suelo_Orilla", 0f, 40f, 0f);
         Pickups(root, "Fragmento", 4f, 36f, 5, 1.5f);
-        Ring(root, 12f, 5f); Ring(root, 20f, 7f); Ring(root, 28f, 6f); Ring(root, 35f, 9f);
+        Ring(root, 12f, 5f);
         Solid(root, "Terraza_Orilla", 24f, 3f, 6f, 1f);
 
         // 2. Calles de la ciudad (x 40-80): first checkpoint and first guards
@@ -90,7 +90,7 @@ public static class LevelSceneBuilder
         // 1. Muelle del Nilo (x 0-40)
         Floor(root, "Suelo_Muelle", 0f, 40f, 0f);
         Pickups(root, "Fragmento", 4f, 36f, 5, 1.5f);
-        Ring(root, 14f, 5f); Ring(root, 24f, 7f); Ring(root, 33f, 6f); Ring(root, 38f, 9f);
+        Ring(root, 24f, 7f);
         Solid(root, "Bloque_Piedra_1", 20f, 1.5f, 3f, 3f, Wall);
 
         // 2. Patio del templo (x 40-80): first checkpoint, priests and archers
@@ -136,7 +136,7 @@ public static class LevelSceneBuilder
         // Three large ships on alternating sides, each leaving a 4 m lane to fly around it (L80).
         for (int i = 0; i < 3; i++) Ship(root, i + 1, 17f + i * 9f, i % 2 == 0 ? -1f : 1f);
         Pickups(root, "Fragmento", 14f, 38f, 5, 3f);
-        Ring(root, 22f, 4f); Ring(root, 30f, 5f); Ring(root, 38f, 6f);
+        Ring(root, 30f, 5f);
 
         // 2. Agora (x 40-80): first checkpoint, first hoplites
         Floor(root, "Suelo_Agora", 40f, 80f, 0f);
@@ -211,7 +211,7 @@ public static class LevelSceneBuilder
         Solid(root, "Ladera_Der", 20f, 6f, 40f, 12f, Ground, 9f);
         Floor(root, "Suelo_Paso", 0f, 40f, 0f);
         Pickups(root, "Fragmento", 4f, 38f, 5, 4f);
-        Ring(root, 14f, 5f); Ring(root, 26f, 7f); Ring(root, 38f, 8f);
+        Ring(root, 26f, 7f);
 
         // 2. Primera torre (x 40-80): first checkpoint, crossbow soldiers on towers
         Floor(root, "Suelo_Torre", 40f, 80f, 0f);
@@ -688,7 +688,7 @@ public static class LevelSceneBuilder
         foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
         {
             string tag = r.gameObject.tag;
-            bool accented = tag == "Fragmento" || tag == "Propulsor" || tag == "Glifo" || tag == "Checkpoint" || r.gameObject.name == "PortalLlegada" || r.gameObject.name == "PortalFaro";
+            bool accented = tag == "Fragmento" || r.gameObject.name == "AroVisual" || tag == "Glifo" || tag == "Checkpoint" || r.gameObject.name == "PortalLlegada" || r.gameObject.name == "PortalFaro";
             if (accented)
             {
                 var m = Mat(accent);
@@ -904,10 +904,10 @@ public static class LevelSceneBuilder
         switch (go.tag)
         {
             case "Fragmento": return "crystal";
-            case "Propulsor": return "ring";
             case "Glifo": return "tablet";
             case "Checkpoint": return "checkpoint";
         }
+        if (go.name == "AroVisual") return "ring";
         if (go.name.StartsWith("Estaca_")) return "stake";
         if (go.name.StartsWith("Antorcha_")) return "torch";
         if (go.name.StartsWith("ColumnaCaida_")) return "drum";
@@ -1312,10 +1312,22 @@ public static class LevelSceneBuilder
 
     static void Ring(Transform p, float x, float y)
     {
-        var go = Make(p, "AnilloPropulsor_" + x.ToString("0"), PrimitiveType.Cylinder, new Vector3(x, y, 0f), new Vector3(2.5f, 0.15f, 2.5f), new Color(1f, 0.6f, 0.1f), "Coleccionable");
-        go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+        // Root: sphere trigger whose up is the push direction (ODD S51). Child: the hoop, which never turns (S55).
+        var go = new GameObject("AnilloPropulsor_" + x.ToString("0"));
+        go.transform.SetParent(p, false);
+        go.transform.position = new Vector3(x, y, 0f);
+        go.transform.up = Vector3.right;
+        go.layer = Layer("Coleccionable");
         SetTag(go, "Propulsor");
-        go.GetComponent<Collider>().isTrigger = true;
+        var trigger = go.AddComponent<SphereCollider>();
+        trigger.radius = 1.25f;
+        trigger.isTrigger = true;
+
+        var hoop = Make(go.transform, "AroVisual", PrimitiveType.Cylinder, go.transform.position, new Vector3(2.5f, 0.15f, 2.5f), new Color(1f, 0.6f, 0.1f), "Coleccionable");
+        Object.DestroyImmediate(hoop.GetComponent<Collider>());
+        // 2.5D: the hoop faces the side camera; 3D: it faces along the route.
+        hoop.transform.rotation = pathDepth > 2f ? Quaternion.Euler(0f, 0f, -90f) : Quaternion.Euler(90f, 0f, 0f);
+        go.AddComponent<PropulsorRing>().visual = hoop.transform;
     }
 
     // Arrival pad: a solid flat Plataforma, because Integrante 1 completes the level in OnCollisionEnter (speed < 3, upright).
