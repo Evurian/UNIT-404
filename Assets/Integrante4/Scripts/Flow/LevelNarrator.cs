@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Per-level storytelling: Ada's lines, the end-of-level summary card and achievements.
-// Score, fuel and collected glyphs come from GameEvents; gameplay code calls OnCheckpoint.
+// Score, fuel, collected glyphs and checkpoints come from GameEvents.
 public class LevelNarrator : MonoBehaviour
 {
     public int level = 1;
@@ -27,6 +27,7 @@ public class LevelNarrator : MonoBehaviour
         GameEvents.OnFuelChanged += SetFuel;
         GameEvents.OnGlyphsChanged += SetGlyphs;
         GameEvents.OnLevelCompleted += Complete;
+        GameEvents.OnCheckpointActivated += HandleCheckpoint;
     }
 
     void OnDisable()
@@ -35,6 +36,7 @@ public class LevelNarrator : MonoBehaviour
         GameEvents.OnFuelChanged -= SetFuel;
         GameEvents.OnGlyphsChanged -= SetGlyphs;
         GameEvents.OnLevelCompleted -= Complete;
+        GameEvents.OnCheckpointActivated -= HandleCheckpoint;
     }
 
     void Start()
@@ -45,6 +47,8 @@ public class LevelNarrator : MonoBehaviour
     }
 
     public void OnCheckpoint() => Say(AdaDialogue.Checkpoint(level));
+
+    void HandleCheckpoint(int index) => OnCheckpoint();
 
     void SetScore(int value) => score = value;
     void SetFuel(float value) => fuel = value;
