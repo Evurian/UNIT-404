@@ -348,6 +348,42 @@ namespace Unit404.Integrante4.Tests
             Assert.IsNotNull(GameObject.Find("Hito_" + sceneName.Split('_')[1]), "historical landmark in the backdrop");
         }
 
+        // ODD arte-hud S14 / T20: the China start gets a decorative entrance behind x 0 and hillside walls close to the
+        // path, but it is "solo algo estetico": the play limits, fall zone and start stay exactly where they were.
+        [Test]
+        public void Level4_Start_HasADecorativeEntrance_AndKeepsItsLimits()
+        {
+            Open("Nivel4_China");
+            AssertBounds("Limites_Inicio", new Vector3(-2f, -9f, -15f), new Vector3(0f, 27f, 15f));
+            AssertBounds("Limites_Izquierda", new Vector3(-2f, -9f, -15f), new Vector3(186f, 27f, -13f));
+            AssertBounds("Limites_Derecha", new Vector3(-2f, -9f, 13f), new Vector3(186f, 27f, 15f));
+            AssertBounds("ZonaCaida", new Vector3(0f, -7f, -13f), new Vector3(184f, -1.5f, 13f));
+            Assert.AreEqual(new Vector3(2f, 2f, 0f), GameObject.Find("PlayerStart").transform.position);
+            foreach (string wall in new[] { "Ladera_Izq", "Ladera_Der" })
+            {
+                var collider = GameObject.Find(wall).GetComponent<Collider>();
+                Assert.IsNotNull(collider, wall + " keeps its collider");
+                float inner = Mathf.Min(Mathf.Abs(collider.bounds.min.z), Mathf.Abs(collider.bounds.max.z));
+                Assert.That(inner, Is.InRange(4.2f, 5f), wall + " stands close to the 8 m path");
+            }
+            var entrance = GameObject.Find("Entrada");
+            Assert.IsNotNull(entrance, "decorative entrance behind the start");
+            Assert.Less(entrance.GetComponentsInChildren<Renderer>().Min(r => r.bounds.min.x), -30f, "the avenue runs on behind x 0");
+            int entorno = LayerMask.NameToLayer("Entorno");
+            foreach (var t in entrance.GetComponentsInChildren<Transform>(true))
+            {
+                Assert.IsNull(t.GetComponent<Collider>(), t.name + " must not collide");
+                Assert.AreNotEqual(entorno, t.gameObject.layer, t.name + " must stay off the scenery layer");
+            }
+        }
+
+        static void AssertBounds(string name, Vector3 min, Vector3 max)
+        {
+            var bounds = GameObject.Find(name).GetComponent<Collider>().bounds;
+            Assert.That(Vector3.Distance(bounds.min, min), Is.LessThan(0.01f), name + " min moved: " + bounds.min);
+            Assert.That(Vector3.Distance(bounds.max, max), Is.LessThan(0.01f), name + " max moved: " + bounds.max);
+        }
+
         // ODD S30 / T29: sharper route materials: 2048 maps, baked occlusion, per-pixel smoothness, anisotropic filtering.
         // Checks every route kit material the level actually renders (the dark arena keeps its own maps).
         [TestCase("Nivel1_Mesopotamia", "mesopotamia")]

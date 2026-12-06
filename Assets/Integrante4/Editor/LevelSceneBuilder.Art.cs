@@ -16,6 +16,71 @@ public static partial class LevelSceneBuilder
         Foreground(level, freeDepth);
         ContactShadows();
         SkyLife(level, freeDepth);
+        if (level == 4) ChinaEntrance();
+    }
+
+    // ---------------- China start (S14, T20) ----------------
+    // "Solo algo estetico": a paved avenue behind the start (x < 0) between the same hillside walls, a paifang, guardian
+    // lions, lanterns and a gate tower closing the view, so the camera never looks down the cliff behind the robot.
+    // Kit meshes only, no colliders, default layer: the play limits, fall zone and PlayerStart do not move.
+    const float EntranceLength = 56f;
+
+    static void ChinaEntrance()
+    {
+        const string culture = "China";
+        var root = new GameObject("Entrada").transform;
+        System.Func<string, GameObject> load = piece => AssetDatabase.LoadAssetAtPath<GameObject>(ArtFolder + culture + "/china_" + piece + ".fbx");
+        System.Action<string, Vector3, Vector3, float> put = (piece, at, scale, yaw) =>
+        {
+            var prefab = load(piece);
+            if (prefab == null) { Debug.LogWarning("Entrance piece missing: china_" + piece); return; }
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root);
+            go.name = "Entrada_" + piece;
+            go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
+            go.transform.localScale = scale;
+            foreach (var c in go.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
+            Skin(go, 0, KitMaterial(culture, "china_" + piece, Color.gray));
+        };
+
+        // paving: 4 m platform modules, top flush with the path (y 0), across the 8 m path and under the walls
+        for (float x = -2f; x > -EntranceLength; x -= 4f)
+            for (float z = -6f; z <= 6f; z += 4f)
+                put("platform", new Vector3(x, -1f, z), Vector3.one, (Mathf.RoundToInt(x + z) & 4) == 0 ? 0f : 180f);
+        // hillside walls carried on (10 m pieces, 12 m high, 2 m deep, like Ladera_*), and an earth bank below them
+        for (float x = -5f; x > -EntranceLength; x -= 10f)
+            foreach (int side in new[] { -1, 1 })
+                put("wall", new Vector3(x, 0f, side * LaderaZ), new Vector3(1f, 2.4f, 2f), side < 0 ? 180f : 0f);
+        var bank = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        bank.name = "Entrada_Terraplen";
+        Object.DestroyImmediate(bank.GetComponent<Collider>());
+        bank.transform.SetParent(root, false);
+        bank.transform.position = new Vector3(-EntranceLength / 2f, -6f, 0f);
+        bank.transform.localScale = new Vector3(EntranceLength, 10f, 2f * LaderaZ + 2f);
+        bank.GetComponent<Renderer>().sharedMaterial = Plain(Hex(ScatterHex[3][0]));
+        // stone curbs fill the 0.5 m between the 8 m path floor and the closer walls along the mountain pass (x 0-40)
+        foreach (int side in new[] { -1, 1 })
+        {
+            var curb = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            curb.name = "Entrada_Bordillo_" + (side < 0 ? "I" : "D");
+            Object.DestroyImmediate(curb.GetComponent<Collider>());
+            curb.transform.SetParent(root, false);
+            curb.transform.position = new Vector3(20f, -0.45f, side * (LaderaZ - 0.75f));
+            curb.transform.localScale = new Vector3(40f, 1f, 0.6f);
+            curb.GetComponent<Renderer>().sharedMaterial = bank.GetComponent<Renderer>().sharedMaterial;
+        }
+        // a paifang over the avenue, guardian lions and lanterns along it
+        foreach (int side in new[] { -1, 1 })
+        {
+            put("column", new Vector3(-18f, 0f, side * 3.25f), Vector3.one, 0f);
+            put("lion", new Vector3(-12f, 0f, side * 3.2f), Vector3.one, side < 0 ? 180f : 0f);
+            for (float x = -8f; x > -EntranceLength + 4f; x -= 12f) put("lantern", new Vector3(x - 6f, 0f, side * 3.6f), Vector3.one, side < 0 ? 180f : 0f);
+            put("banner", new Vector3(-30f, 0f, side * 3.8f), Vector3.one, side < 0 ? 180f : 0f);
+        }
+        put("lintel_cn", new Vector3(-18f, 6f, 0f), Vector3.one, 90f);
+        // the far end: a cross wall with a gate tower in the middle
+        put("tower", new Vector3(-EntranceLength - 1f, 0f, 0f), new Vector3(1.6f, 1.6f, 1.6f), 90f);
+        foreach (int side in new[] { -1, 1 })
+            put("wall", new Vector3(-EntranceLength - 1f, 0f, side * 9.5f), new Vector3(1f, 2.4f, 2f), 90f);
     }
 
     // ---------------- landmark (S9, T11) ----------------

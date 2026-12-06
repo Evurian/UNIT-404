@@ -203,6 +203,8 @@ public static partial class LevelSceneBuilder
     }
 
     // ---------------- Level 4: China (3D flight) ----------------
+    const float LaderaZ = 5.5f;
+
     public static void BuildLevel4()
     {
         pathDepth = 8f;
@@ -210,8 +212,9 @@ public static partial class LevelSceneBuilder
         Transform root = new GameObject("Nivel").transform;
 
         // 1. Paso de montaña (x 0-40): flight between hillsides to the wall
-        Solid(root, "Ladera_Izq", 20f, 6f, 40f, 12f, Ground, -9f);
-        Solid(root, "Ladera_Der", 20f, 6f, 40f, 12f, Ground, 9f);
+        // The hillside walls hug the 8 m path (ODD arte-hud S14): inner faces at z +-4.5, flush with the paifang lintels.
+        Solid(root, "Ladera_Izq", 20f, 6f, 40f, 12f, Ground, -LaderaZ);
+        Solid(root, "Ladera_Der", 20f, 6f, 40f, 12f, Ground, LaderaZ);
         Floor(root, "Suelo_Paso", 0f, 40f, 0f);
         Pickups(root, "Fragmento", 4f, 38f, 5, 4f);
         Ring(root, 26f, 7.5f);
