@@ -40,6 +40,7 @@ namespace Unit404.Integrante3.Tests
             foreach (var p in puntas) Assert.Greater((p.transform.position - mano.position).magnitude, 1.8f, "el fuego no está en las puntas");
             Assert.Greater((puntas[0].transform.position - puntas[2].transform.position).magnitude, 0.2f, "las tres puntas están juntas");
             float calma = puntas[0].emission.rateOverTime.constant;
+            float escala = jefeGo.transform.localScale.y;
 
             jugador.GetComponent<Rigidbody>().isKinematic = true;
             foreach (var c in jugador.GetComponentsInChildren<Collider>()) c.enabled = false;
@@ -76,6 +77,12 @@ namespace Unit404.Integrante3.Tests
             // fase 3: rocas ardientes
             Base.GetMethod("DanoDirecto").Invoke(jefe, new object[] { (float)Base.GetField("vidaMaxima").GetValue(jefe) * 0.3f });
             Assert.AreEqual(3, (int)Base.GetProperty("Fase").GetValue(jefe));
+            // crece poco a poco, envuelto en fuego
+            yield return null;
+            Assert.IsNotNull(GameObject.Find("Estallido_Fuego"), "no lo envuelve el fuego al crecer");
+            Assert.Less(jefeGo.transform.localScale.y, escala * 1.4f, "crece de golpe");
+            yield return new WaitForSeconds(2f);
+            Assert.AreEqual(escala * 1.5f, jefeGo.transform.localScale.y, 0.01f, "no creció en la fase 3");
             Component roca = null;
             for (float t = 0f; t < 30f && roca == null; t += Time.deltaTime)
             {

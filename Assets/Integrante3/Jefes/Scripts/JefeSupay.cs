@@ -13,7 +13,9 @@ namespace Unit404.Integrante3.Jefes
     {
         [Header("Supay")]
         public float tiempoVueloBola = 1.2f;
-        public float escalaFase3 = 1.35f;
+        public float escalaFase3 = 1.5f;
+        [Tooltip("Segundos que tarda en crecer al entrar en la fase 3.")]
+        public float duracionCrecer = 1.6f;
         public float exposicion = 3f;
         [Tooltip("Renderer de la cabeza (el tocado brilla durante la ventana de castigo).")]
         public Renderer cabeza;
@@ -24,6 +26,7 @@ namespace Unit404.Integrante3.Jefes
         MaterialPropertyBlock bloque;
         FuegoSupay fuego;
         Vector3 escalaInicial;
+        Coroutine creciendo;
 
         protected override string Prefijo => "SPY_";
 
@@ -136,7 +139,21 @@ namespace Unit404.Integrante3.Jefes
 
         protected override void AlCambiarFase(int fase)
         {
-            if (fase == 3) transform.localScale = escalaInicial * escalaFase3;   // crece
+            if (fase == 3) creciendo = StartCoroutine(Crecer());
+        }
+
+        // Fase 3: crece envuelto en una columna de fuego (se ve claro que la pelea cambia).
+        IEnumerator Crecer()
+        {
+            if (fuego != null) fuego.Estallido(duracionCrecer);
+            Vector3 desde = transform.localScale, hasta = escalaInicial * escalaFase3;
+            for (float t = 0f; t < duracionCrecer; t += Time.deltaTime)
+            {
+                transform.localScale = Vector3.Lerp(desde, hasta, Mathf.SmoothStep(0f, 1f, t / duracionCrecer));
+                yield return null;
+            }
+            transform.localScale = hasta;
+            creciendo = null;
         }
 
         void Tocado(bool brilla)
@@ -149,6 +166,7 @@ namespace Unit404.Integrante3.Jefes
 
         protected override void AlReiniciar()
         {
+            if (creciendo != null) { StopCoroutine(creciendo); creciendo = null; }
             transform.localScale = escalaInicial;
             Tocado(false);
         }

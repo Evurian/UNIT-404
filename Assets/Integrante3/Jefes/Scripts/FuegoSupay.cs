@@ -126,6 +126,31 @@ namespace Unit404.Integrante3.Jefes
             Destroy(ps.gameObject, 2f);
         }
 
+        /// <summary>Columna de fuego que lo envuelve mientras crece (entrada en la fase 3).</summary>
+        public void Estallido(float segundos)
+        {
+            var ps = Sistema("Estallido_Fuego", transform, materialFuego, 600, true);
+            ps.transform.localPosition = Vector3.zero;
+            ps.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);      // el cono hacia arriba
+            var m = ps.main;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1f);
+            m.startSize = new ParticleSystem.MinMaxCurve(0.8f, 1.6f);
+            m.startSpeed = new ParticleSystem.MinMaxCurve(3f, 6f);
+            m.gravityModifier = -0.2f;
+            var f = ps.shape; f.enabled = true; f.shapeType = ParticleSystemShapeType.Cone; f.angle = 8f; f.radius = 1.4f;
+            f.radiusThickness = 0.3f;                                        // un anillo: no tapa al jefe por dentro
+            StartCoroutine(Pulsos(ps, segundos, 260));
+            var humo = Sistema("Estallido_Humo", ps.transform, materialHumo, 200, false);
+            var hm = humo.main;
+            hm.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 1.8f);
+            hm.startSize = new ParticleSystem.MinMaxCurve(1.5f, 2.5f);
+            hm.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 3f);
+            var hf = humo.shape; hf.enabled = true; hf.shapeType = ParticleSystemShapeType.Cone; hf.angle = 15f; hf.radius = 1.6f;
+            StartCoroutine(Pulsos(humo, segundos, 70));
+            StartCoroutine(Fogonazo(transform.position + Vector3.up * 2f, segundos));
+            Destroy(ps.gameObject, segundos + 2.5f);
+        }
+
         /// <summary>Brasas y resplandor de lava que suben de la zona que se hunde durante `segundos`.</summary>
         public void Brasas(Vector3 centro, Vector3 tamano, float segundos)
         {

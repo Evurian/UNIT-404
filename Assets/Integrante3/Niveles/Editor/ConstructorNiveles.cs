@@ -250,6 +250,7 @@ namespace Unit404.Integrante3.Herramientas
             Solido(r, "Columna_Intihuatana", 128f, 6.5f, 1f, 3f, Muro, 3f, 1f);
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(122f, 7f, 0f), new Vector3(1f, 4f, Fondo), true);
             var spy = Comportamiento<JefeSupay>(Jefe(r, "Supay", "Supay/Modelos/Supay.fbx", new Vector3(148f, 5f, 0f), 3.5f), "Supay/Animacion/AC_Supay.controller");
+            spy.escalaFase3 = 1.5f;
             // fuego: puntas del tridente, bolas de fuego, rocas ardientes, ráfaga y brasas del Uku Pacha
             var fuego = spy.GetComponent<FuegoSupay>() ?? spy.gameObject.AddComponent<FuegoSupay>();
             var bocanada = TexturaBocanada(Jefes + "Supay/Texturas/T_Bocanada.png");
