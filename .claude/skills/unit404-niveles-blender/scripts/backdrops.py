@@ -3,8 +3,8 @@ blender -b --python backdrops.py -- --culture egipto --out Assets/Integrante4/Ar
 
 Each layer is a 60 m strip along X (Blender X = Unity X), base-centred, its front edge at Y = 0 and its scenery behind
 (+Y in Blender = away from the 2.5D camera). Unity tiles the strips along the level at three depths and scales the far
-ones up (LevelSceneBuilder.Backdrop); levels 3-4 mirror them on both sides of the 3D path. Only an albedo map is baked
-(<culture>_bg_<layer>_albedo.png): they are seen far away through the day haze, normal maps would not show.
+ones up (LevelSceneBuilder.Backdrop); levels 3-4 mirror them on both sides of the 3D path. Maps baked
+(<culture>_bg_<layer>_albedo|normal|occlusion.png, ODD S13): the normal map carries the courses, ripples and reliefs.
   mesopotamia: near salt fields + river + palms, mid mud-brick city wall, far ziggurats
   egipto:      near Nile + reeds + palms,       mid temple + nilometer,   far pyramids + dunes
   grecia:      near rocky shore + sea,          mid felled hills + ruined temple, far islands on the sea
@@ -124,6 +124,118 @@ def pine(leaf, trunk, x, y, h=7.0):
     return parts
 
 
+def _shade(hexc, k):
+    r, g, b = (int(hexc[i:i + 2], 16) for i in (1, 3, 5))
+    return "#%02X%02X%02X" % tuple(max(0, min(255, int(c * k))) for c in (r, g, b))
+
+
+def terrain_material(name, hexc, ripples=False):
+    """Ground of the backdrops (ODD S13, T17/T19): broad light/dark patches, fine grain and, for sand, wind ripples in
+    the bump, so the baked normal map gives the dunes texture instead of a flat colour."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    bsdf.inputs["Roughness"].default_value = 0.95
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    patch = nt.nodes.new("ShaderNodeTexNoise")
+    patch.inputs["Scale"].default_value = 0.09
+    patch.inputs["Detail"].default_value = 5.0
+    nt.links.new(coord.outputs["Object"], patch.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = 0.3, 0.7
+    ramp.color_ramp.elements[0].color = kits._rgba(_shade(hexc, 0.84))
+    ramp.color_ramp.elements[1].color = kits._rgba(_shade(hexc, 1.08))
+    nt.links.new(patch.outputs["Fac"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    grain = nt.nodes.new("ShaderNodeTexNoise")
+    grain.inputs["Scale"].default_value = 3.0
+    grain.inputs["Detail"].default_value = 8.0
+    nt.links.new(coord.outputs["Object"], grain.inputs["Vector"])
+    height = grain.outputs["Fac"]
+    if ripples:
+        wave = nt.nodes.new("ShaderNodeTexWave")
+        wave.bands_direction = "X"
+        wave.inputs["Scale"].default_value = 1.4
+        wave.inputs["Distortion"].default_value = 4.0
+        wave.inputs["Detail Scale"].default_value = 0.4
+        nt.links.new(coord.outputs["Object"], wave.inputs["Vector"])
+        add = nt.nodes.new("ShaderNodeMath"); add.operation = "MULTIPLY_ADD"
+        nt.links.new(wave.outputs["Fac"], add.inputs[0]); add.inputs[1].default_value = 1.5
+        nt.links.new(grain.outputs["Fac"], add.inputs[2])
+        height = add.outputs[0]
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.5
+    bump.inputs["Distance"].default_value = 0.05
+    nt.links.new(height, bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return m
+
+
+def pyramid(M, x, y, s, course=0.9, cap=0.2, top=1.0):
+    """Stepped pyramid (ODD S12, T17): one box per course so the steps show, a smooth limestone casing cap (the
+    remnant on Khafre's top), a sand drift round the base. top < 1 stops it unfinished (flat top, no cap)."""
+    half, h = s * 0.495, s * 0.62
+    stop = h * (1 - cap) if top >= 1 else h * top
+    P = []
+    n = max(3, int(stop / course))
+    for i in range(n):
+        w = 2 * half * (1 - i * course / h)
+        P.append(box(M["stone"], w, w, course, x, y, i * course))
+    if top >= 1:
+        zc = n * course
+        P.append(cone(M["casing"], half * (1 - zc / h) * 1.414, 0.05, h - zc, 4, x, y, zc, twist=math.pi / 4))
+    P.append(cone(M["sand"], half * 1.3, half * 0.95, 1.0, 16, x, y, -0.3))
+    return P
+
+
+def pylon(M, x, y, gate_w=2.0):
+    """Temple pylon (ODD T17): two battered towers with a cavetto cornice, carved and painted relief registers on the
+    front, flagpoles with pennants in their niches, and the gate between them."""
+    from landmarks import _shaped_box
+    P = []
+    for sx in (-1, 1):
+        cx = x + sx * (gate_w / 2 + 2.6)
+        P.append(_shaped_box(M["stone"], (2.0, 0.9, 0.0), (2.6, 1.2, 0.0), y, 0, 7.5, cx))
+        P.append(box(M["trim"], 4.6, 2.3, 0.35, cx, y, 7.5))                                  # cornice torus
+        P.append(_shaped_box(M["trim"], (2.6, 1.35, 0.0), (2.35, 1.15, 0.0), y, 7.85, 8.45, cx))  # cavetto flare
+        front = lambda z: y - (1.2 - 0.3 * z / 7.5) - 0.03
+        # big scene: the king smiting, facing the gate
+        P.append(box(M["relief"], 0.55, 0.06, 2.2, cx + sx * 0.6, front(2.0), 1.6))
+        P.append(box(M["relief"], 0.36, 0.06, 0.4, cx + sx * 0.6, front(3.9), 3.8))
+        P.append(box(M["paint"], 0.5, 0.06, 0.32, cx + sx * 0.6, front(4.3), 4.2))           # blue crown
+        P.append(box(M["relief"], 0.9, 0.06, 0.14, cx + sx * 0.15, front(3.4), 3.3))          # raised arm
+        for k in range(4):                                                                     # kneeling captives
+            P.append(box(M["relief"], 0.35, 0.06, 0.75, cx - sx * (0.3 + k * 0.5), front(1.4), 1.0))
+        for k in range(5):                                                                     # upper register
+            P.append(box(M["relief"], 0.22, 0.06, 0.8, cx - 1.4 + k * 0.7, front(5.6), 5.2))
+            P.append(box(M["relief"], 0.18, 0.06, 0.18, cx - 1.4 + k * 0.7, front(6.1), 6.05))
+        P.append(box(M["paint2"], 3.6, 0.06, 0.12, cx, front(4.9), 4.85))                      # painted band
+        for k in (-1, 1):                                                                      # flagpoles
+            px = cx + k * 1.1
+            P.append(box(M["trunk"], 0.14, 0.14, 11.0, px, y - 1.45, 0))
+            P.append(box(M["paint2"], 1.1, 0.05, 0.5, px + 0.6, y - 1.45, 10.2))
+    P.append(box(M["trim"], gate_w + 0.6, 1.8, 5.4, x, y, 0))
+    P.append(box(M["trim"], gate_w + 1.2, 2.0, 0.5, x, y, 5.4))
+    P.append(box(M["dark"], gate_w - 0.4, 0.2, 4.0, x, y - 0.92, 0))
+    return P
+
+
+def papyrus(M, x, y, rnd, n=7):
+    """Papyrus clump: thin stems ending in a green umbel."""
+    P = []
+    for _ in range(n):
+        a, r = rnd.uniform(0, 6.28), rnd.uniform(0, 0.45)
+        px, py, ht = x + r * math.cos(a), y + r * math.sin(a), rnd.uniform(1.4, 2.4)
+        st = cone(M["leaf"], 0.035, 0.02, ht, 4, px, py, -0.1)
+        st.rotation_euler = (rnd.uniform(-0.18, 0.18), rnd.uniform(-0.18, 0.18), 0)
+        P += [st, cone(M["reed"], 0.02, 0.24, 0.28, 6, px + st.rotation_euler[1] * ht * 0.5, py - st.rotation_euler[0] * ht * 0.5, ht - 0.2)]
+    return P
+
+
 def ziggurat(stone, trim, x, y, w=16.0, tiers=4):
     parts = []
     for i in range(tiers):
@@ -133,14 +245,18 @@ def ziggurat(stone, trim, x, y, w=16.0, tiers=4):
     return parts
 
 
-def temple(stone, trim, x, y, cols=6, h=6.0, broken=(), z=0.0):
-    """Peristyle temple (ODD S37, T38): columns on all four sides under the roof, not only a front row."""
+def temple(stone, trim, x, y, cols=6, h=6.0, broken=(), z=0.0, capital=None):
+    """Peristyle temple (ODD S37, T38): columns on all four sides under the roof, not only a front row.
+    capital: material of an open papyrus capital on each whole column (Egypt, ODD T17)."""
     parts = [box(trim, cols * 2.4, 6.0, 0.8 + z, x, y, 0)]
     x0 = x - (cols - 1) * 1.2
     for row, dy in enumerate((-2.0, 2.0)):  # front and back rows
         for i in range(cols):
             ch = h * (0.45 if i in broken and row == 0 else 1.0)
             parts.append(cone(stone, 0.5, 0.42, ch, 16, x0 + i * 2.4, y + dy, 0.8 + z))
+            if capital is not None and ch == h:
+                parts.append(cone(capital, 0.42, 0.78, 0.8, 16, x0 + i * 2.4, y + dy, 0.8 + z + h - 0.8))
+                parts.append(cyl(trim, 0.5, 0.2, 16, x0 + i * 2.4, y + dy, 0.8 + z + h - 1.1))  # painted band under it
     for sx in (x0, x0 + (cols - 1) * 2.4):  # side columns between the corner ones
         parts.append(cone(stone, 0.5, 0.42, h * (0.45 if broken else 1.0), 16, sx, y, 0.8 + z))
     if not broken:
@@ -270,19 +386,18 @@ def extras(culture, layer, M, rnd, hill):
             P += figure(M, x0 + 2.4, 1.2, g(x0 + 2.4, 1.2), "bend", face=math.pi / 2)  # pours water under the sledge
             P += boat(M, 10, 4.5, 0.12, 4.5, 2, rnd)
             P += boat(M, 22, 5.2, 0.12, 3.5, 1, rnd)
-        elif layer == "mid":  # pylon gateway between two obelisks
+        elif layer == "mid":  # pylon gateway with reliefs and flagpoles, between two obelisks (ODD T17)
+            P += pylon(M, 3, 8)
             for sx in (-1, 1):
-                P.append(cone(M["stone"], 2.6, 1.9, 7.0, 4, 3 + sx * 3.0, 8, 0, twist=math.pi / 4))
-                P.append(cone(M["trim"], 0.45, 0.28, 6.0, 4, 3 + sx * 6.6, 6, 0, twist=math.pi / 4))
-                P.append(cone(M["gold"], 0.28, 0.0, 0.5, 4, 3 + sx * 6.6, 6, 6.0, twist=math.pi / 4))
-            P.append(box(M["trim"], 2.0, 1.5, 5.0, 3, 8, 0))
-            P.append(box(M["dark"], 1.2, 0.2, 3.6, 3, 7.2, 0))
+                P.append(cone(M["trim"], 0.45, 0.28, 6.0, 4, 3 + sx * 7.6, 5.6, 0, twist=math.pi / 4))
+                P.append(cone(M["gold"], 0.28, 0.0, 0.5, 4, 3 + sx * 7.6, 5.6, 6.0, twist=math.pi / 4))
             for x in (-2.0, 0.0):
                 P += figure(M, x, 2.0, g(x, 2.0), "stand", face=rnd.uniform(-0.5, 0.5))
         else:  # pyramid under construction with its ramp and a column of haulers
-            P.append(cone(M["stone"], 9.0, 4.0, 6.0, 4, 26, 12, 0, twist=math.pi / 4))
-            ramp = box(M["sand"], 2.5, 14, 0.6, 26, 2.5, 0)
+            P += pyramid(M, 26, 12, 20, top=0.48)  # unfinished: flat top, courses still being laid
+            ramp = box(M["sand"], 2.5, 14, 0.6, 26, 5.0, 0)
             ramp.rotation_euler = (math.radians(24), 0, 0)
+            ramp.location.z = 7.0 * math.sin(math.radians(24))  # low end on the ground, not sunk below it (T17)
             P.append(ramp)
             for i in range(5):
                 P += figure(M, 26 + rnd.uniform(-0.6, 0.6), 1.5 + i * 1.4, 0.5 + i * 0.62, "pull", face=math.pi)
@@ -388,21 +503,27 @@ def build_layer(culture, layer, M):
         if layer == "near":
             P.append(hills(M["sand"], SEG, 10, 0.5, 0, 4, 24, river=(4.8, 1.7, 1.7)))
             P += waterline(M, SEG, 4.8, 1.7, 1.7, rnd)
-            for i in range(24):
-                P.append(cone(M["leaf"], 0.08, 0.0, rnd.uniform(1.2, 2.2), 4, -SEG / 2 + i * 2.5 + rnd.uniform(-0.5, 0.5), 2.2, 0))
+            for i in range(12):  # papyrus thickets on both banks of the Nile (ODD T17)
+                P += papyrus(M, -SEG / 2 + 2 + i * 5.0 + rnd.uniform(-1, 1), 2.7 + rnd.uniform(-0.2, 0.2), rnd)
+                P += papyrus(M, -SEG / 2 + 4 + i * 5.0 + rnd.uniform(-1, 1), 6.9 + rnd.uniform(-0.2, 0.2), rnd, 5)
+            for i in range(26):  # lotus pads and a few white flowers on the water
+                x, y = rnd.uniform(-SEG / 2 + 1, SEG / 2 - 1), 4.8 + rnd.uniform(-1.3, 1.3)
+                P.append(cyl(M["lotus"], rnd.uniform(0.25, 0.45), 0.03, 10, x, y, 0.13))
+                if i % 4 == 0:
+                    P.append(cone(M["salt"], 0.04, 0.16, 0.18, 6, x + 0.1, y, 0.16))
             for i in range(5):
                 P += palm(M["trunk"], M["leaf"], -SEG / 2 + 5 + i * 12 + rnd.uniform(-2, 2), 8.0, rnd.uniform(5, 7.5))
         elif layer == "mid":
             P.append(hills(M["sand"], SEG, 14, 1.2, 0, 5, 24))
-            P += temple(M["stone"], M["trim"], -10, 8, 6, 7.0)
+            P += temple(M["stone"], M["trim"], -10, 8, 6, 7.0, capital=M["leaf"])
             P.append(box(M["trim"], 6, 6, 1.0, 14, 7, 0))  # nilometer well with its stepped stairs and column
             for i in range(4):
                 P.append(box(M["stone"], 6 - i * 1.2, 6 - i * 1.2, 0.5, 14, 7, 1.0 + i * 0.5))
             P.append(cone(M["trim"], 0.4, 0.35, 6.0, 12, 14, 7, 3.0))
         else:
-            P.append(hills(M["sand"], SEG, 22, 4.0, 0, 6, 32))
-            for x, s in ((-14, 22), (6, 30), (24, 16)):
-                P.append(cone(M["stone"], s * 0.7, 0.2, s * 0.62, 4, x, 12, 0, twist=math.pi / 4))
+            P.append(hills(M["sand"], SEG, 22, 4.0, 0, 6, 48))
+            for x, s_ in ((-14, 22), (6, 30), (24, 16)):
+                P += pyramid(M, x, 12, s_)
     elif culture == "grecia":
         if layer == "near":
             P.append(box(M["water"], SEG, 20, 0.1, 0, 12, -0.6))
@@ -477,6 +598,7 @@ EXTRA_COLOURS = {  # foam, ripple (water streaks), wet bank; China: bund, paddy,
     "grecia": dict(foam="#FFFFFF", ripple="#8FBAD6"),
     "china": dict(foam="#EEF0E8", ripple="#9DBBCB", bund="#8A7A52", paddy="#8FA88C", rice="#7FA044", ink="#56666B", ink2="#8697A0", mist="#DCE3E1"),
 }
+DETAIL_COLOURS = dict(casing="#EADFC4", relief="#A27C4C", paint="#2E5FA8", paint2="#A8452E", reed="#7FA04A", lotus="#4F8A4A")
 COLOURS = {  # sand/grass, water, rock, leaf, trunk, salt
     "mesopotamia": dict(sand="#C9A46C", water="#3D7FA6", rock="#9C8664", leaf="#4E7A3A", trunk="#6B4E32", salt="#EEE8DA", grass="#8E9A4E"),
     "egipto": dict(sand="#E2C38A", water="#2F8DA3", rock="#B89A6A", leaf="#5C8C3E", trunk="#6B4E32", salt="#F2EAD6", grass="#9AA65A"),
@@ -490,6 +612,10 @@ def build(culture, out, blend_dir, bake=True, size=kits.BAKE_SIZE):
     os.makedirs(out, exist_ok=True)
     col = COLOURS[culture]
     M = {k: flat(f"{culture}_bg_{k}", v, 0.9) for k, v in col.items()}
+    M["sand"] = terrain_material(f"{culture}_bg_sand", col["sand"], ripples=True)
+    M["grass"] = terrain_material(f"{culture}_bg_grass", col["grass"])
+    for k, v in DETAIL_COLOURS.items():  # pyramid casing, carved reliefs and paint, Nile plants (T17)
+        M[k] = flat(f"{culture}_bg_{k}", v, 0.85)
     M["stone"] = day_material(culture + "_bg_stone", DAY[culture]["stone"])
     M["trim"] = day_material(culture + "_bg_trim", DAY[culture]["trim"])
     for k, v in EXTRA_COLOURS[culture].items():
@@ -501,7 +627,7 @@ def build(culture, out, blend_dir, bake=True, size=kits.BAKE_SIZE):
         o = build_layer(culture, layer, M)
         o.location = (0, i * 50.0, 0)
         if bake:
-            kits.bake_maps(o, out, size, kinds=("albedo",))
+            kits.bake_maps(o, out, size, kinds=kits.SHARP)  # S13 (T19): normal + AO, not albedo only
         kits.export_fbx(o, out)
         names.append(o.name)
     if blend_dir:

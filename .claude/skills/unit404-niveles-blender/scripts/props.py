@@ -150,6 +150,14 @@ def palm(c, M):
         parts.append(cyl(M["trunk"], 0.25 - 0.08 * k / (h / 0.45), 0.08, 10, 0, 0, k * 0.45))
     for i in range(8):
         parts.append(frond(M["leaf"], 2.0, 0, 0, h - 0.15, math.radians(64 + 12 * (i % 2)), i * 2 * math.pi / 8, 0.3))
+    for i in range(4):  # ODD T17: dry fronds hanging under the crown and clusters of dates
+        a = (i + 0.5) * 2 * math.pi / 4
+        parts.append(frond(M["dry"], 1.5, 0, 0, h - 0.3, math.radians(122), a, 0.22))
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.2, location=(0.3 * math.cos(a + 0.8), 0.3 * math.sin(a + 0.8), h - 0.62))
+        dates = bpy.context.active_object
+        dates.scale = (1, 1, 1.5)
+        dates.data.materials.append(M["dates"])
+        parts.append(dates)
     return parts
 
 
@@ -158,8 +166,19 @@ def obelisk(c, M):
     w, d, h = size("obelisk")
     parts = [box(M["trim"], w, d, 0.4), cone(M["stone"], 0.5, 0.32, h - 0.9, 4, base_z=0.4, twist=math.pi / 4),
              cone(M["gold"], 0.32, 0.0, 0.5, 4, base_z=h - 0.5, twist=math.pi / 4)]
-    for k in range(6):  # carved cartouche bands on the front face
-        parts.append(box(M["trim"], 0.22, 0.04, 0.32, 0, -0.33 + k * 0.012, 1.0 + k * 0.7))
+    parts.append(box(M["trim"], w * 0.8, d * 0.8, 0.12, 0, 0, 0.4))  # second base step
+    # ODD T17: a column of carved hieroglyphs down the middle of each face, following the taper of the shaft
+    rnd = random.Random(5)
+    for face in range(4):
+        ang = face * math.pi / 2
+        for k in range(15):
+            zz = 0.85 + k * 0.29
+            dist = 0.354 - 0.128 * (zz - 0.52) / 5.1 + 0.008
+            gw = rnd.choice((0.1, 0.16, 0.2))
+            g = box(M["glyph"], gw, 0.03, rnd.choice((0.1, 0.16)), 0, 0, zz)
+            g.location = (math.sin(ang) * dist, -math.cos(ang) * dist, g.location.z)
+            g.rotation_euler = (0, 0, ang)
+            parts.append(g)
     return parts
 
 
@@ -354,8 +373,8 @@ def lintel_cn(c, M):
 BUILDERS = {k: globals()[k] for k in NOMINAL}
 
 PLANT = {  # flat colours per culture
-    "mesopotamia": dict(leaf="#4E7A3A", trunk="#6B4E32", clay="#B5793F", gold="#C99A2E", stripe="#1F4E9A", paint="#2B2B2B", olive="#7D8C5A", bamboo="#8FA14E", red="#A32019", jade="#3E9E73", tile="#3B3B3B"),
-    "egipto": dict(leaf="#5C8C3E", trunk="#6B4E32", clay="#B5793F", gold="#D9A72E", stripe="#2E7FA3", paint="#2B2B2B", olive="#7D8C5A", bamboo="#8FA14E", red="#A32019", jade="#2E9C8F", tile="#3B3B3B"),
+    "mesopotamia": dict(dry="#9C7A45", dates="#8A4A22", glyph="#7A5A3A", leaf="#4E7A3A", trunk="#6B4E32", clay="#B5793F", gold="#C99A2E", stripe="#1F4E9A", paint="#2B2B2B", olive="#7D8C5A", bamboo="#8FA14E", red="#A32019", jade="#3E9E73", tile="#3B3B3B"),
+    "egipto": dict(dry="#9C7A45", dates="#8A4A22", glyph="#8F6A3E", leaf="#5C8C3E", trunk="#6B4E32", clay="#B5793F", gold="#D9A72E", stripe="#2E7FA3", paint="#2B2B2B", olive="#7D8C5A", bamboo="#8FA14E", red="#A32019", jade="#2E9C8F", tile="#3B3B3B"),
     "grecia": dict(leaf="#5E7D45", trunk="#5E4A36", clay="#C0683A", gold="#C99A2E", stripe="#2E6FB0", paint="#1E1A18", olive="#8A9A6A", bamboo="#8FA14E", red="#A32019", jade="#3E9E73", tile="#8E3A22"),
     "china": dict(leaf="#3F7A3A", trunk="#5A4030", clay="#9C6A44", gold="#C99A2E", stripe="#2E6FB0", paint="#2B2B2B", olive="#7D8C5A", bamboo="#8FA14E", red="#B0221A", jade="#3E9E73", tile="#3A3F44"),
 }
