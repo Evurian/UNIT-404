@@ -30,12 +30,14 @@ namespace Unit404.Integrante3.Jefes
 
         bool jaguar;
         readonly List<EspejoRebote> espejos = new List<EspejoRebote>();
+        HumoTezcatlipoca humo;
 
         protected override string Prefijo => jaguar ? "JAG_" : "TZC_";
 
         protected override void Awake()
         {
             base.Awake();
+            humo = GetComponent<HumoTezcatlipoca>();
             Forma(false);
         }
 
@@ -49,7 +51,7 @@ namespace Unit404.Integrante3.Jefes
             yield return RayosDeHumo(fase == 3 ? 4 : 3, fase == 3);
             yield return Esperar(0.6f);
             yield return Garras();
-            yield return VentanaDeCastigo(recarga, "Recarga");     // el espejo humea: inmóvil
+            yield return Recarga("Recarga");                        // el espejo humea: inmóvil
         }
 
         IEnumerator RayosDeHumo(int n, bool aEspejos)
@@ -62,7 +64,8 @@ namespace Unit404.Integrante3.Jefes
                 Vector3 desde = transform.position + Vector3.up * 1.6f + transform.forward * 0.8f;
                 espejos.RemoveAll(e => e == null);
                 Vector3 objetivo = aEspejos && espejos.Count > 0 ? espejos[i % espejos.Count].transform.position : PosJugador + Vector3.up * 0.5f;
-                Proyectil(desde, (objetivo - desde).normalized * velocidadRayo, 0.5f, Humo);
+                var rayo = Proyectil(desde, (objetivo - desde).normalized * velocidadRayo, 0.5f, Humo);
+                if (humo != null) humo.Estela(rayo.transform);
                 yield return Esperar(0.4f);
             }
         }
@@ -92,13 +95,15 @@ namespace Unit404.Integrante3.Jefes
                 Animar("Zarpazo");
                 yield return Esperar(0.5f);
             }
-            yield return VentanaDeCastigo(recarga, "Reposo");      // jadea tras las embestidas
+            yield return Recarga("Reposo");                         // jadea tras las embestidas y su espejo humea
         }
 
         IEnumerator Transformar(bool aJaguar)
         {
             Animar("Transformacion");
+            if (humo != null) humo.Nube();
             yield return Esperar(0.6f);
+            if (humo != null) humo.Nube();                          // la nube tapa el cambio de forma
             Forma(aJaguar);
             Animar("Reposo");
             yield return Esperar(0.4f);
@@ -133,6 +138,14 @@ namespace Unit404.Integrante3.Jefes
             yield return Esperar(0.5f);
         }
 
+        // Ventana de castigo: inmóvil mientras el espejo echa mucho humo.
+        IEnumerator Recarga(string estado)
+        {
+            if (humo != null) humo.Recargando(true);
+            yield return VentanaDeCastigo(recarga, estado);
+            if (humo != null) humo.Recargando(false);
+        }
+
         static bool Lejos(Vector3 a, Vector3 b, float distancia)
         {
             a.y = b.y = 0f;
@@ -151,6 +164,7 @@ namespace Unit404.Integrante3.Jefes
         {
             foreach (var e in espejos) if (e != null) Destroy(e.gameObject);
             espejos.Clear();
+            if (humo != null) humo.Recargando(false);
             Forma(false);
         }
 

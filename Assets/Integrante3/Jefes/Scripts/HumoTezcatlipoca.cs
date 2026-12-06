@@ -1,0 +1,142 @@
+using UnityEngine;
+
+namespace Unit404.Integrante3.Jefes
+{
+    /// <summary>
+    /// Humo de Tezcatlipoca, "espejo humeante" (MEJORAS_JEFES.md 2): el espejo de la espinilla derecha echa humo negro-violeta
+    /// con una luz violeta temblorosa (en el guerrero y en el jaguar), humea mucho más mientras recarga (su ventana de
+    /// castigo), sus rayos dejan estela de humo y al transformarse lo envuelve una nube que tapa el cambio de forma.
+    /// Los sistemas de partículas se crean al arrancar; el material (textura de bocanada suave, URP Particles) lo pone el
+    /// constructor del nivel.
+    /// </summary>
+    public class HumoTezcatlipoca : MonoBehaviour
+    {
+        public Material material;
+        public Color colorHumo = new Color(0.2f, 0.09f, 0.3f, 0.85f);
+        public Color colorLuz = new Color(0.55f, 0.25f, 1f);
+        [Tooltip("Bocanadas por segundo del espejo en calma y recargando.")]
+        public float ritmoCalma = 12f, ritmoRecarga = 45f;
+
+        ParticleSystem espejoGuerrero, espejoJaguar, nube;
+        Light luzGuerrero, luzJaguar;
+        bool recargando;
+
+        public ParticleSystem EspejoGuerrero => espejoGuerrero;
+        public ParticleSystem EspejoJaguar => espejoJaguar;
+
+        void Awake()
+        {
+            var jefe = GetComponent<JefeTezcatlipoca>();
+            espejoGuerrero = Espejo(jefe != null ? jefe.modeloGuerrero : null, "DEF-shin.R.001", "DEF-foot.R", out luzGuerrero);
+            espejoJaguar = Espejo(jefe != null ? jefe.modeloJaguar : null, "DEF-front_shin.R.001", "DEF-front_foot.R", out luzJaguar);
+            nube = Sistema("Humo_Transformacion", transform, 120);
+            var m = nube.main;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 1.8f);
+            m.startSize = new ParticleSystem.MinMaxCurve(1.1f, 1.9f);
+            m.startSpeed = new ParticleSystem.MinMaxCurve(0.6f, 1.8f);
+            m.gravityModifier = -0.15f;                                  // sube: no corta el suelo
+            var e = nube.emission; e.rateOverTime = 0f;
+            var f = nube.shape; f.shapeType = ParticleSystemShapeType.Hemisphere; f.radius = 0.7f;
+            nube.transform.localPosition = Vector3.up * 1.6f;
+            nube.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);   // la semiesfera hacia arriba
+        }
+
+        /// <summary>El espejo humea con fuerza (recarga) o en calma.</summary>
+        public void Recargando(bool si) => recargando = si;
+
+        /// <summary>Nube que envuelve al jefe al cambiar de forma.</summary>
+        public void Nube() => nube.Emit(70);
+
+        /// <summary>Estela de humo detrás de un rayo.</summary>
+        public void Estela(Transform rayo)
+        {
+            var ps = Sistema("Estela_Humo", rayo, 200);
+            ps.transform.localPosition = Vector3.zero;
+            var m = ps.main;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 0.9f);
+            m.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.6f);
+            m.startSpeed = 0f;
+            var e = ps.emission; e.rateOverTime = 0f; e.rateOverDistance = 9f;
+            var f = ps.shape; f.shapeType = ParticleSystemShapeType.Sphere; f.radius = 0.12f;
+        }
+
+        void Update()
+        {
+            float ritmo = recargando ? ritmoRecarga : ritmoCalma;
+            float temblor = 1f + Mathf.PerlinNoise(Time.time * 6f, 0.3f) * 0.6f - 0.3f;
+            foreach (var (ps, luz) in new[] { (espejoGuerrero, luzGuerrero), (espejoJaguar, luzJaguar) })
+            {
+                if (ps == null) continue;
+                var e = ps.emission; e.rateOverTime = ritmo;
+                if (luz != null) luz.intensity = (recargando ? 3.5f : 1.6f) * temblor;
+            }
+        }
+
+        static Transform Hueso(GameObject modelo, string nombre)
+        {
+            foreach (var t in modelo.GetComponentsInChildren<Transform>(true))
+                if (t.name == nombre) return t;
+            return null;
+        }
+
+        // El espejo va en la parte baja de la espinilla: entre la mitad de la espinilla y el pie.
+        ParticleSystem Espejo(GameObject modelo, string espinilla, string pie, out Light luz)
+        {
+            luz = null;
+            if (modelo == null) return null;
+            Transform hueso = Hueso(modelo, espinilla), tobillo = Hueso(modelo, pie);
+            if (hueso == null) hueso = modelo.transform;
+            Vector3 donde = tobillo != null ? Vector3.Lerp(hueso.position, tobillo.position, 0.45f) : hueso.position;
+            var ps = Sistema("Humo_Espejo", hueso, 300);
+            ps.transform.position = donde;
+            var m = ps.main;
+            m.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 2.2f);
+            m.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.7f);
+            m.startSpeed = new ParticleSystem.MinMaxCurve(0.1f, 0.35f);
+            m.gravityModifier = -0.12f;                                  // sube despacio
+            var f = ps.shape; f.shapeType = ParticleSystemShapeType.Sphere; f.radius = 0.1f;
+            var go = new GameObject("Luz_Espejo");
+            go.transform.SetParent(hueso, false);
+            go.transform.position = donde;
+            luz = go.AddComponent<Light>();
+            luz.type = LightType.Point;
+            luz.color = colorLuz;
+            luz.range = 3.5f;
+            luz.intensity = 1.6f;
+            luz.shadows = LightShadows.None;
+            return ps;
+        }
+
+        // Humo base: espacio del mundo (se queda atrás al moverse), crece y se desvanece, con ruido.
+        ParticleSystem Sistema(string nombre, Transform padre, int maximo)
+        {
+            var go = new GameObject(nombre);
+            go.transform.SetParent(padre, false);
+            go.transform.localScale = Vector3.one;
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var m = ps.main;
+            m.simulationSpace = ParticleSystemSimulationSpace.World;
+            m.scalingMode = ParticleSystemScalingMode.Local;          // tamaños en metros: no heredan la escala de los huesos
+            m.maxParticles = maximo;
+            m.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            m.startColor = colorHumo;
+            m.playOnAwake = true;
+            var rot = ps.rotationOverLifetime; rot.enabled = true; rot.z = new ParticleSystem.MinMaxCurve(-0.6f, 0.6f);
+            var tam = ps.sizeOverLifetime; tam.enabled = true;
+            tam.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(1f, 1.6f)));
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.45f, 0.4f, 0.5f), 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(0.6f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+            var ruido = ps.noise; ruido.enabled = true; ruido.strength = 0.35f; ruido.frequency = 0.6f;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = material;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            ps.Play();
+            return ps;
+        }
+    }
+}

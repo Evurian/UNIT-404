@@ -178,6 +178,7 @@ namespace Unit404.Integrante3.Herramientas
             tzc.modeloJaguar = ModeloExtra(tzc.transform, "Jaguar", "Tezcatlipoca/Modelos/Tezcatlipoca_Jaguar.fbx", 1.4f);
             tzc.animadorJaguar = Animador(tzc.modeloJaguar, "Tezcatlipoca/Animacion/AC_Jaguar.controller");
             tzc.modeloJaguar.SetActive(false);
+            tzc.gameObject.AddComponent<HumoTezcatlipoca>().material = MaterialHumo();
             Fragmentos(r, 134f, 156f, 3, 11.5f, -3f);
 
             // 5. Adoratorio (x 160-190): portal de llegada
@@ -1384,6 +1385,47 @@ namespace Unit404.Integrante3.Herramientas
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", emision);
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;   // con EmissiveIsBlack URP apaga _EMISSION
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // Humo de Tezcatlipoca: textura de bocanada (borde suave con ruido, blanca; el color lo pone la partícula) y
+        // material URP Particles/Unlit transparente. Se generan una vez.
+        static Material MaterialHumo()
+        {
+            string tex = Jefes + "Tezcatlipoca/Texturas/T_Humo.png", ruta = Jefes + "Tezcatlipoca/Materiales/M_Humo.mat";
+            if (!System.IO.File.Exists(tex))
+            {
+                const int n = 128;
+                var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        float u = (x + 0.5f) / n * 2f - 1f, v = (y + 0.5f) / n * 2f - 1f;
+                        float borde = Mathf.Clamp01(1f - Mathf.Sqrt(u * u + v * v));
+                        float ruido = 0.55f * Mathf.PerlinNoise(x * 0.06f + 3.1f, y * 0.06f + 7.7f) + 0.3f * Mathf.PerlinNoise(x * 0.15f, y * 0.15f + 1.3f) + 0.15f * Mathf.PerlinNoise(x * 0.33f + 5f, y * 0.33f);
+                        float a = Mathf.Clamp01(Mathf.SmoothStep(0f, 1f, borde) * (0.35f + ruido) * 1.3f);
+                        t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
+                System.IO.File.WriteAllBytes(tex, t.EncodeToPNG());
+                Object.DestroyImmediate(t);
+                AssetDatabase.ImportAsset(tex);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(tex);
+                ti.alphaIsTransparency = true;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.SaveAndReimport();
+            }
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")); AssetDatabase.CreateAsset(m, ruta); }
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tex));
+            m.SetColor("_BaseColor", Color.white);
+            m.SetFloat("_Surface", 1f);                                   // transparente, mezcla alfa
+            m.SetFloat("_Blend", 0f);
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
             EditorUtility.SetDirty(m);
             return m;
         }
