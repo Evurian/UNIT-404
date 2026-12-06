@@ -93,6 +93,47 @@ namespace Unit404.Integrante4.Tests
             Assert.AreEqual("Glifos " + HudExtras.FormatGlyphs(3, 8), glyphText.text);
         }
 
+        // ODD S52 / T50: Ada's checkpoint line plays when Integrante 1 activates a terminal.
+        [Test]
+        public void CheckpointActivated_MakesAdaSpeakTheCheckpointLine()
+        {
+            var adaText = new GameObject("Mensaje").AddComponent<Text>();
+            view.GetType().GetField("adaText").SetValue(view, adaText);
+            Type narratorType = Type.GetType("LevelNarrator, Assembly-CSharp");
+            var narrator = new GameObject("Narrador").AddComponent(narratorType);
+            narratorType.GetField("level").SetValue(narrator, 2);
+            Call(narrator, "OnEnable");
+            Call(narrator, "Start");
+
+            Raise("RaiseCheckpointActivated", 0);
+            Assert.AreEqual(AdaDialogue.Checkpoint(2), adaText.text);
+
+            Call(narrator, "OnDisable");
+            adaText.text = "";
+            Raise("RaiseCheckpointActivated", 1);
+            Assert.AreEqual("", adaText.text, "stops listening in OnDisable");
+        }
+
+        // ODD S53 / T51: the HUD draws the anomaly value Integrante 2 raises; it stays at 0 until then.
+        [Test]
+        public void AnomalyChanged_FillsTheBar_UntilDisabled()
+        {
+            var fill = new GameObject("Relleno", typeof(RectTransform)).GetComponent<RectTransform>();
+            view.GetType().GetField("anomalyFill").SetValue(view, fill);
+
+            Raise("RaiseAnomalyChanged", 40f);
+            Assert.AreEqual(0.4f, fill.anchorMax.x, 0.0001f);
+            Raise("RaiseAnomalyChanged", 250f);
+            Assert.AreEqual(1f, fill.anchorMax.x, 0.0001f);
+            Raise("RaiseAnomalyChanged", 0f);
+            Assert.AreEqual(0f, fill.anchorMax.x, 0.0001f);
+
+            Call(view, "OnDisable");
+            Raise("RaiseAnomalyChanged", 80f);
+            Assert.AreEqual(0f, fill.anchorMax.x, 0.0001f, "stops listening in OnDisable");
+            Call(view, "OnEnable");   // TearDown unsubscribes again
+        }
+
         [Test]
         public void OnDisable_StopsListening()
         {

@@ -4,8 +4,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Full HUD (GDD 10): glyph progress, 3 chip slots, anomaly bar, lock-on mark, minimap and Ada panel.
-// Chips, lock-on and glyphs come from Integrante 1 through GameEvents (ODD integracion S5c); anomaly, minimap
-// and Ada's lines are still set through the public methods.
+// Chips, lock-on and glyphs come from Integrante 1 through GameEvents (ODD integracion S5c), the anomaly value
+// from Integrante 2's Observer (ODD S53); Ada's lines are set through SetAdaMessage.
 public class HudExtrasView : MonoBehaviour
 {
     [System.Serializable]
@@ -51,6 +51,7 @@ public class HudExtrasView : MonoBehaviour
         GameEvents.OnChipObtained += HandleChipObtained;
         GameEvents.OnLockOnChanged += SetLockOn;
         GameEvents.OnGlyphsChanged += ShowGlyphs;
+        GameEvents.OnAnomalyChanged += SetAnomaly;
     }
 
     void OnDisable()
@@ -60,6 +61,7 @@ public class HudExtrasView : MonoBehaviour
         GameEvents.OnChipObtained -= HandleChipObtained;
         GameEvents.OnLockOnChanged -= SetLockOn;
         GameEvents.OnGlyphsChanged -= ShowGlyphs;
+        GameEvents.OnAnomalyChanged -= SetAnomaly;
     }
 
     void Update() => Tick(Time.deltaTime);

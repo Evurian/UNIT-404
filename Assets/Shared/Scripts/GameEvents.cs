@@ -22,6 +22,7 @@ public static class GameEvents
     public static event Action<int>              OnCheckpointActivated; // indice 0 (mitad) o 1 (puerta de la arena)
     public static event Action                   OnPlayerRespawned;  // el jefe vuelve a la fase 1 al escuchar esto
     public static event Action<float>            OnVisionActivated;  // chip Vision: mostrar campos de vision N segundos
+    public static event Action<float>            OnAnomalyChanged;   // 0 a 100, lo lanza el Observador (Integrante 2)
 
     public static void RaiseLivesChanged(int v)   => OnLivesChanged?.Invoke(v);
     public static void RaiseScoreChanged(int v)   => OnScoreChanged?.Invoke(v);
@@ -39,4 +40,5 @@ public static class GameEvents
     public static void RaiseCheckpointActivated(int index)                   => OnCheckpointActivated?.Invoke(index);
     public static void RaisePlayerRespawned()                                => OnPlayerRespawned?.Invoke();
     public static void RaiseVisionActivated(float seconds)                   => OnVisionActivated?.Invoke(seconds);
+    public static void RaiseAnomalyChanged(float percent)                    => OnAnomalyChanged?.Invoke(percent);
 }
