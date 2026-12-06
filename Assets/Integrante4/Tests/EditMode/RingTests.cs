@@ -25,6 +25,30 @@ namespace Unit404.Integrante4.Tests
             Assert.AreEqual(ez, z, 0.001f);
         }
 
+        // ODD S59: the ring takes back part of Integrante 1's impulse so the net push is softer.
+        [TestCase(12f, 0.6f, 4.8f)]
+        [TestCase(12f, 1f, 0f)]
+        [TestCase(12f, 0f, 12f)]
+        [TestCase(12f, 1.5f, 0f)]   // strength clamped to 0-1
+        [TestCase(12f, -1f, 12f)]
+        public void CounterImpulse_LeavesStrengthOfTheRingImpulse(float impulse, float strength, float expected)
+        {
+            Assert.AreEqual(expected, RingMath.CounterImpulse(impulse, strength), 0.001f);
+        }
+
+        [Test]
+        public void PropulsorRing_DefaultsToSixtyPercentPush()
+        {
+            Type ringType = Type.GetType("PropulsorRing, Assembly-CSharp");
+            var go = new GameObject("ring");
+            try
+            {
+                Component ring = go.AddComponent(ringType);
+                Assert.AreEqual(0.6f, (float)ringType.GetField("strength").GetValue(ring), 0.001f);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
         [TestCase("Nivel1_Mesopotamia", new[] { 12f, 64f, 100f, 132f })]
         [TestCase("Nivel2_Egipto", new[] { 24f, 62f, 102f, 142f })]
         [TestCase("Nivel3_Grecia", new[] { 30f, 62f, 110f, 134f })]

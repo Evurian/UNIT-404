@@ -17,5 +17,13 @@ namespace Unit404.Integrante4.Core
             y = vy / speed;
             z = vz / speed;
         }
+
+        // Impulse to apply against the push so only `strength` (0-1) of it remains (ODD S59).
+        public static float CounterImpulse(float ringImpulse, float strength)
+        {
+            if (strength < 0f) strength = 0f;
+            if (strength > 1f) strength = 1f;
+            return ringImpulse * (1f - strength);
+        }
     }
 }
