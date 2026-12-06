@@ -1073,11 +1073,11 @@ namespace Unit404.Integrante4.Tests
 
         // ODD S65: the level 1 fragment next to the x=99 ring sits 2.5 m above Terraza_4 (top y=8), not on its corner.
         [Test]
-        public void Level1_FuelFragmentAtX102_FloatsHighAboveTheTerrace()
+        public void Level1_FuelFragmentAtX104_FloatsHighAboveTheTerrace()
         {
             Open("Nivel1_Mesopotamia");
-            GameObject f = GameObject.Find("Fragmento_102");
-            Assert.IsNotNull(f, "Fragmento_102");
+            GameObject f = GameObject.Find("Fragmento_104");
+            Assert.IsNotNull(f, "Fragmento_104");
             Assert.GreaterOrEqual(f.transform.position.y, 10.5f);
         }
 

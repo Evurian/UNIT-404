@@ -405,6 +405,8 @@ public static class FlowSceneBuilder
     {
         ColorUtility.TryParseHtmlString(CulturePalette.AccentHex(level), out Color accent);
         Bounds b = checkpoint.GetComponent<Collider>().bounds;
+        // "Checkpoint_2" -> 2: which hint T reveals (ODD S68).
+        int checkpointIndex = int.TryParse(checkpoint.name.Substring(checkpoint.name.LastIndexOf('_') + 1), out int n) ? n : 1;
 
         var go = new GameObject("MensajeAda_" + checkpoint.name, typeof(RectTransform), typeof(Canvas));
         go.transform.SetParent(checkpoint.transform.parent, false);
@@ -416,31 +418,36 @@ public static class FlowSceneBuilder
         // 2.5D (levels 1-2): about 8 m wide above the terminal, facing the side camera.
         // 3D (levels 3-4, S15): smaller and 4 m ahead, so the low chase camera sees it while the robot stands in the terminal.
         bool threeD = level >= 3;
-        root.localScale = Vector3.one * (threeD ? 0.009f : 0.013f);
+        root.localScale = Vector3.one * (threeD ? 0.0054f : 0.0078f);
         root.position = threeD
             ? new Vector3(b.center.x + 4f, b.max.y + 0.6f, b.center.z)
-            : new Vector3(b.center.x, b.max.y + 2.6f, b.center.z);
+            : new Vector3(b.center.x, b.max.y + 2.2f, b.center.z);
 
         var sheet = Rect("Hoja", root, Vector2.zero, root.sizeDelta).gameObject.AddComponent<Image>();
         sheet.sprite = UiSkin.Sheet;
         sheet.type = Image.Type.Sliced;
         sheet.raycastTarget = false;
-        var band = Rect("Banda", root, new Vector2(0f, 88f), new Vector2(560f, 6f)).gameObject.AddComponent<Image>();
+        // Accent line and both diamonds stay well inside the sheet margin and clear of the title.
+        var band = Rect("Banda", root, new Vector2(0f, 92f), new Vector2(460f, 6f)).gameObject.AddComponent<Image>();
         band.color = accent;
         band.raycastTarget = false;
-        var emblem = Rect("Emblema", root, new Vector2(-250f, 70f), new Vector2(46f, 46f)).gameObject.AddComponent<Image>();
-        emblem.sprite = UiSkin.Core;
-        emblem.color = accent;
-        emblem.raycastTarget = false;
+        foreach (float side in new[] { -1f, 1f })
+        {
+            var diamond = Rect(side < 0f ? "DiamanteIzq" : "DiamanteDer", root, new Vector2(250f * side, 50f), new Vector2(36f, 36f)).gameObject.AddComponent<Image>();
+            diamond.sprite = UiSkin.Core;
+            diamond.color = accent;
+            diamond.raycastTarget = false;
+        }
 
-        Tmp(root, "Titulo", "Mensaje de Ada", 48, new Vector2(10f, 70f), new Vector2(480f, 60f), Ink, TextAlignmentOptions.Center, false);
-        var line = Tmp(root, "Linea", "", 36, new Vector2(0f, -8f), new Vector2(560f, 100f), Ink, TextAlignmentOptions.Center, false, body: true);
-        FitText(line, 18f);
-        Tmp(root, "Ayuda", "[T] cerrar", 28, new Vector2(0f, -92f), new Vector2(560f, 36f), new Color(Ink.r, Ink.g, Ink.b, 0.9f),
+        Tmp(root, "Titulo", "Mensaje de Ada", 40, new Vector2(0f, 50f), new Vector2(440f, 56f), Ink, TextAlignmentOptions.Center, false);
+        var line = Tmp(root, "Linea", AdaCard.Announcement, 36, new Vector2(0f, -18f), new Vector2(520f, 60f), Ink, TextAlignmentOptions.Center, false, body: true);
+        FitText(line, 22f);
+        Tmp(root, "Ayuda", AdaCard.KeyHint, 30, new Vector2(0f, -76f), new Vector2(420f, 40f), new Color(Ink.r, Ink.g, Ink.b, 0.9f),
             TextAlignmentOptions.Center, false, body: true);
 
         var msg = checkpoint.AddComponent<AdaCheckpointMessage>();
         msg.level = level;
+        msg.index = checkpointIndex;
         msg.card = go;
         msg.lineText = line;
         msg.narrator = narrator;

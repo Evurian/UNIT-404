@@ -45,8 +45,8 @@ public class LevelNarrator : MonoBehaviour
         Say(AdaDialogue.Start(level));
     }
 
-    // Called by AdaCheckpointMessage when the robot enters a checkpoint (ODD S61; E stays Integrante 1's).
-    public void OnCheckpoint() => Say(AdaDialogue.Checkpoint(level));
+    // Called by AdaCheckpointMessage when the player presses T at checkpoint N: the Ada panel shows the next stretch (ODD S68).
+    public void OnCheckpointHint(int checkpoint) => Say(AdaDialogue.CheckpointHint(level, checkpoint));
 
     void SetScore(int value) => score = value;
     void SetFuel(float value) => fuel = value;

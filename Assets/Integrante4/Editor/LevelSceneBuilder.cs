@@ -58,9 +58,9 @@ public static class LevelSceneBuilder
         for (int i = 0; i < 5; i++) Solid(root, "Terraza_" + (i + 1), 84f + i * 7f, 1f + i * 2f, 6f, 2f);
         Floor(root, "Suelo_Escalinata", 80f, 120f, 0f);
         Wind(root, "Viento_1", 92f, 7f); Wind(root, "Viento_2", 106f, 7f);
-        // The middle fragment floats 2.5 m above Terraza_4 (top y=8), clear of its corner and the x=99 ring (ODD S65).
+        // The middle fragment floats 2.5 m above Terraza_4 (top y=8), clear of its corner and >= 2.5 m from the x=99 ring (ODD S65).
         Pickups(root, "Fragmento", 86f, 86f, 1, 8f);
-        Pickups(root, "Fragmento", 102f, 102f, 1, 10.5f);
+        Pickups(root, "Fragmento", 104f, 104f, 1, 10.5f);
         Pickups(root, "Fragmento", 118f, 118f, 1, 8f);
         Ring(root, 99f, 11f);
         Tagged(root, "Estaca_1", "Obstaculo", PrimitiveType.Cube, new Vector3(60f, 1f, 0f), new Vector3(0.6f, 2f, 0.6f), false, new Color(0.6f, 0.25f, 0.2f));

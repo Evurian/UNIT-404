@@ -10,6 +10,10 @@ namespace Unit404.Integrante4.Core
         const float PulseHz = 1.2f;
         const string Prefix = "Ada: ";
 
+        // The card only announces Ada; the message itself is revealed with T in the Ada panel (ODD S67, S68).
+        public const string Announcement = "Ada te quiere decir algo";
+        public const string KeyHint = "Presiona T";
+
         bool shown;
 
         public bool Visible { get; private set; }

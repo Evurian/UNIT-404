@@ -78,14 +78,15 @@ namespace Unit404.Integrante4.Tests
                 Assert.AreEqual(level, (int)type.GetField("level").GetValue(msg));
                 var texts = card.GetComponentsInChildren<TMP_Text>(true);
                 Assert.IsTrue(Array.Exists(texts, t => t.text == "Mensaje de Ada"), cp.name + " title");
-                Assert.IsTrue(Array.Exists(texts, t => t.text.Contains("[T]")), cp.name + " key hint");
+                Assert.IsTrue(Array.Exists(texts, t => t.text == AdaCard.Announcement), cp.name + " announcement");
+                Assert.IsTrue(Array.Exists(texts, t => t.text == AdaCard.KeyHint), cp.name + " key hint");
                 Assert.IsNotNull(type.GetField("lineText").GetValue(msg), cp.name + " line text");
                 Assert.IsNotNull(type.GetField("narrator").GetValue(msg), cp.name + " narrator");
             }
         }
 
         [Test]
-        public void Entering_ShowsTheCardAndAdaSpeaks_ThenTHidesIt()
+        public void Entering_ShowsTheCard_ThenTHidesItAndAdaGivesTheNextStretchHint()
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Type viewType = Type.GetType("HudExtrasView, Assembly-CSharp");
@@ -96,9 +97,10 @@ namespace Unit404.Integrante4.Tests
             var narrator = new GameObject("Narrador").AddComponent(narratorType);
             narratorType.GetField("level").SetValue(narrator, 3);
             Call(narrator, "Start");
+            string startLine = adaText.text;
 
             Type type = Type.GetType("AdaCheckpointMessage, Assembly-CSharp");
-            var cp = new GameObject("Checkpoint_1");
+            var cp = new GameObject("Checkpoint_2");
             var msg = cp.AddComponent(type);
             var card = new GameObject("MensajeAda");
             card.SetActive(false);
@@ -107,17 +109,61 @@ namespace Unit404.Integrante4.Tests
             type.GetField("lineText").SetValue(msg, line);
             type.GetField("narrator").SetValue(msg, narrator);
             type.GetField("level").SetValue(msg, 3);
+            type.GetField("index").SetValue(msg, 2);
 
             Call(msg, "Show");
             Assert.IsTrue(card.activeSelf);
-            Assert.AreEqual(AdaCard.Body(AdaDialogue.Checkpoint(3)), line.text);
-            Assert.AreEqual(AdaDialogue.Checkpoint(3), adaText.text, "also in the Ada panel");
+            Assert.AreEqual(AdaCard.Announcement, line.text, "the card only announces Ada");
+            Assert.AreEqual(startLine, adaText.text, "entering does not change the Ada panel");
 
             Call(msg, "Hide");
             Assert.IsFalse(card.activeSelf);
+            Assert.AreEqual(AdaDialogue.CheckpointHint(3, 2), adaText.text, "T reveals the next-stretch hint");
             Call(msg, "Show");
             Assert.IsFalse(card.activeSelf, "once per checkpoint");
         }
+
+        // ODD S67: the card is about 60 % of its old size; its line and diamonds sit inside the sheet margin
+        // and clear of the title.
+        [TestCase("Nivel1_Mesopotamia", 5.0f)]
+        [TestCase("Nivel2_Egipto", 5.0f)]
+        [TestCase("Nivel3_Grecia", 3.5f)]
+        [TestCase("Nivel4_China", 3.5f)]
+        public void Card_IsSmall_AndItsLineAndDiamondsSitInsideTheSheet(string sceneName, float maxWorldWidth)
+        {
+            EditorSceneManager.OpenScene("Assets/Integrante4/Scenes/" + sceneName + ".unity", OpenSceneMode.Single);
+            Type type = Type.GetType("AdaCheckpointMessage, Assembly-CSharp");
+            foreach (GameObject cp in GameObject.FindGameObjectsWithTag("Checkpoint"))
+            {
+                var card = (GameObject)type.GetField("card").GetValue(cp.GetComponent(type));
+                var root = (RectTransform)card.transform;
+                Assert.LessOrEqual(root.sizeDelta.x * root.lossyScale.x, maxWorldWidth, cp.name + " world width");
+
+                Rect sheet = Local(root, "Hoja");
+                Rect band = Local(root, "Banda");
+                Rect title = Local(root, "Titulo");
+                const float margin = 24f;
+                var inner = Rect.MinMaxRect(sheet.xMin + margin, sheet.yMin + margin, sheet.xMax - margin, sheet.yMax - margin);
+                Assert.IsTrue(Inside(inner, band), cp.name + " accent line inside the margin");
+                Assert.IsFalse(band.Overlaps(title), cp.name + " accent line clear of the title");
+                foreach (string diamond in new[] { "DiamanteIzq", "DiamanteDer" })
+                {
+                    Rect d = Local(root, diamond);
+                    Assert.IsTrue(Inside(inner, d), cp.name + " " + diamond + " inside the margin");
+                    Assert.IsFalse(d.Overlaps(title), cp.name + " " + diamond + " clear of the title");
+                }
+            }
+        }
+
+        static Rect Local(RectTransform root, string childName)
+        {
+            var rt = (RectTransform)root.Find(childName);
+            Assert.IsNotNull(rt, childName);
+            Vector2 size = rt.sizeDelta;
+            return new Rect(rt.anchoredPosition - size * 0.5f, size);
+        }
+
+        static bool Inside(Rect outer, Rect r) => r.xMin >= outer.xMin && r.xMax <= outer.xMax && r.yMin >= outer.yMin && r.yMax <= outer.yMax;
 
         static void Call(Component c, string method)
         {
