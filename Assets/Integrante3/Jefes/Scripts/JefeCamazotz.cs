@@ -33,6 +33,10 @@ namespace Unit404.Integrante3.Jefes
         public Color colorOjos = new Color(1f, 0.3f, 0.08f);
         [Tooltip("Material de los ojos encendidos en la fase 2 (URP Unlit HDR); lo pone el constructor de niveles.")]
         public Material materialOjos;
+        [Tooltip("Brillo delante de cada ojo (los del modelo son pequeños y hundidos); lo pone el constructor de niveles.")]
+        public ParticleSystem[] brillosOjos = new ParticleSystem[0];
+        public float brilloOjosCalma = 0.14f;
+        public float brilloOjosOscuridad = 0.32f;
 
         [Header("Fase 3: enjambres")]
         [Tooltip("Prefab del murciélago (CMZ_Murcielago.fbx con MurcielagoCamazotz); lo pone el constructor de niveles.")]
@@ -69,7 +73,7 @@ namespace Unit404.Integrante3.Jefes
         protected override void Awake()
         {
             base.Awake();
-            cuerpo = GetComponentsInChildren<Renderer>();
+            cuerpo = System.Array.FindAll(GetComponentsInChildren<Renderer>(), r => !(r is ParticleSystemRenderer));
             ojos = System.Array.Find(cuerpo, r => r.name.Contains("Ojos"));
             if (ojos != null)
             {
@@ -96,6 +100,14 @@ namespace Unit404.Integrante3.Jefes
         // Fase 2: los ojos del modelo pasan a un material Unlit con color HDR (el bloom de la noche los hace brillar).
         void OjosEncendidos(bool si)
         {
+            foreach (var b in brillosOjos)                     // en la oscuridad, dos puntos rojos grandes
+            {
+                if (b == null) continue;
+                var main = b.main;
+                main.startSize = si ? brilloOjosOscuridad : brilloOjosCalma;
+                main.startColor = colorOjos * (si ? 1.8f : 1.4f);
+                b.Clear(); b.Emit(1);
+            }
             if (ojos == null) return;
             if (!si) { ojos.sharedMaterials = ojosOriginales; return; }
             if (materialOjos == null) { materialOjos = new Material(Shader.Find("Universal Render Pipeline/Unlit")); materialOjos.color = colorOjos * 4f; }

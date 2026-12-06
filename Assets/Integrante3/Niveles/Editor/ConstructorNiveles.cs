@@ -112,6 +112,10 @@ namespace Unit404.Integrante3.Herramientas
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(124f, 2f, 0f), new Vector3(1f, 4f, Fondo), true);
             var cmz = Comportamiento<JefeCamazotz>(Jefe(r, "Camazotz", "Camazotz/Modelos/Camazotz.fbx", new Vector3(148f, 0f, 0f), 3f), "Camazotz/Animacion/AC_Camazotz.controller");
             cmz.materialOjos = MaterialOjos(cmz.colorOjos);
+            // ojos rojos con brillo suave desde la fase 1 (en la 2 se encienden del todo con materialOjos)
+            OjosBrillantes(cmz.transform.Find("Modelo").gameObject, Jefes + "Camazotz/Materiales/M_Camazotz_Ojos_Suave.mat", cmz.colorOjos, 1.4f);
+            // sus ojos (4 cm, hundidos bajo la frente) no se ven: un brillo rojo en cada cuenca, pegado a la cabeza
+            cmz.brillosOjos = BrillosOjos(cmz.transform.Find("Modelo").gameObject, "DEF-spine.006", cmz.colorOjos);
             // fase 3: grietas en las dos paredes de la caverna, por donde salen los murciélagos
             var grietas = new System.Collections.Generic.List<Transform>();
             foreach (int lado in new[] { -1, 1 })
@@ -1463,6 +1467,114 @@ namespace Unit404.Integrante3.Herramientas
             m.SetFloat("_Blend", 0f);
             m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
             m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // Un brillo (partícula fija, siempre de cara a la cámara) delante de cada ojo del modelo, sobre la piel que lo tapa,
+        // hijo del hueso de la cabeza para seguir todas las animaciones. Los ojos se buscan como islas de la malla "Ojos".
+        static ParticleSystem[] BrillosOjos(GameObject modelo, string hueso, Color color)
+        {
+            var ojos = modelo.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name.Contains("Ojos"));
+            var cabeza = modelo.GetComponentsInChildren<Transform>(true).First(x => x.name == hueso);
+            var piel = modelo.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r => r != ojos && (r.name.Contains("Cabeza") || r.name.Contains("Head"))).ToArray();
+            foreach (var viejo in cabeza.GetComponentsInChildren<Transform>(true).Where(x => x.name.StartsWith("Brillo_Ojo")).ToArray()) Object.DestroyImmediate(viejo.gameObject);
+
+            var malla = new Mesh(); ojos.BakeMesh(malla, true);
+            var vs = malla.vertices.Select(v => ojos.transform.TransformPoint(v)).ToArray();
+            Vector3 frente = modelo.transform.forward, lado = modelo.transform.right;
+            Vector3 centro = vs.Aggregate(Vector3.zero, (a, v) => a + v) / vs.Length;
+            var tris = new System.Collections.Generic.List<Vector3>();
+            foreach (var p in piel)
+            {
+                var m = new Mesh(); p.BakeMesh(m, true);
+                var pv = m.vertices; var it = m.triangles;
+                for (int i = 0; i < it.Length; i++) tris.Add(p.transform.TransformPoint(pv[it[i]]));
+                Object.DestroyImmediate(m);
+            }
+            Object.DestroyImmediate(malla);
+
+            var mat = MaterialBrillo();
+            var res = new System.Collections.Generic.List<ParticleSystem>();
+            foreach (float s in new[] { -1f, 1f })   // un ojo a cada lado del centro
+            {
+                var isla = vs.Where(v => Vector3.Dot(v - centro, lado) * s > 0f).ToArray();
+                Vector3 ojo = isla.Aggregate(Vector3.zero, (a, v) => a + v) / isla.Length;
+                float d = 0f;                                         // hasta la piel que lo tapa, mirando al frente
+                for (int i = 0; i + 2 < tris.Count; i += 3)
+                {
+                    float h = Rayo(ojo, frente, tris[i], tris[i + 1], tris[i + 2]);
+                    if (h > 0f && h < 0.25f) d = Mathf.Max(d, h);
+                }
+                var go = new GameObject(s < 0f ? "Brillo_Ojo_L" : "Brillo_Ojo_R");
+                go.transform.SetParent(cabeza, false);
+                go.transform.position = ojo + frente * (d + 0.02f);
+                go.transform.localScale = Vector3.one;
+                var ps = go.AddComponent<ParticleSystem>();
+                ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = ps.main;
+                main.loop = true; main.duration = 1f; main.startLifetime = 100000f; main.startSpeed = 0f;
+                main.startSize = 0.14f; main.startColor = color * 1.4f; main.maxParticles = 1;
+                main.simulationSpace = ParticleSystemSimulationSpace.Local; main.scalingMode = ParticleSystemScalingMode.Local;
+                main.playOnAwake = true;
+                var em = ps.emission; em.rateOverTime = 0f; em.SetBursts(new[] { new ParticleSystem.Burst(0f, 1) });
+                var sh = ps.shape; sh.enabled = false;
+                var r = go.GetComponent<ParticleSystemRenderer>();
+                r.sharedMaterial = mat; r.renderMode = ParticleSystemRenderMode.Billboard;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+                res.Add(ps);
+            }
+            return res.ToArray();
+        }
+
+        // Distancia a lo largo del rayo hasta el triángulo (Möller–Trumbore), o -1 si no lo corta.
+        static float Rayo(Vector3 o, Vector3 d, Vector3 a, Vector3 b, Vector3 c)
+        {
+            Vector3 e1 = b - a, e2 = c - a, p = Vector3.Cross(d, e2);
+            float det = Vector3.Dot(e1, p);
+            if (Mathf.Abs(det) < 1e-8f) return -1f;
+            float inv = 1f / det; Vector3 t = o - a;
+            float u = Vector3.Dot(t, p) * inv; if (u < 0f || u > 1f) return -1f;
+            Vector3 q = Vector3.Cross(t, e1);
+            float v = Vector3.Dot(d, q) * inv; if (v < 0f || u + v > 1f) return -1f;
+            return Vector3.Dot(e2, q) * inv;
+        }
+
+        // Brillo suave y redondo (aditivo) para los ojos: textura radial generada una vez.
+        static Material MaterialBrillo()
+        {
+            string tex = Jefes + "Camazotz/Texturas/T_Brillo.png", ruta = Jefes + "Camazotz/Materiales/M_Brillo_Ojos.mat";
+            if (!System.IO.File.Exists(tex))
+            {
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(tex));
+                const int n = 64;
+                var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        float u = (x + 0.5f) / n * 2f - 1f, v = (y + 0.5f) / n * 2f - 1f;
+                        float r = Mathf.Sqrt(u * u + v * v);
+                        float a = Mathf.Clamp01(Mathf.Pow(Mathf.Clamp01(1f - r), 2.2f) + 0.6f * Mathf.Clamp01(1f - r * 3f));
+                        t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
+                System.IO.File.WriteAllBytes(tex, t.EncodeToPNG());
+                Object.DestroyImmediate(t);
+                AssetDatabase.ImportAsset(tex);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(tex);
+                ti.alphaIsTransparency = true; ti.wrapMode = TextureWrapMode.Clamp;
+                ti.SaveAndReimport();
+            }
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")); AssetDatabase.CreateAsset(m, ruta); }
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tex));
+            m.SetColor("_BaseColor", Color.white);
+            m.SetFloat("_Surface", 1f);                                   // transparente aditivo
+            m.SetFloat("_Blend", 2f);
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
             m.SetFloat("_ZWrite", 0f);
             m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
