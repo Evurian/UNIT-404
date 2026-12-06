@@ -130,7 +130,7 @@ public static class HudPrefabBuilder
             extras.chipSlots[i] = new HudExtrasView.ChipSlot { label = label, cooldownOverlay = overlay };
         }
 
-        // Bottom left: framed minimap (Integrante 4 owns the frame, the map content arrives later)
+        // Bottom left: framed schematic minimap (ODD S54)
         RectTransform minimap = CreateRect("Minimapa", root.transform);
         SetAnchors(minimap, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f));
         minimap.anchoredPosition = new Vector2(32f, 32f);
@@ -140,6 +140,7 @@ public static class HudPrefabBuilder
         Stretch(viewport, 18f);
         viewport.offsetMax = new Vector2(-18f, -46f);
         AddSliced(viewport.gameObject, UiSkin.Slot, new Color(0.75f, 0.85f, 0.8f, 1f));
+        viewport.gameObject.AddComponent<MinimapView>().dotSprite = UiSkin.Core;
         Label("Titulo", minimap, font, "MAPA", new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(200f, 24f), TextAnchor.MiddleCenter);
         extras.minimapPanel = minimap.gameObject;
 
