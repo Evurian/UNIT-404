@@ -12,7 +12,8 @@ public class LevelNarrator : MonoBehaviour
     public int glyphTotal = 8;
     public int glyphsCollected;
     public GameObject summaryCard;
-    public TMP_Text summaryText;
+    public TMP_Text summaryText;   // plain fallback when no sheet is wired
+    public SummaryCardView summary; // T62 sheet inside summaryCard
     public AchievementToast toast;
     public string nextScene;
     public CultureTransition transition;
@@ -61,6 +62,7 @@ public class LevelNarrator : MonoBehaviour
         Say(AdaDialogue.End(level));
         string[] earned = Achievements.Evaluate(level, score, glyphsCollected, glyphTotal, fuel).ToArray();
         if (summaryCard != null) summaryCard.SetActive(true);
+        if (summary != null) summary.Show(level, score, glyphsCollected, glyphTotal, fuel, earned);
         if (summaryText != null) summaryText.text = LevelSummary.Format(score, glyphsCollected, glyphTotal, fuel, earned);
         if (toast != null && earned.Length > 0) toast.Show(earned[0]);
     }

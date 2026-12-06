@@ -261,13 +261,8 @@ public static class FlowSceneBuilder
         narrator.level = level;
         narrator.nextScene = nextScene;
 
-        RectTransform card = Rect("TarjetaResumen", canvas.transform, Vector2.zero, new Vector2(800f, 560f));
-        card.gameObject.AddComponent<Image>().color = new Color(Parchment.r, Parchment.g, Parchment.b, 0.95f);
-        Label(card, "Titulo", "Resumen del nivel", 52, new Vector2(0f, 220f), new Vector2(700f, 80f), Ink);
-        narrator.summaryText = Label(card, "Detalle", "", 34, new Vector2(0f, 20f), new Vector2(700f, 300f), Ink, body: true);
-        FitText(narrator.summaryText, 22f);
-        Button(card, "BotonContinuar", "Continuar", new Vector2(0f, -210f), narrator.Continue);
-        narrator.summaryCard = card.gameObject;
+        narrator.summary = SummarySheet(canvas.transform, level, narrator, out GameObject card);
+        narrator.summaryCard = card;
 
         var toast = new GameObject("AchievementToast").AddComponent<AchievementToast>();
         RectTransform badge = Rect("Sello", canvas.transform, new Vector2(-30f, -30f), new Vector2(420f, 90f));
@@ -290,6 +285,118 @@ public static class FlowSceneBuilder
 
         foreach (GameObject checkpoint in GameObject.FindGameObjectsWithTag("Checkpoint"))
             AddAdaCheckpointMessage(checkpoint, level, narrator);
+    }
+
+    // End-of-level summary (ODD S63, T62): dimmed screen + parchment sheet with the culture accent, Metamorphous title,
+    // icon rows (score, 8 tablet marks, fuel bar), achievement medallions and a dark framed Continue button.
+    static SummaryCardView SummarySheet(Transform canvas, int level, LevelNarrator narrator, out GameObject card)
+    {
+        ColorUtility.TryParseHtmlString(CulturePalette.AccentHex(level), out Color accent);
+        Color faint = new Color(Ink.r, Ink.g, Ink.b, 0.7f);
+
+        RectTransform dim = Rect("TarjetaResumen", canvas, Vector2.zero, Vector2.zero);
+        dim.anchorMin = Vector2.zero; dim.anchorMax = Vector2.one; dim.offsetMin = dim.offsetMax = Vector2.zero;
+        dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.6f);   // also blocks clicks on the level behind
+        card = dim.gameObject;
+
+        RectTransform sheet = Rect("Hoja", dim, new Vector2(0f, 10f), new Vector2(980f, 720f));
+        var paper = sheet.gameObject.AddComponent<Image>();
+        paper.sprite = UiSkin.Sheet;
+        paper.type = Image.Type.Sliced;
+        var view = sheet.gameObject.AddComponent<SummaryCardView>();
+        view.group = sheet.gameObject.AddComponent<CanvasGroup>();
+        view.litMark = accent;
+        view.dimMark = new Color(Ink.r, Ink.g, Ink.b, 0.22f);
+
+        Fill(sheet, "Banda", new Vector2(0f, 312f), new Vector2(880f, 8f), accent);
+        Diamond(sheet, "EmblemaIzquierdo", new Vector2(-452f, 312f), 30f, accent);
+        Diamond(sheet, "EmblemaDerecho", new Vector2(452f, 312f), 30f, accent);
+        var kicker = Tmp(sheet, "Subtitulo", "ESCRITO RECUPERADO", 26, new Vector2(0f, 272f), new Vector2(880f, 40f), Color.Lerp(accent, Ink, 0.55f), TextAlignmentOptions.Center, false, body: true);
+        kicker.characterSpacing = 12f;
+        view.title = Tmp(sheet, "Titulo", LevelSummary.Title(level), 72, new Vector2(0f, 205f), new Vector2(900f, 96f), Ink, TextAlignmentOptions.Center, false);
+        FitText(view.title, 48f);
+        Fill(sheet, "Regla", new Vector2(0f, 150f), new Vector2(780f, 3f), new Color(Ink.r, Ink.g, Ink.b, 0.35f));
+
+        // Score: big Metamorphous value
+        RectTransform score = Row(sheet, "FilaPuntaje", 92f, "PUNTAJE", accent);
+        view.scoreText = Tmp(score, "Valor", "100%", 56, new Vector2(270f, 0f), new Vector2(280f, 70f), Ink, TextAlignmentOptions.Right, false);
+        view.scoreText.font = ScreenArtBuilder.BodyFont;
+
+        // Glyphs: 8 tablet marks + count
+        RectTransform glyphs = Row(sheet, "FilaGlifos", 12f, "GLIFOS", accent);
+        RectTransform marks = Rect("Marcas", glyphs, new Vector2(130f, 0f), new Vector2(280f, 44f));
+        view.glyphMarks = new Image[8];
+        for (int i = 0; i < 8; i++)
+            view.glyphMarks[i] = Fill(marks, "Marca" + (i + 1), new Vector2(-122f + i * 35f, 0f), new Vector2(26f, 38f), view.dimMark);
+        view.glyphText = Tmp(glyphs, "Valor", "0 / 8", 30, new Vector2(340f, 0f), new Vector2(150f, 50f), Ink, TextAlignmentOptions.Right, false, body: true);
+        view.glyphText.textWrappingMode = TextWrappingModes.NoWrap;
+
+        // Fuel: framed bar + amount
+        RectTransform fuel = Row(sheet, "FilaCombustible", -68f, "COMBUSTIBLE", accent);
+        var bar = Rect("Barra", fuel, new Vector2(130f, 0f), new Vector2(260f, 28f)).gameObject.AddComponent<Image>();
+        bar.sprite = UiSkin.Bar; bar.type = Image.Type.Sliced; bar.color = Ink; bar.raycastTarget = false;
+        RectTransform fill = Rect("Relleno", bar.transform, Vector2.zero, Vector2.zero);
+        fill.anchorMin = Vector2.zero; fill.anchorMax = new Vector2(0.5f, 1f);
+        fill.offsetMin = new Vector2(3f, 3f); fill.offsetMax = new Vector2(-3f, -3f);
+        var fillImage = fill.gameObject.AddComponent<Image>();
+        fillImage.sprite = UiSkin.Fill; fillImage.type = Image.Type.Sliced; fillImage.color = accent; fillImage.raycastTarget = false;
+        view.fuelFill = fill;
+        view.fuelText = Tmp(fuel, "Valor", "10 / 20", 30, new Vector2(340f, 0f), new Vector2(150f, 50f), Ink, TextAlignmentOptions.Right, false, body: true);
+        view.fuelText.textWrappingMode = TextWrappingModes.NoWrap;
+
+        // Achievements: up to 4 golden medallions
+        var header = Tmp(sheet, "Logros", "LOGROS", 24, new Vector2(0f, -132f), new Vector2(400f, 36f), faint, TextAlignmentOptions.Center, false, body: true);
+        header.characterSpacing = 10f;
+        view.medals = new GameObject[4];
+        view.medalLabels = new TMP_Text[4];
+        Color gold = new Color(0.95f, 0.76f, 0.25f);
+        for (int i = 0; i < 4; i++)
+        {
+            RectTransform medal = Rect("Medalla" + (i + 1), sheet, new Vector2(-312f + i * 208f, -200f), new Vector2(200f, 100f));
+            Diamond(medal, "Sello", new Vector2(0f, 16f), 56f, gold);
+            Diamond(medal, "Centro", new Vector2(0f, 16f), 24f, accent);
+            view.medalLabels[i] = Tmp(medal, "Texto", "", 22, new Vector2(0f, -32f), new Vector2(196f, 40f), Ink, TextAlignmentOptions.Center, false, body: true);
+            FitText(view.medalLabels[i], 14f);
+            view.medals[i] = medal.gameObject;
+        }
+
+        // Continue: dark framed button with parchment text, so it reads on the parchment sheet
+        RectTransform rt = Rect("BotonContinuar", sheet, new Vector2(0f, -298f), new Vector2(440f, 84f));
+        var buttonImage = rt.gameObject.AddComponent<Image>();
+        buttonImage.sprite = UiSkin.Panel; buttonImage.type = Image.Type.Sliced;
+        var button = rt.gameObject.AddComponent<UnityEngine.UI.Button>();
+        button.targetGraphic = buttonImage;
+        var colors = button.colors;
+        colors.highlightedColor = new Color(1f, 0.9f, 0.7f);
+        colors.pressedColor = new Color(0.8f, 0.68f, 0.5f);
+        button.colors = colors;
+        UnityEventTools.AddPersistentListener(button.onClick, narrator.Continue);
+        Tmp(rt, "Texto", "Continuar", 42, Vector2.zero, rt.sizeDelta, Parchment, TextAlignmentOptions.Center, false);
+        return view;
+    }
+
+    // Icon + label on the left of a summary row; the caller adds the value on the right.
+    static RectTransform Row(Transform sheet, string name, float y, string label, Color accent)
+    {
+        RectTransform row = Rect(name, sheet, new Vector2(0f, y), new Vector2(840f, 64f));
+        Diamond(row, "Icono", new Vector2(-392f, 0f), 34f, accent);
+        Tmp(row, "Etiqueta", label, 28, new Vector2(-200f, 0f), new Vector2(330f, 50f), Ink, TextAlignmentOptions.Left, false, body: true);
+        return row;
+    }
+
+    static Image Fill(Transform parent, string name, Vector2 pos, Vector2 size, Color color)
+    {
+        var img = Rect(name, parent, pos, size).gameObject.AddComponent<Image>();
+        img.color = color;
+        img.raycastTarget = false;
+        return img;
+    }
+
+    static Image Diamond(Transform parent, string name, Vector2 pos, float size, Color color)
+    {
+        Image img = Fill(parent, name, pos, new Vector2(size, size), color);
+        img.sprite = UiSkin.Core;
+        return img;
     }
 
     // Pulsing "Mensaje de Ada" card floating above a checkpoint (ODD S61, T60). The card is a small world-space

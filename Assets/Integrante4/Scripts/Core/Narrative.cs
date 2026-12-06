@@ -50,6 +50,9 @@ namespace Unit404.Integrante4.Core
 
     public static class LevelSummary
     {
+        // Title of the summary sheet (ODD S63): "Nivel N — Cultura".
+        public static string Title(int level) => "Nivel " + level + " — " + CulturePalette.CultureName(level);
+
         public static string Format(int scorePercent, int glyphs, int glyphTotal, float fuel, IEnumerable<string> achievements)
         {
             var sb = new StringBuilder();
