@@ -41,7 +41,7 @@ public static class LevelSceneBuilder
         // 1. Orillas del rio (x 0-40): first thrusts, landings, Propulsor rings
         Floor(root, "Suelo_Orilla", 0f, 40f, 0f);
         Pickups(root, "Fragmento", 4f, 36f, 5, 1.5f);
-        Ring(root, 12f, 5f);
+        Ring(root, 12f, 6f);
         Solid(root, "Terraza_Orilla", 24f, 3f, 6f, 1f);
 
         // 2. Calles de la ciudad (x 40-80): first checkpoint and first guards
@@ -59,10 +59,10 @@ public static class LevelSceneBuilder
         Floor(root, "Suelo_Escalinata", 80f, 120f, 0f);
         Wind(root, "Viento_1", 92f, 7f); Wind(root, "Viento_2", 106f, 7f);
         Pickups(root, "Fragmento", 86f, 118f, 3, 8f);
-        Ring(root, 100f, 9f);
+        Ring(root, 99f, 11f);
         Tagged(root, "Estaca_1", "Obstaculo", PrimitiveType.Cube, new Vector3(60f, 1f, 0f), new Vector3(0.6f, 2f, 0.6f), false, new Color(0.6f, 0.25f, 0.2f));
         Tagged(root, "Estaca_2", "Obstaculo", PrimitiveType.Cube, new Vector3(112f, 1f, 0f), new Vector3(0.6f, 2f, 0.6f), false, new Color(0.6f, 0.25f, 0.2f));
-        Ring(root, 64f, 6f); Ring(root, 132f, 13f);
+        Ring(root, 62f, 6f); Ring(root, 132f, 13f);
 
         // 4. Cima del zigurat (x 120-160): second checkpoint and Tiamat arena
         Walk(root, "Cima", 140f, 9f, 40f, 2f);
@@ -90,7 +90,7 @@ public static class LevelSceneBuilder
         // 1. Muelle del Nilo (x 0-40)
         Floor(root, "Suelo_Muelle", 0f, 40f, 0f);
         Pickups(root, "Fragmento", 4f, 36f, 5, 1.5f);
-        Ring(root, 24f, 7f);
+        Ring(root, 26f, 6.5f);
         Solid(root, "Bloque_Piedra_1", 20f, 1.5f, 3f, 3f, Wall);
 
         // 2. Patio del templo (x 40-80): first checkpoint, priests and archers
@@ -106,7 +106,7 @@ public static class LevelSceneBuilder
         for (int i = 0; i < 6; i++) Solid(root, "Columna_" + (i + 1), 86f + i * 6f, 4f, 1.5f, 8f, Wall);
         for (int i = 0; i < 4; i++) Tagged(root, "Antorcha_" + (i + 1), "Obstaculo", PrimitiveType.Cube, new Vector3(89f + i * 9f, 3f, 0f), new Vector3(0.6f, 1.2f, 0.6f), false, new Color(0.9f, 0.45f, 0.1f));
         Pickups(root, "Fragmento", 84f, 118f, 3, 8f);
-        Ring(root, 102f, 8f); Ring(root, 62f, 6f); Ring(root, 142f, 6f);
+        Ring(root, 102f, 12f); Ring(root, 62f, 9.5f); Ring(root, 142f, 6f);
 
         // 4. Camara del Duat (x 120-160): second checkpoint and Apophis arena
         Walk(root, "CamaraDuat", 140f, -0.5f, 40f, 1f);
@@ -136,7 +136,7 @@ public static class LevelSceneBuilder
         // Three large ships on alternating sides, each leaving a 4 m lane to fly around it (L80).
         for (int i = 0; i < 3; i++) Ship(root, i + 1, 17f + i * 9f, i % 2 == 0 ? -1f : 1f);
         Pickups(root, "Fragmento", 14f, 38f, 5, 3f);
-        Ring(root, 30f, 5f);
+        Ring(root, 31f, 7f);
 
         // 2. Agora (x 40-80): first checkpoint, first hoplites
         Floor(root, "Suelo_Agora", 40f, 80f, 0f);
@@ -171,7 +171,7 @@ public static class LevelSceneBuilder
         Tagged(root, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(124f, 11f, 0f), new Vector3(1f, 4f, 1f), true);
         Tagged(root, "Cronos", "Jefe", PrimitiveType.Capsule, new Vector3(150f, 12.5f, 0f), new Vector3(3f, 3f, 3f), false);
         Pickups(root, "Fragmento", 126f, 156f, 3, 11.5f);
-        Ring(root, 62f, 6f); Ring(root, 110f, 10.5f); Ring(root, 134f, 14f);
+        Ring(root, 62f, 6f); Ring(root, 107f, 11f); Ring(root, 134f, 15.5f);
 
         // 5. Altar (x 160-190): arrival portal
         Walk(root, "Altar", 175f, 9f, 30f, 2f);
@@ -211,7 +211,7 @@ public static class LevelSceneBuilder
         Solid(root, "Ladera_Der", 20f, 6f, 40f, 12f, Ground, 9f);
         Floor(root, "Suelo_Paso", 0f, 40f, 0f);
         Pickups(root, "Fragmento", 4f, 38f, 5, 4f);
-        Ring(root, 26f, 7f);
+        Ring(root, 26f, 7.5f);
 
         // 2. Primera torre (x 40-80): first checkpoint, crossbow soldiers on towers
         Floor(root, "Suelo_Torre", 40f, 80f, 0f);
@@ -240,7 +240,7 @@ public static class LevelSceneBuilder
         Tagged(root, "Chiyou", "Jefe", PrimitiveType.Capsule, new Vector3(150f, 8.5f, 0f), new Vector3(3f, 3f, 3f), false);
         Solid(root, "Mastil_1", 130f, 9f, 0.5f, 8f, Wall);
         Pickups(root, "Fragmento", 126f, 156f, 3, 8f);
-        Ring(root, 60f, 10f); Ring(root, 104f, 10f); Ring(root, 142f, 10f);
+        Ring(root, 60f, 10.5f); Ring(root, 104f, 11f); Ring(root, 142f, 12f);
 
         // 5. Torre del estandarte (x 160-190): the wall climbs to the tower top (6 -> 12, ODD S40), arrival portal
         Rampa(root, "Rampa_Torre", 168f, 6f, 16f, 6f);

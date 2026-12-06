@@ -49,13 +49,45 @@ namespace Unit404.Integrante4.Tests
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }
 
-        [TestCase("Nivel1_Mesopotamia", new[] { 12f, 64f, 100f, 132f })]
-        [TestCase("Nivel2_Egipto", new[] { 24f, 62f, 102f, 142f })]
-        [TestCase("Nivel3_Grecia", new[] { 30f, 62f, 110f, 134f })]
+        // S56 kept 4 rings per level; S60 moved them to clear spots.
+        [TestCase("Nivel1_Mesopotamia", new[] { 12f, 62f, 99f, 132f })]
+        [TestCase("Nivel2_Egipto", new[] { 26f, 62f, 102f, 142f })]
+        [TestCase("Nivel3_Grecia", new[] { 31f, 62f, 107f, 134f })]
         [TestCase("Nivel4_China", new[] { 26f, 60f, 104f, 142f })]
         public void Level_HasFourRings_AtTheApprovedSpots(string sceneName, float[] xs)
         {
             CollectionAssert.AreEqual(xs, Rings(sceneName).Select(r => r.transform.position.x).OrderBy(x => x).ToArray());
+        }
+
+        const float HoopRadius = 1.25f;
+
+        // ODD S60: the hoop keeps >= 1.5 m from any solid, guard or boss and >= 2.5 m from any fragment or glyph.
+        // Play-area bounds (Limites_*) and other trigger zones (wind, checkpoints, fall) are not obstacles.
+        [TestCase("Nivel1_Mesopotamia")]
+        [TestCase("Nivel2_Egipto")]
+        [TestCase("Nivel3_Grecia")]
+        [TestCase("Nivel4_China")]
+        public void Rings_SitInClearSpots(string sceneName)
+        {
+            GameObject[] rings = Rings(sceneName);
+            Physics.SyncTransforms();
+            Collider[] all = UnityEngine.Object.FindObjectsByType<Collider>(FindObjectsSortMode.None);
+            foreach (GameObject ring in rings)
+            {
+                Vector3 c = ring.transform.position;
+                foreach (Collider col in all)
+                {
+                    if (col.transform.IsChildOf(ring.transform) || col.name.StartsWith("Limites")) continue;
+                    bool pickup = col.CompareTag("Fragmento") || col.CompareTag("Glifo");
+                    bool person = col.CompareTag("Observador") || col.CompareTag("Jefe") || col.CompareTag("Enemigo");
+                    if (col.isTrigger && !pickup && !person) continue;
+                    bool exact = !(col is MeshCollider mesh) || mesh.convex;
+                    Vector3 closest = exact ? col.ClosestPoint(c) : col.bounds.ClosestPoint(c);
+                    float gap = Vector3.Distance(closest, c) - HoopRadius;
+                    Assert.GreaterOrEqual(gap, pickup ? 2.5f : 1.5f, ring.name + " too close to " + col.name);
+                }
+                Assert.IsTrue(Physics.Raycast(c, Vector3.down, 12f), ring.name + " has ground within 12 m below");
+            }
         }
 
         [TestCase("Nivel1_Mesopotamia", false)]
