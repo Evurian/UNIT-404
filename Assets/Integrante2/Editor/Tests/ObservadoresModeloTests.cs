@@ -91,7 +91,7 @@ public class ObservadoresModeloTests
 
     // Enemigos repartidos por el recorrido (no solo en x 40-80) y ninguno en la arena del jefe.
     // Nivel 4: LevelSceneBuilder pone 4 en x 20-70 (torres y puertas); los de las torres bajan al pie de ellas
-    // (x 45,5 y 74,5) y el 5.o se lleva al adarve.
+    // (x 44 y 74,5) y el 5.o se lleva al adarve.
     // Nivel 3: 4 hoplitas en el agora (x 46-73); el 5.o, del altar de la arena al sendero lateral de la ladera.
     [TestCase("Assets/Integrante4/Scenes/Nivel1_Mesopotamia.unity", 5, 2)]
     [TestCase("Assets/Integrante4/Scenes/Nivel2_Egipto.unity", 5, 2)]
@@ -185,7 +185,7 @@ public class ObservadoresModeloTests
             var obs = c.GetComponentInChildren<Observador>();
             Assert.IsNotNull(obs, c.name + " vigila");
             Assert.IsTrue(obs.conoVertical);
-            Assert.AreEqual(Tags.Observador, obs.tag);
+            Assert.AreEqual("Untagged", obs.tag, "el tag Observador es del cuerpo, no del cono (carriles de las puertas)");
             Assert.AreSame(obs, p.GetComponent<ObservadorVisual>().observador);
             Assert.Greater(Vector3.Dot(obs.transform.forward, Vector3.left), 0.99f, "mira al jugador");
             var cap = c.GetComponent<CapsuleCollider>();

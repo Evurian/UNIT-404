@@ -345,6 +345,9 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
     void Patrullar3D(float dt)
     {
         if (!LimitesListos) CalcularLimites();
+        // Sin velocidad de patrulla es un centinela: se queda mirando adonde mira (no gira hacia puntos
+        // de patrulla que no va a alcanzar y que podian dejarle de espaldas al jugador).
+        if (velocidadPatrulla <= 0f) { Caminar(0, 0f); return; }
         if (Time.time < pausaHasta) { Caminar(0, 0f); return; }
         if (!hayDestino)
         {

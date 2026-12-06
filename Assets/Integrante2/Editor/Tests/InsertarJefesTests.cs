@@ -83,7 +83,7 @@ public class InsertarJefesTests
     [TestCase("Nivel2_Egipto", "Apofis")]
     [TestCase("Nivel3_Grecia", "Cronos")]
     [TestCase("Nivel4_China", "Chiyou")]
-    public void PuertaArena_CubreLaArenaYElCheckpointDeDentro(string escena, string tipo)
+    public void PuertaArena_FranjaDeLaEntradaConElCheckpoint(string escena, string tipo)
     {
         Abrir(escena);
         JefeBase jefe = ElJefe(tipo);
@@ -97,8 +97,8 @@ public class InsertarJefesTests
         var caja = p.GetComponent<BoxCollider>();
         Assert.IsTrue(caja.isTrigger);
         Assert.AreEqual(p.transform.parent.position.x, caja.bounds.min.x, 0.01f, "empieza en la puerta");
-        Assert.AreEqual(LevelSceneBuilder.ArenaEndX, caja.bounds.max.x, 0.01f, "llega al final de la arena");
-        Assert.IsTrue(p.JugadorDentro(jefe.transform.position), "el jefe queda dentro de la zona");
+        Assert.AreEqual(p.transform.parent.position.x + InsertarJefes.LargoActivador, caja.bounds.max.x, 0.01f, "franja de la entrada");
+        Assert.Less(caja.bounds.max.x, jefe.transform.position.x, "el jefe espera mas alla de la franja");
 
         // Al perder una vida o quedarse sin combustible, el jugador reaparece en el ultimo checkpoint,
         // que esta pasada la puerta: tiene que quedar dentro para que el jefe reiniciado se reactive.
@@ -168,7 +168,7 @@ public class InsertarJefesTests
         JefeBase jefe = ElJefe("Chiyou");
         var p = Object.FindObjectsByType<PuertaArena>(FindObjectsSortMode.None)[0];
         Assert.AreEqual(InsertarJefes.AnchoArena3D, p.GetComponent<BoxCollider>().size.z, 0.01f, "zona de todo el ancho");
-        Assert.IsTrue(p.JugadorDentro(new Vector3(140f, 8f, 9f)), "volando sobre el sendero lateral tambien cuenta");
+        Assert.IsTrue(p.JugadorDentro(new Vector3(124f, 8f, 9f)), "entrar volando sobre el sendero lateral tambien cuenta");
 
         var per = jefe.GetComponent<PersecucionJefe>();
         Assert.IsNotNull(per, "Chiyou persigue al jugador");

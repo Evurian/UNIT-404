@@ -160,6 +160,17 @@ public class ChiyouPersecucionTests
         var rb = j.GetComponent<Rigidbody>();
         if (rb != null) rb.isKinematic = true;          // flota quieto dentro de la arena
         Vector3 dentro = new Vector3(128f, ch.Posicion.y + 4f, 0f);
+        // Entra por la puerta, como el jugador: la franja ActivadorJefe esta en x 122-126.
+        Vector3 puerta = new Vector3(124f, dentro.y, 0f);
+        j.transform.position = puerta;
+        if (rb != null) rb.position = puerta;
+        float limite = Time.realtimeSinceStartup + 5f;
+        while (Time.realtimeSinceStartup < limite && ch.Estado == EstadoJefe.Inactivo)
+        {
+            Time.timeScale = 1f;
+            j.transform.position = puerta;
+            yield return null;
+        }
         j.transform.position = dentro;
         if (rb != null) rb.position = dentro;
         float x0 = ch.Posicion.x;
@@ -187,6 +198,17 @@ public class ChiyouPersecucionTests
         if (rb != null) rb.isKinematic = true;
         // Lejos del Mastil_1 (x 130, en medio de la arena): tapa los disparos que pasan por el.
         Vector3 dentro = new Vector3(140f, ch.Posicion.y + 2f, 4f);
+        // Entra por la puerta, como el jugador: la franja ActivadorJefe esta en x 122-126.
+        Vector3 puerta = new Vector3(124f, dentro.y, 0f);
+        j.transform.position = puerta;
+        if (rb != null) rb.position = puerta;
+        float limite = Time.realtimeSinceStartup + 5f;
+        while (Time.realtimeSinceStartup < limite && ch.Estado == EstadoJefe.Inactivo)
+        {
+            Time.timeScale = 1f;
+            j.transform.position = puerta;
+            yield return null;
+        }
 
         float fin = Time.realtimeSinceStartup + 25f;
         while (Time.realtimeSinceStartup < fin && ch.Estado != EstadoJefe.Castigo)

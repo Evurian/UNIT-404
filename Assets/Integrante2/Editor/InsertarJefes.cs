@@ -9,8 +9,9 @@ using UnityEngine.SceneManagement;
 // (Integrante 1) pone al jugador:
 //   - cambia el marcador con tag Jefe (capsula "Tiamat", "Apofis"...) por el prefab, en su misma x, z;
 //   - lo apoya en el suelo de la arena (lo mas alto del Entorno bajo esa x, como SurfaceTop del nivel);
-//   - pone un trigger PuertaArena ("ActivadorJefe") dentro del "PuertaArena" del nivel: al cruzarlo,
-//     el jefe empieza a pelear; como alli reaparece el jugador, al volver tras morir se reactiva.
+//   - pone un trigger PuertaArena ("ActivadorJefe") dentro del "PuertaArena" del nivel: una franja de
+//     LargoActivador m desde la puerta; al cruzarla, el jefe empieza a pelear; como alli reaparece el
+//     jugador (puerta y Checkpoint_2, x 124), al volver tras morir se reactiva.
 // Se puede correr las veces que haga falta: reemplaza el jefe y el activador que ya hubiera.
 // Para que no se pierdan al regenerar los niveles, LevelSceneBuilder.BuildAll puede llamar a
 // InsertarJefes.Run() despues de InsertarJugador.Run().
@@ -153,7 +154,11 @@ public static class InsertarJefes
         return alto;
     }
 
-    public const float AnchoArena3D = 28f;
+    // Fondo de la franja en los niveles 3D: todo el ancho entre los limites del nivel (z +-13).
+    public const float AnchoArena3D = 26f;
+    // Largo de la franja desde la puerta (x 122): cubre la reaparicion (Checkpoint_2, x 124) y acaba antes
+    // de la decoracion de la arena (braseros del nivel 3 en x 127); LevelSceneTests no deja triggers encima.
+    public const float LargoActivador = 4f;
 
     public static bool EsNivel3D(Scene escena)
     {
@@ -174,17 +179,17 @@ public static class InsertarJefes
         Transform viejo = puerta.Find(NombreActivador);
         if (viejo != null) Object.DestroyImmediate(viejo.gameObject);
 
-        // Zona de la arena: desde la puerta (x 122) hasta el final de la arena (x 160), del suelo
-        // (la puerta esta 1 m sobre el) a 11 m de alto (bajo el techo del nivel, suelo + 12) y 2 m de
-        // fondo (el camino 2.5D). Cubre toda la arena para que, si el jugador reaparece en el
-        // Checkpoint_2 (x 124, ya dentro), el jefe reiniciado vuelva a pelear (PuertaArena.Update).
-        float largo = LevelSceneBuilder.ArenaEndX - puerta.position.x;
+        // Franja de la entrada: desde la puerta (x 122) LargoActivador m, del suelo (la puerta esta 1 m
+        // sobre el) a 11 m de alto (bajo el techo del nivel, suelo + 12) y 2 m de fondo (el camino 2.5D).
+        // Cubre la reaparicion (puerta y Checkpoint_2, x 124) para que, al volver tras morir, el jefe
+        // reiniciado vuelva a pelear (PuertaArena.Update). No cubre toda la arena: chocaba con su decoracion.
+        float largo = LargoActivador;
         var go = new GameObject(NombreActivador);
         go.transform.SetParent(puerta, false);
         var caja = go.AddComponent<BoxCollider>();
         caja.isTrigger = true;
         // En los niveles 3D el jugador vuela a lo ancho (adarve de 8 m y senderos laterales a z +-9..12):
-        // la zona cubre todo ese fondo.
+        // la franja cubre todo ese fondo, hasta los limites del nivel.
         float fondo = EsNivel3D(escena) ? AnchoArena3D : 2f;
         caja.center = new Vector3(largo / 2f, 4.5f, 0f);
         caja.size = new Vector3(largo, 11f, fondo);

@@ -175,6 +175,17 @@ public class CronosAnimacionesTests
         var rb = j.GetComponent<Rigidbody>();
         if (rb != null) rb.isKinematic = true;
         Vector3 dentro = new Vector3(140f, cr.Posicion.y + 2f, 3f);
+        // Entra por la puerta, como el jugador: la franja ActivadorJefe esta en x 122-126.
+        Vector3 puerta = new Vector3(124f, dentro.y, 0f);
+        j.transform.position = puerta;
+        if (rb != null) rb.position = puerta;
+        float limite = Time.realtimeSinceStartup + 5f;
+        while (Time.realtimeSinceStartup < limite && cr.Estado == EstadoJefe.Inactivo)
+        {
+            Time.timeScale = 1f;
+            j.transform.position = puerta;
+            yield return null;
+        }
 
         float vida = cr.Vida;
         float siguiente = 0f;

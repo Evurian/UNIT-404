@@ -5906,8 +5906,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 38, y: 11, z: 28}
-  m_Center: {x: 19, y: 4.5, z: 0}
+  m_Size: {x: 4, y: 11, z: 26}
+  m_Center: {x: 2, y: 4.5, z: 0}
 --- !u!1001 &211062417
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -22160,7 +22160,7 @@ GameObject:
   - component: {fileID: 758227579}
   m_Layer: 7
   m_Name: Vision
-  m_TagString: Observador
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -22224,7 +22224,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 7
+  m_Radius: 0.05
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!21 &759786698
 Material:
@@ -27411,7 +27411,7 @@ GameObject:
   - component: {fileID: 973634760}
   m_Layer: 7
   m_Name: Vision
-  m_TagString: Observador
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -27475,7 +27475,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 7
+  m_Radius: 0.05
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &974396811
 PrefabInstance:
@@ -32279,7 +32279,7 @@ GameObject:
   - component: {fileID: 1240470908}
   m_Layer: 7
   m_Name: Vision
-  m_TagString: Observador
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -32343,7 +32343,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 7
+  m_Radius: 0.05
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &1247233480
 PrefabInstance:
@@ -34189,7 +34189,7 @@ GameObject:
   - component: {fileID: 1357053823}
   m_Layer: 7
   m_Name: Vision
-  m_TagString: Observador
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -34253,7 +34253,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 7
+  m_Radius: 0.05
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &1357526641
 PrefabInstance:
@@ -47613,7 +47613,7 @@ GameObject:
   - component: {fileID: 1794089296}
   m_Layer: 7
   m_Name: Vision
-  m_TagString: Observador
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -47677,7 +47677,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 7
+  m_Radius: 0.05
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1794318132
 GameObject:

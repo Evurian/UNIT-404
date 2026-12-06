@@ -1,7 +1,8 @@
 using UnityEngine;
 
 // Campo de vision de un Observador (humano, guardia o sacerdote).
-// Va en un objeto con tag "Observador" y un SphereCollider en modo Trigger.
+// Va en un hijo (sin tag) del cuerpo del Observador, con un SphereCollider en modo Trigger (Awake le pone
+// el radio del alcance: en las escenas guardadas puede ser minimo).
 // El forward (eje Z azul) del objeto es hacia donde mira.
 // Mientras UNIT-404 este dentro del cono y sin nada en medio, sube la barra de anomalia.
 // Ser visto NO quita vida (GDD 5.4).

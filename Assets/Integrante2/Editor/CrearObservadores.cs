@@ -30,6 +30,8 @@ public static class CrearObservadores
     public const string SufijoMujer = "_Mujer";
     public static readonly string[] Personajes = Tipos.SelectMany(t => new[] { t, t + SufijoMujer }).ToArray();
     public const float Alto = 1.8f;
+    // Radio de la esfera de vision guardado en las escenas (Observador.Awake pone el alcance real).
+    public const float RadioGuardado = 0.05f;
 
     public struct Clip
     {
@@ -312,7 +314,8 @@ public static class CrearObservadores
         // Nivel 4: LevelSceneBuilder las pone sobre Torre_1 y Torre_2 (collider plano a y 8), pero el modelo
         // china_tower tiene un tejado de 4 aguas de y 8,3 a 10,1 sin collider: quedaban hundidas en el tejado.
         // Ballesteros al pie de cada torre, en el lado de fuera (Torre_1 x 48-52, Torre_2 x 68-72).
-        new Puesto(4, "Ballestero_1", 45.5f, 0f, 0f, "suelo, al pie de Torre_1 (antes de la torre)"),
+        // Ballestero_1 en la Puerta3 (leones, x 44), 4 m antes de la torre: LevelSceneTests pide guardia en 3 puertas.
+        new Puesto(4, "Ballestero_1", 44f, 0f, 0f, "suelo, en la Puerta3 (leones), al pie de Torre_1"),
         new Puesto(4, "Ballestero_2", 74.5f, 0f, 0f, "suelo, al pie de Torre_2 (despues de la torre)"),
         new Puesto(4, "Ballestero_5", 108.5f, 6f, "adarve de la muralla (x 92-120), entre el 2.o y el 3.er carro"),
         // Nivel 3: LevelSceneBuilder pone Hoplita_5 en el altar de la arena de Cronos (x 170)
@@ -479,8 +482,9 @@ public static class CrearObservadores
         p.transform.localScale = inversa;                  // la capsula esta escalada (1, 1.5, 1)
         foreach (Transform t in p.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = capsula.layer;
 
+        // Sin tag: el tag Observador es del cuerpo (la capsula). Con el, LevelSceneTests tomaba la esfera de
+        // 7 m del cono como si fuera el guardia y no quedaba carril libre en las puertas de los niveles 3 y 4.
         var vision = new GameObject("Vision");
-        vision.tag = Tags.Observador;
         vision.layer = capsula.layer;
         vision.transform.SetParent(capsula.transform, false);
         vision.transform.position = capsula.transform.TransformPoint(new Vector3(0f, baseLocal, 0f)) + Vector3.up * 1.6f;   // los ojos
@@ -491,6 +495,9 @@ public static class CrearObservadores
         obs.alcance = 7f;
         obs.anguloVision = 70f;
         obs.conoVertical = true;
+        // En la escena guardada la esfera es minima: Observador.Awake la agranda al alcance al empezar el
+        // juego. Con 7 m guardados, en los niveles 3D se salia de los limites (z +-13) y tocaba la decoracion.
+        vision.GetComponent<SphereCollider>().radius = RadioGuardado;
         p.GetComponent<ObservadorVisual>().observador = obs;
 
         // Todos patrullan y atacan (EnemigoHumano): lanza, flechas o hechizo (sacerdotes).

@@ -826,7 +826,7 @@ GameObject:
   - component: {fileID: 62219459}
   m_Layer: 7
   m_Name: Vision
-  m_TagString: Observador
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -889,7 +889,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 7
+  m_Radius: 0.05
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &62415729
 PrefabInstance:
@@ -7294,7 +7294,7 @@ GameObject:
   - component: {fileID: 372135638}
   m_Layer: 7
   m_Name: Vision
-  m_TagString: Observador
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -7357,7 +7357,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 7
+  m_Radius: 0.05
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &372995882
 GameObject:
@@ -8971,8 +8971,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 38, y: 11, z: 2}
-  m_Center: {x: 19, y: 4.5, z: 0}
+  m_Size: {x: 4, y: 11, z: 2}
+  m_Center: {x: 2, y: 4.5, z: 0}
 --- !u!1 &446351489
 GameObject:
   m_ObjectHideFlags: 0
@@ -21975,7 +21975,7 @@ GameObject:
   - component: {fileID: 1316669445}
   m_Layer: 7
   m_Name: Vision
-  m_TagString: Observador
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -22038,7 +22038,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 7
+  m_Radius: 0.05
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1317906442
 GameObject:
@@ -37305,7 +37305,7 @@ GameObject:
   - component: {fileID: 1932313697}
   m_Layer: 7
   m_Name: Vision
-  m_TagString: Observador
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -37368,7 +37368,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 7
+  m_Radius: 0.05
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1933768967
 GameObject:
@@ -37841,7 +37841,7 @@ GameObject:
   - component: {fileID: 1947226281}
   m_Layer: 7
   m_Name: Vision
-  m_TagString: Observador
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -37904,7 +37904,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 7
+  m_Radius: 0.05
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &1949220674
 PrefabInstance:
