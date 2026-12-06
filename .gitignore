@@ -119,3 +119,8 @@ InitTestScene*.unity*
 # Editor-local settings and Python caches (never commit)
 ProjectSettings/SceneTemplateSettings.json
 __pycache__/
+
+# Local working folders (never commit)
+odd/
+.atl/
+.codegraph/
