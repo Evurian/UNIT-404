@@ -21,9 +21,17 @@ SEG = 60.0
 LAYERS = ("near", "mid", "far")
 
 
-def hills(mat, w, depth, height, y0=0.0, seed=0, cuts=48):
-    """Rolling terrain strip: a subdivided grid displaced with low-frequency clouds, edges pulled down to the base."""
-    bpy.ops.mesh.primitive_grid_add(x_subdivisions=cuts, y_subdivisions=max(4, cuts // 4), size=1)
+def smooth(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
+def hills(mat, w, depth, height, y0=0.0, seed=0, cuts=48, river=None, terrace=0.0):
+    """Rolling terrain strip: a subdivided grid displaced with low-frequency clouds, edges pulled down to the base.
+    river=(centre y, half width, bank width) carves a channel with sloping banks below the water plane (ODD T3: real
+    shores instead of a box sitting on the sand); terrace=step quantises the height into flat treads (China hills)."""
+    rows = max(4, cuts // 4, int(depth * 2.5) if river else 0)
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=cuts, y_subdivisions=rows, size=1)
     o = bpy.context.active_object
     o.scale = (w, depth, 1.0)
     o.location = (0, y0 + depth / 2, 0)
@@ -34,9 +42,61 @@ def hills(mat, w, depth, height, y0=0.0, seed=0, cuts=48):
         x, y = v.co.x, v.co.y
         edge = min(1.0, (y - y0) / (depth * 0.35))  # front edge stays at 0 so the strip sits on the ground
         n = 0.5 + 0.25 * math.sin(x * 0.11 + ph[0]) + 0.15 * math.sin(x * 0.27 + ph[1]) + 0.1 * math.sin(x * 0.61 + y * 0.3 + ph[2])
-        v.co.z = max(0.0, edge) * n * height
+        z = max(0.0, edge) * n * height
+        if terrace:
+            f = z / terrace
+            z = (math.floor(f) + smooth((f - math.floor(f) - 0.55) / 0.45)) * terrace
+        if river:
+            yc, half, bank = river
+            t = smooth((abs(y - yc) - half) / bank)
+            z = z * t + (-0.3) * (1 - t)
+        v.co.z = z
     o.data.materials.append(mat)
     return o
+
+
+def waterline(M, w, yc, half, bank, rnd, z=0.05, level=0.09):
+    """Water plane for a carved channel plus foam along both banks and pale ripple streaks (ODD T3)."""
+    P = [box(M["water"], w, 2 * (half + bank * 0.5), 0.08, 0, yc, z)]
+    for side in (-1, 1):
+        x = -w / 2 + rnd.uniform(0, 2)
+        while x < w / 2 - 2:
+            L = rnd.uniform(1.4, 3.6)
+            y = yc + side * (half + bank * 0.45 + rnd.uniform(-0.12, 0.12))
+            P.append(box(M["foam"], L, rnd.uniform(0.12, 0.26), 0.03, x + L / 2, y, z + 0.08))
+            x += L + rnd.uniform(0.6, 2.2)
+    for _ in range(int(w / 3)):
+        L = rnd.uniform(0.8, 2.2)
+        P.append(box(M["ripple"], L, 0.05, 0.02, rnd.uniform(-w / 2 + 2, w / 2 - 2), yc + rnd.uniform(-half * 0.8, half * 0.8), z + 0.085))
+    return P
+
+
+def beach(M, w, y0, y1, z_hi, z_lo, rnd, water_z):
+    """Sand slope that dives into the sea (Greece, ODD T3/T12): the foam line rides where it crosses the water level."""
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=30, y_subdivisions=14, size=1)
+    o = bpy.context.active_object
+    o.scale = (w, y1 - y0, 1.0)
+    o.location = (0, (y0 + y1) / 2, 0)
+    bpy.ops.object.transform_apply(location=True, rotation=False, scale=True)
+    ph = rnd.uniform(0, 6.28)
+    for v in o.data.vertices:
+        u = (v.co.y - y0) / (y1 - y0)
+        v.co.z = z_hi + (z_lo - z_hi) * smooth(u) + 0.12 * math.sin(v.co.x * 0.3 + ph) * (1 - u)
+    o.data.materials.append(M["sand"])
+    P = [o]
+    cross = None
+    for i in range(0, 60):
+        u = i / 59
+        if z_hi + (z_lo - z_hi) * smooth(u) <= water_z + 0.02:
+            cross = y0 + u * (y1 - y0)
+            break
+    cross = cross if cross is not None else (y0 + y1) / 2
+    x = -w / 2 + rnd.uniform(0, 2)
+    while x < w / 2 - 2:
+        L = rnd.uniform(1.8, 4.5)
+        P.append(box(M["foam"], L, rnd.uniform(0.18, 0.4), 0.03, x + L / 2, cross + rnd.uniform(-0.15, 0.15), water_z + 0.1))
+        x += L + rnd.uniform(0.5, 2.0)
+    return P
 
 
 def frond(mat, length, x, y, z, tilt, heading, r=0.35):
@@ -97,9 +157,14 @@ def _xf(o, m):
     return o
 
 
+FIG_OK = True  # set per layer in build_layer: far figures read as dots (ODD S10), so only near-layer workers stay
+
+
 def figure(M, x, y, z=0.0, pose="stand", face=0.0, hat=False, load=None):
     """Low-poly worker, 1.7 m. pose: stand | bend (moulding bricks, planting) | pull (hauling a rope, leaning forward)
     | carry (basket on the head or a pole on the shoulder: load = 'basket' | 'pole') | hoe. Faces -Y rotated by face."""
+    if not FIG_OK:
+        return []
     tilt = {"stand": 0, "bend": 65, "pull": 35, "carry": 0, "hoe": 25}[pose]
     world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(face, 4, "Z")
     hip = Matrix.Translation((0, 0, 0.85)) @ Matrix.Rotation(math.radians(-tilt), 4, "X")  # lean towards -Y
@@ -263,12 +328,17 @@ def extras(culture, layer, M, rnd, hill):
     else:  # china
         if layer == "near":  # rice terraces with farmers in straw hats
             for t in range(4):
-                P.append(box(M["grass"], 20 - t * 3, 2.2, 0.6 + t * 0.6, 17, 6.5 + t * 2.0, 0))
-                P.append(box(M["water"], 19.6 - t * 3, 1.8, 0.02, 17, 6.5 + t * 2.0, 0.6 + t * 0.6))
-                for k in range(3):
-                    x = 10 + k * 5 + t * 1.5
-                    if x < 17 + (20 - t * 3) / 2 - 1:
-                        P += figure(M, x, 6.5 + t * 2.0, 0.62 + t * 0.6, "bend" if (k + t) % 2 else "hoe", face=rnd.uniform(-0.8, 0.8), hat=True)
+                tw = 20 - t * 3
+                P.append(box(M["grass"], tw, 2.2, 0.6 + t * 0.6, 17, 6.5 + t * 2.0, 0))
+                P.append(box(M["bund"], tw + 0.5, 2.5, 0.06, 17, 6.5 + t * 2.0, 0.6 + t * 0.6))   # earth bund framing the paddy
+                P.append(box(M["paddy"], tw - 0.3, 1.9, 0.04, 17, 6.5 + t * 2.0, 0.66 + t * 0.6))
+                for r in range(3):  # rice rows
+                    for k in range(int(tw * 1.6)):
+                        P.append(cone(M["rice"], 0.07, 0.0, 0.34, 4, 17 - tw / 2 + 0.4 + k * 0.62, 6.5 + t * 2.0 - 0.6 + r * 0.6, 0.7 + t * 0.6))
+                for k in range(2):
+                    x = 10 + k * 7 + t * 1.5
+                    if x < 17 + tw / 2 - 1:
+                        P += figure(M, x, 6.5 + t * 2.0, 0.7 + t * 0.6, "bend" if (k + t) % 2 else "hoe", face=rnd.uniform(-0.8, 0.8), hat=True)
         elif layer == "mid":  # wall builders carrying loads on shoulder poles, scaffolding at a tower
             for i, x in enumerate((-20.0, -12.0, -3.0, 8.0, 16.0)):
                 y, _, walk = wall_line(hill, x)
@@ -290,15 +360,17 @@ def extras(culture, layer, M, rnd, hill):
 
 
 def build_layer(culture, layer, M):
+    global FIG_OK
+    FIG_OK = layer == "near" and culture != "grecia"
     rnd = random.Random(sum(map(ord, culture + layer)))  # stable across runs (str hash is salted)
     P = []
     hill = None
     if culture == "mesopotamia":
         if layer == "near":
-            P.append(hills(M["sand"], SEG, 10, 0.6, 0, 1, 24))
-            P.append(box(M["water"], SEG, 3.0, 0.08, 0, 4.0, 0.05))
+            P.append(hills(M["sand"], SEG, 10, 0.6, 0, 1, 24, river=(4.0, 1.3, 1.6)))
+            P += waterline(M, SEG, 4.0, 1.3, 1.6, rnd)
             for i in range(9):
-                P.append(box(M["salt"], rnd.uniform(2, 5), rnd.uniform(1, 2), 0.06, -SEG / 2 + 3 + i * 6.5, rnd.uniform(0.6, 2.0), 0.02))
+                P.append(box(M["salt"], rnd.uniform(2, 5), rnd.uniform(1, 1.6), 0.06, -SEG / 2 + 3 + i * 6.5, rnd.uniform(0.6, 1.8), 0.25))
             for i in range(5):
                 P += palm(M["trunk"], M["leaf"], -SEG / 2 + 6 + i * 12 + rnd.uniform(-2, 2), 7.0, rnd.uniform(5, 7))
         elif layer == "mid":
@@ -314,8 +386,8 @@ def build_layer(culture, layer, M):
             P += ziggurat(M["stone"], M["trim"], 16, 14, 12, 3)
     elif culture == "egipto":
         if layer == "near":
-            P.append(hills(M["sand"], SEG, 10, 0.5, 0, 4, 24))
-            P.append(box(M["water"], SEG, 4.0, 0.08, 0, 4.5, 0.05))
+            P.append(hills(M["sand"], SEG, 10, 0.5, 0, 4, 24, river=(4.8, 1.7, 1.7)))
+            P += waterline(M, SEG, 4.8, 1.7, 1.7, rnd)
             for i in range(24):
                 P.append(cone(M["leaf"], 0.08, 0.0, rnd.uniform(1.2, 2.2), 4, -SEG / 2 + i * 2.5 + rnd.uniform(-0.5, 0.5), 2.2, 0))
             for i in range(5):
@@ -333,11 +405,16 @@ def build_layer(culture, layer, M):
                 P.append(cone(M["stone"], s * 0.7, 0.2, s * 0.62, 4, x, 12, 0, twist=math.pi / 4))
     elif culture == "grecia":
         if layer == "near":
-            P.append(box(M["water"], SEG, 20, 0.1, 0, 10, -0.6))
-            for i in range(12):
-                r = box(M["rock"], rnd.uniform(1.5, 4), rnd.uniform(1.5, 3), rnd.uniform(0.8, 2.5), -SEG / 2 + 2 + i * 5, rnd.uniform(0.5, 3), -0.6)
-                rocky(r, 0.4, 4)
-                P.append(r)
+            P.append(box(M["water"], SEG, 20, 0.1, 0, 12, -0.6))
+            P += beach(M, SEG, 0, 7.5, 0.35, -0.95, rnd, -0.5)
+            for i in range(60):  # wave streaks on the open water
+                P.append(box(M["ripple"], rnd.uniform(1.2, 3.2), 0.07, 0.02, rnd.uniform(-SEG / 2, SEG / 2), rnd.uniform(8, 21), -0.47))
+            for i in range(9):  # rocks standing in the shallows, with a foam skirt
+                x, y = -SEG / 2 + 3 + i * 7 + rnd.uniform(-1.5, 1.5), rnd.uniform(6, 14)
+                s_ = rnd.uniform(1.4, 3.0)
+                r = cone(M["rock"], s_, s_ * 0.45, s_ * 0.9, 9, x, y, -0.9)
+                rocky(r, 0.5, 4)
+                P += [r, box(M["foam"], s_ * 2.3, s_ * 1.7, 0.03, x, y, -0.45)]
         elif layer == "mid":
             P.append(hills(M["grass"], SEG, 16, 6.0, 0, 7, 40))
             for i in range(14):  # felled hills: stumps
@@ -345,10 +422,12 @@ def build_layer(culture, layer, M):
             P += temple(M["stone"], M["trim"], 6, 5, 6, 6.0, broken=(1, 4), z=3.0)  # ruined temple on its podium
         else:
             P.append(box(M["water"], SEG, 40, 0.1, 0, 20, -0.6))
+            for i in range(50):
+                P.append(box(M["ripple"], rnd.uniform(2, 5), 0.12, 0.02, rnd.uniform(-SEG / 2, SEG / 2), rnd.uniform(1, 38), -0.47))
             for x, s in ((-18, 10), (4, 16), (22, 8)):
                 isl = cone(M["rock"], s, s * 0.3, s * 0.45, 12, x, 24, -0.6)
                 rocky(isl, 0.8, 4)
-                P.append(isl)
+                P += [isl, box(M["foam"], s * 2.6, s * 2.0, 0.03, x, 24, -0.45)]
     else:  # china
         if layer == "near":
             P.append(hills(M["grass"], SEG, 10, 0.8, 0, 8, 24))
@@ -359,7 +438,7 @@ def build_layer(culture, layer, M):
                 rocky(r, 0.4, 4)
                 P.append(r)
         elif layer == "mid":
-            hill = hills(M["grass"], SEG, 16, 7.0, 0, 9, 40)
+            hill = hills(M["grass"], SEG, 16, 7.0, 0, 9, 40, terrace=1.1)  # stepped loess terraces (ODD S10)
             P.append(hill)
             for i in range(30):  # the Great Wall riding the ridge, standing on the hills (ODD S37, T38)
                 x = -SEG / 2 + 1 + i * 2.0
@@ -370,10 +449,14 @@ def build_layer(culture, layer, M):
                 if i % 10 == 5:
                     P.append(box(M["trim"], 3.0, 3.0, walk + 2.0 - base, x, y, base))
         else:
-            for x, s in ((-20, 14), (-6, 22), (8, 16), (22, 26)):
-                m = cone(M["rock"], s * 0.45, s * 0.08, s * 1.2, 10, x, 18 + rnd.uniform(-3, 3), 0)
-                rocky(m, 1.2, 4)
-                P.append(m)
+            # ink-painting karst: slender peaks in two cool greys, the far tier paler (ODD S10)
+            for tier, (mat, ys, k) in enumerate(((M["ink2"], 24, 1.0), (M["ink"], 14, 0.75))):
+                for i in range(6):
+                    s_ = rnd.uniform(8, 13) * k
+                    x = -SEG / 2 + 4 + i * 10.5 + tier * 5 + rnd.uniform(-2.5, 2.5)
+                    m = cone(mat, s_ * 0.42, s_ * 0.03, s_ * 1.5, 9, x, ys + rnd.uniform(-2, 2), 0)
+                    rocky(m, 1.0, 4)
+                    P.append(m)
             P.append(hills(M["grass"], SEG, 12, 2.0, 0, 10, 24))
     if hill is None:
         hill = next((o for o in P if o.name.startswith("Grid")), None)
@@ -388,10 +471,16 @@ FIGURE_COLOURS = {
     "china": dict(skin="#B48660", cloth="#3E5A78", straw="#D2B36C", clay="#9C6A44", dark="#1E1E22", gold="#D9A72E"),
 }
 
+EXTRA_COLOURS = {  # foam, ripple (water streaks), wet bank; China: bund, paddy, rice, ink peaks, mist
+    "mesopotamia": dict(foam="#F4F1E6", ripple="#7FB3CC"),
+    "egipto": dict(foam="#F4F1E6", ripple="#7ABFCB"),
+    "grecia": dict(foam="#FFFFFF", ripple="#8FBAD6"),
+    "china": dict(foam="#EEF0E8", ripple="#9DBBCB", bund="#8A7A52", paddy="#8FA88C", rice="#7FA044", ink="#56666B", ink2="#8697A0", mist="#DCE3E1"),
+}
 COLOURS = {  # sand/grass, water, rock, leaf, trunk, salt
     "mesopotamia": dict(sand="#C9A46C", water="#3D7FA6", rock="#9C8664", leaf="#4E7A3A", trunk="#6B4E32", salt="#EEE8DA", grass="#8E9A4E"),
     "egipto": dict(sand="#E2C38A", water="#2F8DA3", rock="#B89A6A", leaf="#5C8C3E", trunk="#6B4E32", salt="#F2EAD6", grass="#9AA65A"),
-    "grecia": dict(sand="#D8C9A8", water="#2E6FB0", rock="#A39E94", leaf="#5E7D45", trunk="#6E5236", salt="#FFFFFF", grass="#8C9A55"),
+    "grecia": dict(sand="#D8C9A8", water="#3F86B0", rock="#A39E94", leaf="#5E7D45", trunk="#6E5236", salt="#FFFFFF", grass="#8C9A55"),
     "china": dict(sand="#B9A684", water="#4A7FA0", rock="#7D8A86", leaf="#2F5E3A", trunk="#5A4030", salt="#E8E8E0", grass="#6E8C4E"),
 }
 
@@ -403,6 +492,8 @@ def build(culture, out, blend_dir, bake=True, size=kits.BAKE_SIZE):
     M = {k: flat(f"{culture}_bg_{k}", v, 0.9) for k, v in col.items()}
     M["stone"] = day_material(culture + "_bg_stone", DAY[culture]["stone"])
     M["trim"] = day_material(culture + "_bg_trim", DAY[culture]["trim"])
+    for k, v in EXTRA_COLOURS[culture].items():
+        M[k] = flat(f"{culture}_bg_{k}", v, 0.7 if k in ("foam", "ripple", "paddy") else 0.9)
     for k, v in FIGURE_COLOURS[culture].items():  # workers, clay, dark openings (T32)
         M[k] = flat(f"{culture}_bg_{k}", v, 0.85)
     names = []
