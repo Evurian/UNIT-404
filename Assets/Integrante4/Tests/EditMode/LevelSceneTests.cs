@@ -305,9 +305,47 @@ namespace Unit404.Integrante4.Tests
             Assert.Greater(route.Length, 0, "route modules");
             foreach (var r in route)
             {
-                Assert.AreEqual(culture + "_platform", r.sharedMaterial.name, r.name + " day material");
+                // ODD arte-hud T4: the route's slabs come in tint variants (<culture>_platform, _v1.._v3) of the same day maps
+                StringAssert.IsMatch("^" + culture + "_platform(_v[1-3])?$", r.sharedMaterial.name, r.name + " day material");
                 Assert.IsFalse(r.sharedMaterial.IsKeywordEnabled("_EMISSION"), r.name + " no glowing cracks on the route");
             }
+        }
+
+        // ODD arte-hud T4: neighbouring floor slabs must not all look alike.
+        [TestCase("Nivel1_Mesopotamia")]
+        [TestCase("Nivel2_Egipto")]
+        [TestCase("Nivel3_Grecia")]
+        [TestCase("Nivel4_China")]
+        public void RouteSlabs_VaryInTint(string sceneName)
+        {
+            Open(sceneName);
+            var route = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
+                .Where(r => r.gameObject.name.StartsWith("Kit_") && r.GetComponent<MeshFilter>().sharedMesh.name.EndsWith("_platform")
+                            && (r.transform.position.x < 120f || r.transform.position.x > 160f)).ToArray();
+            Assert.GreaterOrEqual(route.Select(r => r.sharedMaterial.name).Distinct().Count(), 3, "tint variants on the route");
+        }
+
+        // ODD arte-hud S4: the art pass is decoration only: nothing it adds may carry a collider or sit on the scenery layer.
+        [TestCase("Nivel1_Mesopotamia")]
+        [TestCase("Nivel2_Egipto")]
+        [TestCase("Nivel3_Grecia")]
+        [TestCase("Nivel4_China")]
+        public void ArtPass_IsDecorationOnly_AndNamesItsLandmark(string sceneName)
+        {
+            Open(sceneName);
+            string[] roots = { "PrimerPlano", "Atmosfera", "Atmosfera_Suelo", "Atmosfera_Sombras" };
+            int entorno = LayerMask.NameToLayer("Entorno");
+            foreach (string rootName in roots)
+            {
+                var root = GameObject.Find(rootName);
+                if (root == null) continue;
+                foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                {
+                    Assert.IsNull(t.GetComponent<Collider>(), t.name + " must not collide");
+                    Assert.AreNotEqual(entorno, t.gameObject.layer, t.name + " must stay off the scenery layer");
+                }
+            }
+            Assert.IsNotNull(GameObject.Find("Hito_" + sceneName.Split('_')[1]), "historical landmark in the backdrop");
         }
 
         // ODD S30 / T29: sharper route materials: 2048 maps, baked occlusion, per-pixel smoothness, anisotropic filtering.

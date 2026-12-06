@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 
 // Generates the grey-box scenes of levels 1 and 2 (final art arrives in week 14).
 // Everything gameplay-related sits on Z = 0; only decorative depth layers use Z > 0.
-public static class LevelSceneBuilder
+public static partial class LevelSceneBuilder
 {
     const string Folder = "Assets/Integrante4/Scenes/";
     const string HudPath = "Assets/Integrante4/Prefabs/HUD.prefab";
@@ -390,6 +390,7 @@ public static class LevelSceneBuilder
         Backdrop(name[5] - '0', freeDepth);
         ApplyPalette(name[5] - '0');
         CultureDayLook(name[5] - '0', freeDepth ? 8f : 2f);
+        ArtPass(name[5] - '0', freeDepth);
 
         if (cinematicName != null)
         {
@@ -452,6 +453,13 @@ public static class LevelSceneBuilder
                     if (r.enabled) { r.enabled = false; hidden.Add(r); }
         bool fog = RenderSettings.fog;
         RenderSettings.fog = false;
+        // decorative layers added by the art pass (foreground, shadows, sky, motes) would hide or smear the terrain picture
+        var decor = new System.Collections.Generic.List<GameObject>();
+        foreach (string decorName in new[] { "PrimerPlano", "Atmosfera", "Atmosfera_Suelo", "Atmosfera_Sombras" })
+        {
+            var d = GameObject.Find(decorName);
+            if (d != null && d.activeSelf) { d.SetActive(false); decor.Add(d); }
+        }
 
         var rt = new RenderTexture(width, height, 24) { antiAliasing = 4 };
         cam.targetTexture = rt;
@@ -465,6 +473,7 @@ public static class LevelSceneBuilder
 
         RenderSettings.fog = fog;
         foreach (var r in hidden) r.enabled = true;
+        foreach (var d in decor) d.SetActive(true);
         Object.DestroyImmediate(camGo);
         rt.Release();
 
@@ -699,6 +708,7 @@ public static class LevelSceneBuilder
         color.postExposure.Override(0.1f);
         color.contrast.Override(6f);
         color.saturation.Override(8f);
+        Grade(level, profile, color); // ODD T5: each culture its own colour grade
         foreach (var c in profile.components) AssetDatabase.AddObjectToAsset(c, profile);
         EditorUtility.SetDirty(profile);
         return profile;
@@ -955,7 +965,11 @@ public static class LevelSceneBuilder
                     for (int iz = 0; iz < nz; iz++)
                     {
                         var local = new Vector3((ix + 0.5f) / nx - 0.5f, -0.5f, (iz + 0.5f) / nz - 0.5f);
-                        Place(prefab, block, material, scale, block.position + block.rotation * Vector3.Scale(local, size));
+                        Vector3 at = block.position + block.rotation * Vector3.Scale(local, size);
+                        // ODD T4: no two neighbouring slabs look alike: a tint variant by position, and half of them turned round
+                        int variant = Mathf.Abs(Mathf.RoundToInt(at.x * 0.25f) * 7 + Mathf.RoundToInt(at.z * 0.5f) * 13 + ix * 3 + iz) % 4;
+                        var kit = Place(prefab, block, arena ? material : KitVariant(material, folder, maps, variant), scale, at);
+                        if ((ix + iz + Mathf.RoundToInt(at.x)) % 2 == 1) kit.transform.rotation *= Quaternion.Euler(0f, 180f, 0f);
                     }
             }
             else if (piece == "wall" && size.x > nominal.x * 1.5f)
@@ -1083,7 +1097,7 @@ public static class LevelSceneBuilder
 
     // Ground of the culture out to the horizon (ODD S39, T40): seen between and beyond the backdrop strips instead of
     // the sky's empty lower half. Under the far strips and the fall zone top, without a collider (never reached, S18).
-    static readonly string[] TerrainHex = { "#B48F5C", "#CDAE78", "#2A64A0", "#5F7A44" }; // river plain, desert, Aegean sea, hills
+    static readonly string[] TerrainHex = { "#B48F5C", "#CDAE78", "#4A8CB4", "#5F7A44" }; // river plain, desert, Aegean sea, hills
     static void Terrain(Transform root, int level)
     {
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -1097,6 +1111,7 @@ public static class LevelSceneBuilder
         ColorUtility.TryParseHtmlString(TerrainHex[level - 1], out Color c);
         var m = Mat(c);
         m.SetFloat("_Smoothness", level == 3 ? 0.6f : 0f);
+        if (level == 3) WaterSurface(m, new Vector2(x1 - x0, 900f)); // ODD T3/T12: streaked sea instead of a flat blue plane
         var r = go.GetComponent<MeshRenderer>();
         r.sharedMaterial = m;
         r.shadowCastingMode = ShadowCastingMode.Off;
@@ -1222,7 +1237,7 @@ public static class LevelSceneBuilder
                 float back = ApronZ0 + ApronDepth - 0.3f;
                 float zc = DecoFront + size.z / 2f + (float)rnd.NextDouble() * Mathf.Max(0f, back - DecoFront - size.z);
                 Deco(root, culture, prefix, kind, new Vector3(cx, b.max.y - ApronDrop, zc), size, Mathf.Lerp(-6f, 6f, (float)rnd.NextDouble()));
-                x = cx + size.x / 2f + Mathf.Lerp(0.6f, 3f, (float)rnd.NextDouble());
+                x = cx + size.x / 2f + Mathf.Lerp(0.3f, 1.9f, (float)rnd.NextDouble()); // denser dressing (ODD T4)
             }
         }
     }
