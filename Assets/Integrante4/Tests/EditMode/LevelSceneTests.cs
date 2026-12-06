@@ -377,6 +377,30 @@ namespace Unit404.Integrante4.Tests
             }
         }
 
+        // ODD arte-hud S16 / T22: the Sphinx "esta como entrecruzandose con una piramide". Every raised part of the far
+        // backdrop (pyramids, above the dunes) near the Sphinx must stand wholly behind it, and every raised part of the
+        // mid backdrop (temple, pylon) wholly in front of it: nothing passes through it.
+        [Test]
+        public void Level2_Sphinx_StandsClearOfThePyramids()
+        {
+            Open("Nivel2_Egipto");
+            var sphinx = GameObject.Find("Hito_Egipto").GetComponent<Renderer>().bounds;
+            const float dunesTop = 9f, widestHalfPyramid = 40f;
+            foreach (var strip in GameObject.Find("Paisaje").GetComponentsInChildren<MeshFilter>())
+            {
+                bool far = strip.name.StartsWith("Paisaje_far_D"), mid = strip.name.StartsWith("Paisaje_mid_D");
+                if (!far && !mid) continue;
+                var toWorld = strip.transform.localToWorldMatrix;
+                foreach (var v in strip.sharedMesh.vertices)
+                {
+                    Vector3 p = toWorld.MultiplyPoint3x4(v);
+                    if (p.y < dunesTop || p.x < sphinx.min.x - widestHalfPyramid || p.x > sphinx.max.x + widestHalfPyramid) continue;
+                    if (far) Assert.Greater(p.z, sphinx.max.z, strip.name + " rises through the Sphinx at " + p);
+                    else Assert.Less(p.z, sphinx.min.z, strip.name + " rises through the Sphinx at " + p);
+                }
+            }
+        }
+
         static void AssertBounds(string name, Vector3 min, Vector3 max)
         {
             var bounds = GameObject.Find(name).GetComponent<Collider>().bounds;

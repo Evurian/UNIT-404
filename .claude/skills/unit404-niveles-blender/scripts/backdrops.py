@@ -6,7 +6,7 @@ Each layer is a 60 m strip along X (Blender X = Unity X), base-centred, its fron
 ones up (LevelSceneBuilder.Backdrop); levels 3-4 mirror them on both sides of the 3D path. Maps baked
 (<culture>_bg_<layer>_albedo|normal|occlusion.png, ODD S13): the normal map carries the courses, ripples and reliefs.
   mesopotamia: near salt fields + river + palms, mid mud-brick city wall, far ziggurats
-  egipto:      near Nile + reeds + palms,       mid temple + nilometer,   far pyramids + dunes
+  egipto:      near Nile + reeds + palms,       mid temple + nilometer,   far pyramids (gilded tips) + dunes
   grecia:      near rocky shore + sea,          mid felled hills + ruined temple, far islands on the sea
   china:       near pines + rocks,              mid Great Wall on hills,  far mountains"""
 import bpy, sys, os, math, random
@@ -15,7 +15,7 @@ from mathutils import Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kits  # noqa: E402
 from kits import box, cone, join, rocky, day_material, DAY  # noqa: E402
-from elements import flat, cyl  # noqa: E402
+from elements import flat, cyl, prism  # noqa: E402
 
 SEG = 60.0
 LAYERS = ("near", "mid", "far")
@@ -175,20 +175,23 @@ def terrain_material(name, hexc, ripples=False):
     return m
 
 
-def pyramid(M, x, y, s, course=0.9, cap=0.2, top=1.0):
-    """Stepped pyramid (ODD S12, T17): one box per course so the steps show, a smooth limestone casing cap (the
-    remnant on Khafre's top), a sand drift round the base. top < 1 stops it unfinished (flat top, no cap)."""
+def pyramid(M, x, y, s, course=0.9, cap=0.2):
+    """Stepped pyramid (ODD S12, T17): one box per course so the steps show, a smooth limestone casing cap seated on
+    the last course and a gilded pyramidion on the apex (S15, T21: every top ends in a point, none is left open or
+    flat), a sand drift round the base."""
     half, h = s * 0.495, s * 0.62
-    stop = h * (1 - cap) if top >= 1 else h * top
+    stop = h * (1 - cap)
     P = []
     n = max(3, int(stop / course))
     for i in range(n):
         w = 2 * half * (1 - i * course / h)
         P.append(box(M["stone"], w, w, course, x, y, i * course))
-    if top >= 1:
-        zc = n * course
-        P.append(cone(M["casing"], half * (1 - zc / h) * 1.414, 0.05, h - zc, 4, x, y, zc, twist=math.pi / 4))
-    P.append(cone(M["sand"], half * 1.3, half * 0.95, 1.0, 16, x, y, -0.3))
+    zc = n * course
+    seat = half * (1 - (n - 1) * course / h)  # half width of the last course: the cap covers it, no open ledge
+    tip = min(1.2, (h - zc) * 0.22)
+    P.append(cone(M["casing"], seat * 1.414, seat * 1.414 * tip / (h - zc), h - zc - tip, 4, x, y, zc, twist=math.pi / 4))
+    P.append(cone(M["gold"], seat * 1.414 * tip / (h - zc), 0.0, tip, 4, x, y, h - tip, twist=math.pi / 4))
+    P.append(cone(M["sand"], half * 1.12, half * 0.95, 1.0, 16, x, y, -0.3))
     return P
 
 
@@ -245,9 +248,11 @@ def ziggurat(stone, trim, x, y, w=16.0, tiers=4):
     return parts
 
 
-def temple(stone, trim, x, y, cols=6, h=6.0, broken=(), z=0.0, capital=None):
+def temple(stone, trim, x, y, cols=6, h=6.0, broken=(), z=0.0, capital=None, pediment=False):
     """Peristyle temple (ODD S37, T38): columns on all four sides under the roof, not only a front row.
-    capital: material of an open papyrus capital on each whole column (Egypt, ODD T17)."""
+    capital: material of an open papyrus capital on each whole column (Egypt, ODD T17).
+    pediment: Greek roof (S18, T24): architrave, cornice and a gabled roof with its triangular pediments, so no Greek
+    colonnade stands bare ("hay solo columnas pero sin su techo")."""
     parts = [box(trim, cols * 2.4, 6.0, 0.8 + z, x, y, 0)]
     x0 = x - (cols - 1) * 1.2
     for row, dy in enumerate((-2.0, 2.0)):  # front and back rows
@@ -261,6 +266,13 @@ def temple(stone, trim, x, y, cols=6, h=6.0, broken=(), z=0.0, capital=None):
         parts.append(cone(stone, 0.5, 0.42, h * (0.45 if broken else 1.0), 16, sx, y, 0.8 + z))
     if not broken:
         parts.append(box(trim, cols * 2.4, 6.0, 0.9, x, y, h + 0.8 + z))
+        if pediment:
+            top = h + 1.7 + z
+            parts.append(box(stone, cols * 2.4 + 0.5, 6.5, 0.35, x, y, top))  # cornice
+            roof = prism(trim, 6.9, 1.6, cols * 2.4 + 0.7, top + 0.35)        # gable along the length
+            roof.rotation_euler = (0, 0, math.pi / 2)
+            roof.location = (x, y, 0)
+            parts.append(roof)
     return parts
 
 
@@ -393,14 +405,7 @@ def extras(culture, layer, M, rnd, hill):
                 P.append(cone(M["gold"], 0.28, 0.0, 0.5, 4, 3 + sx * 7.6, 5.6, 6.0, twist=math.pi / 4))
             for x in (-2.0, 0.0):
                 P += figure(M, x, 2.0, g(x, 2.0), "stand", face=rnd.uniform(-0.5, 0.5))
-        else:  # pyramid under construction with its ramp and a column of haulers
-            P += pyramid(M, 26, 12, 20, top=0.48)  # unfinished: flat top, courses still being laid
-            ramp = box(M["sand"], 2.5, 14, 0.6, 26, 5.0, 0)
-            ramp.rotation_euler = (math.radians(24), 0, 0)
-            ramp.location.z = 7.0 * math.sin(math.radians(24))  # low end on the ground, not sunk below it (T17)
-            P.append(ramp)
-            for i in range(5):
-                P += figure(M, 26 + rnd.uniform(-0.6, 0.6), 1.5 + i * 1.4, 0.5 + i * 0.62, "pull", face=math.pi)
+        # far: no unfinished pyramid any more (S15, T21: "les falta completar su parte de arriba")
     elif culture == "grecia":
         if layer == "near":  # fishermen in their boats, a pier with amphorae
             P += boat(M, -14, 7.0, -0.45, 4.0, 2, rnd)
@@ -430,6 +435,9 @@ def extras(culture, layer, M, rnd, hill):
                 P.append(cone(M["clay"], 0.05, 0.2, 0.55, 10, x, 1.4, g(x, 1.4)))
             P += figure(M, xk - 1.8, 1.8, g(xk - 1.8, 1.8), "bend", face=0.4)
             P += figure(M, xk + 1.8, 1.6, g(xk + 1.8, 1.6), "carry", face=-0.5, load="basket")
+            for k in range(3):  # a few fallen column drums lying on the slope below the temple (S18: ruins read as ruins)
+                x = -4.0 + k * 1.6
+                P.append(cyl(M["stone"], 0.48, 1.1, 12, x, 1.4 + (k % 2) * 0.6, g(x, 1.6) + 0.3, axis="Y"))
         else:  # a trireme and a temple on the big island
             P.append(box(M["trunk"], 10, 1.6, 0.8, -6, 12, -0.6))
             P.append(cone(M["trunk"], 0.8, 0.1, 1.6, 4, -11.6, 12, -0.6))
@@ -439,7 +447,7 @@ def extras(culture, layer, M, rnd, hill):
                 oar = box(M["trunk"], 0.08, 2.6, 0.06, -10 + k * 0.9, 12, -0.4)
                 oar.rotation_euler = (math.radians(20), 0, 0)
                 P.append(oar)
-            P += temple(M["stone"], M["trim"], 4, 24, 4, 3.0, z=6.4)
+            P += temple(M["stone"], M["trim"], 4, 24, 4, 3.0, z=6.4, pediment=True)
     else:  # china
         if layer == "near":  # rice terraces with farmers in straw hats
             for t in range(4):
@@ -521,9 +529,11 @@ def build_layer(culture, layer, M):
                 P.append(box(M["stone"], 6 - i * 1.2, 6 - i * 1.2, 0.5, 14, 7, 1.0 + i * 0.5))
             P.append(cone(M["trim"], 0.4, 0.35, 6.0, 12, 14, 7, 3.0))
         else:
-            P.append(hills(M["sand"], SEG, 22, 4.0, 0, 6, 48))
-            for x, s_ in ((-14, 22), (6, 30), (24, 16)):
-                P += pyramid(M, x, 12, s_)
+            # S16 (T22): the pyramids stand deep in the strip (fronts at y >= 19) so the Sphinx in front of them never
+            # passes through one; deeper dunes carry them. A queen pyramid beside the big one; all inside the 60 m strip.
+            P.append(hills(M["sand"], SEG, 46, 4.0, 0, 6, 48))
+            for x, y, s_ in ((-20, 29, 20), (7, 36, 34), (26.8, 24, 6.4)):
+                P += pyramid(M, x, y, s_)
     elif culture == "grecia":
         if layer == "near":
             P.append(box(M["water"], SEG, 20, 0.1, 0, 12, -0.6))
@@ -540,7 +550,8 @@ def build_layer(culture, layer, M):
             P.append(hills(M["grass"], SEG, 16, 6.0, 0, 7, 40))
             for i in range(14):  # felled hills: stumps
                 P.append(cyl(M["trunk"], 0.3, 0.6, 6, -SEG / 2 + 3 + i * 4 + rnd.uniform(-1, 1), rnd.uniform(1.5, 4), 0.8))
-            P += temple(M["stone"], M["trim"], 6, 5, 6, 6.0, broken=(1, 4), z=3.0)  # ruined temple on its podium
+            # S18 (T24): a whole temple with its roof on its podium, no bare row of columns
+            P += temple(M["stone"], M["trim"], 6, 5, 6, 6.0, z=3.0, pediment=True)
         else:
             P.append(box(M["water"], SEG, 40, 0.1, 0, 20, -0.6))
             for i in range(50):
@@ -598,7 +609,7 @@ EXTRA_COLOURS = {  # foam, ripple (water streaks), wet bank; China: bund, paddy,
     "grecia": dict(foam="#FFFFFF", ripple="#8FBAD6"),
     "china": dict(foam="#EEF0E8", ripple="#9DBBCB", bund="#8A7A52", paddy="#8FA88C", rice="#7FA044", ink="#56666B", ink2="#8697A0", mist="#DCE3E1"),
 }
-DETAIL_COLOURS = dict(casing="#EADFC4", relief="#A27C4C", paint="#2E5FA8", paint2="#A8452E", reed="#7FA04A", lotus="#4F8A4A")
+DETAIL_COLOURS = dict(casing="#E2CC9C", relief="#A27C4C", paint="#2E5FA8", paint2="#A8452E", reed="#7FA04A", lotus="#4F8A4A")
 COLOURS = {  # sand/grass, water, rock, leaf, trunk, salt
     "mesopotamia": dict(sand="#C9A46C", water="#3D7FA6", rock="#9C8664", leaf="#4E7A3A", trunk="#6B4E32", salt="#EEE8DA", grass="#8E9A4E"),
     "egipto": dict(sand="#E2C38A", water="#2F8DA3", rock="#B89A6A", leaf="#5C8C3E", trunk="#6B4E32", salt="#F2EAD6", grass="#9AA65A"),

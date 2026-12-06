@@ -19,7 +19,7 @@ from elements import flat, cyl, prism  # noqa: E402
 # Unity size (width x, height y, depth z) in metres: keep in sync with LevelSceneBuilder.LandmarkSizes.
 NOMINAL = {
     "mesopotamia": (58.0, 20.8, 9.6),
-    "egipto": (22.0, 15.9, 43.5),
+    "egipto": (20.0, 15.9, 43.5),
     "grecia": (57.0, 30.3, 58.0),
     "china": (52.0, 13.5, 34.0),
 }
@@ -133,7 +133,7 @@ def ishtar(M):
 # carves horizontal erosion strata into it (the real Sphinx's soft/hard limestone layers), and frames a modelled face
 # with the striped nemes, so the silhouette reads as a Sphinx at a glance.
 STRATUM = 0.85  # metres per limestone layer
-HEAD, HEAD_LIFT = 1.4, 0.9  # head scale about the neck and lift: the real head is small, from far away it vanished
+HEAD, HEAD_LIFT = 1.6, 1.1  # head scale (T22: 1.4 -> 1.6) about the neck and lift: the real head is small, from far away it vanished
 
 
 def _hash(i):
@@ -295,22 +295,25 @@ def sphinx(M):
         (E, (0, 5.0, z + 3.4), (3.8, 8.5, 3.0), R),       # back, a little lower mid-body
         (E, (0, -2.0, z + 4.0), (3.9, 4.5, 3.8), R),      # rib cage
         (E, (0, -5.0, z + 5.6), (3.6, 3.2, 5.0), R),      # chest, upright
-        (E, (0, -5.8, z + 9.4), (2.8, 2.6, 2.8), R),      # neck under the head
+        (E, (0, -5.8, z + 9.4), (3.1, 2.8, 3.0), R),      # neck under the head (T22: fuller, carries the bigger head)
     ]
     for sx in (-1, 1):
         x = sx * 2.55
         els += [
-            (E, (x, -9.5, z + 1.25), (1.25, 4.8, 1.15), R),   # forelegs stretched towards the map
-            (E, (x, -14.0, z + 1.1), (1.3, 3.0, 1.05), R),
-            (E, (x, -17.4, z + 0.85), (1.55, 1.7, 0.85), R),  # paws
+            (E, (x, -8.8, z + 1.7), (1.55, 4.6, 1.6), R),     # forelegs stretched towards the map: thick, squared
+            (E, (x, -13.6, z + 1.35), (1.55, 3.2, 1.35), R),
+            (E, (x, -17.2, z + 1.0), (1.75, 1.9, 1.0), R),    # paws
             (E, (sx * 3.6, 11.0, z + 1.6), (1.6, 4.4, 1.5), R),  # folded hind legs
             (E, (sx * 3.4, 6.0, z + 0.9), (1.4, 1.6, 0.8), R),   # hind paws
         ]
     for k in range(9):  # tail curling along the right flank
         t = k / 8.0
         els.append((E, (4.2 + 0.4 * math.sin(t * 3.1), 17.0 - t * 10.0, z + 0.7 + 0.5 * math.sin(t * 3.1)), (0.55, 0.9, 0.55), 1.4))
-    body = _metaball_mesh("sphinx_body", els)
-    _erode(body, 1.0, z)
+    for sx in (-1, 1):  # toes on each front paw (T22: the paws read as slabs)
+        for k in range(4):
+            els.append((E, (sx * 2.55 + (k - 1.5) * 0.78, -18.9, z + 0.62), (0.38, 0.55, 0.5), 1.4))
+    body = _metaball_mesh("sphinx_body", els, resolution=0.2)
+    _erode(body, 0.6, z)  # T22: half the strata depth, the body read as stacked rings
     body.data.materials.append(body_m)
     body.data.materials.append(case_m)
     for p in body.data.polygons:  # masonry casing around the base and the paws
@@ -340,7 +343,9 @@ def sphinx(M):
     bpy.context.view_layer.objects.active = nemes
     bpy.ops.object.select_all(action="DESELECT"); nemes.select_set(True)
     bpy.ops.object.modifier_apply(modifier=bev.name)
+    _smooth(nemes, 1)  # T22: a rounded linen hood over the skull instead of a box
     P.append(nemes)
+    P.append(_shaped_box(nemes_m, (0.45, 0.3, 0.0), (0.7, 0.45, 0.0), fy + 2.3, fz - 3.6, fz - 0.2))  # queue down the back
     P.append(box(nemes_m, 3.2, 0.45, 0.5, 0, fy - 1.25, fz + 1.4))           # forehead band
     for sx in (-1, 1):
         P.append(_shaped_box(nemes_m, (0.5, 0.22, 0.0), (0.62, 0.24, -0.35), fy - 0.55, fz - 4.2, fz - 0.4, sx * 1.95))  # lappets
@@ -363,18 +368,19 @@ def sphinx(M):
     for o in P[first:]:
         o.matrix_world = grow @ o.matrix_world
     # pit: sandy floor and carved bedrock walls (eroded in strata like the body), open at the front for the temple
-    P.append(box(M["lime2"], 26, 46, 1.4, 0, 0, 0))
-    walls = [_shaped_box(M["earth"], (1.2, 22, 0), (2.2, 22.6, 0), 1.0, 1.4, 3.0, sx * 11.6) for sx in (-1, 1)]
-    walls.append(_shaped_box(M["earth"], (13, 1.2, 0), (13, 2.0, 0), 21.5, 1.4, 3.0))
+    # T22: narrower (20 m, was 26) so the turned Sphinx needs less depth and stays clear of the pyramids behind it
+    P.append(box(M["lime2"], 20, 46, 1.4, 0, 0, 0))
+    walls = [_shaped_box(M["earth"], (1.2, 22, 0), (2.0, 22.6, 0), 1.0, 1.4, 3.0, sx * 8.8) for sx in (-1, 1)]
+    walls.append(_shaped_box(M["earth"], (10, 1.2, 0), (10, 2.0, 0), 21.5, 1.4, 3.0))
     for w in walls:
         w.data.materials[0] = body_m  # carved from the same bedrock as the body
         _smooth(w, 4, simple=True)  # dense enough for the strata, keeps the carved block shape
         _erode(w, 1.6, z)
         P.append(w)
-    for k, x in enumerate((-8.5, -5.5, 5.5, 8.5)):                            # ruined temple walls in front
+    for k, x in enumerate((-7.0, -4.6, 4.6, 7.0)):                            # ruined temple walls in front
         P.append(box(case_m, 2.6, 2.2, 1.6 + 0.6 * (k % 2), x, -21.2, 1.4))
-    for k in range(6):                                                        # fallen blocks
-        P.append(box(case_m, 1.4, 1.0, 0.8, -9 + k * 3.6, -18.5 - (k % 2) * 1.2, 1.4))
+    for k, x in enumerate((-6.4, -5.0, 0.0, 5.0, 6.4)):                      # fallen blocks, clear of the paws
+        P.append(box(case_m, 1.2, 0.9, 0.7, x, -18.0 - (k % 2) * 1.1, 1.4))
     return P
 
 
