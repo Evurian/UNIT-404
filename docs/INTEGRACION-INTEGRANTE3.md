@@ -112,7 +112,7 @@ Las cuatro arenas (x 120-160) miden 16 m de ancho (`ArenaFondo`), el doble que e
 | Jefe | Fase 1 | Fase 2 | Fase 3 | Ventana de castigo |
 |---|---|---|---|---|
 | `JefeCamazotz` | Picadas en curva desde un lado y una altura al azar (3,5-7 m), planea en círculo entre ataques y chilla para empujar | La caverna se apaga y él se funde con ella (silueta tenue con los ojos encendidos); se le ve entero al chillar o con la Onda de eco | Chilla y de dos grietas lejanas al robot salen murciélagos (`MurcielagoCamazotz`): revolotean delante de la grieta y luego se lanzan casi en línea recta | Aturdido 3 s si falla la picada |
-| `JefeTezcatlipoca` | Rayos de humo y garras | Jaguar que embiste | Espejos que hacen rebotar los rayos; romperlos le quita vida | Inmóvil mientras el espejo recarga |
+| `JefeTezcatlipoca` | Rayos de humo (con estela) y garras; su espejo humea con luz violeta (`HumoTezcatlipoca`) | Jaguar que rodea al robot y embiste hacia donde va | De 3 a 5 espejos al azar que hacen rebotar los rayos; romperlos le quita vida y, rotos todos, pone otra tanda | Inmóvil mientras el espejo recarga (humea mucho más) |
 | `JefeSupay` | Bolas de fuego en arco y ráfagas hacia el abismo | La plaza se hunde y emergen amarus | Crece y llueven rocas ardientes | El tocado brilla al invocar |
 | `JefeOlvido` | Formas de Tiamat, Apofis y Cronos | Chiyou, Camazotz, Tezcatlipoca y Supay, más rápido | Forma real quieta en el centro del Libro (si no está allí se derrite, se hunde y surge en el centro): golpe que hace brotar tinta bajo el robot, páginas y pulso que borra la interfaz | La tinta se abre 2 s y deja ver el núcleo |
 
@@ -120,7 +120,7 @@ Golpes cuerpo a cuerpo: los jefes se paran al tocar al robot (no lo atraviesan),
 
 Murciélago de los enjambres: `Jefes/Camazotz/Modelos/CMZ_Murcielago.fbx` (768 triángulos, rig de 5 huesos, clip `Aleteo` en bucle), hecho con `Art/Herramientas~/murcielago_camazotz.py`; el constructor monta `Jefes/Camazotz/Prefabs/PF_Murcielago.prefab` (trigger con tag `Enemigo`, `AC_Murcielago.controller`, ojos con `M_Camazotz_Ojos`).
 
-Tests: EditMode `JefesTests` (comportamiento y animador en cada escena), `MurcielagosTests`, `VueloCamazotzTests` y `LianasTests`; PlayMode `CombateJefesTests` (cada jefe arranca, ataca y pasa por sus 3 fases sin errores), `MovimientoJefesTests`, `FasesCamazotzTests`, `PicadasCamazotzTests`, `EnjambreCamazotzTests`, `FasesOlvidoTests` y `DanoJefesTests`.
+Tests: EditMode `JefesTests` (comportamiento y animador en cada escena), `MurcielagosTests`, `VueloCamazotzTests` y `LianasTests`; PlayMode `CombateJefesTests` (cada jefe arranca, ataca y pasa por sus 3 fases sin errores), `MovimientoJefesTests`, `FasesCamazotzTests`, `PicadasCamazotzTests`, `EnjambreCamazotzTests`, `EspejosTezcatlipocaTests`, `HumoTezcatlipocaTests`, `AcechoJaguarTests`, `FasesOlvidoTests` y `DanoJefesTests`.
 
 ### Revisión de los jefes sin llegar volando (`RevisionNivel`)
 
