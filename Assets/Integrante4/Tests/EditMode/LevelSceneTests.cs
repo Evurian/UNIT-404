@@ -1071,6 +1071,27 @@ namespace Unit404.Integrante4.Tests
             return settings.GetType().GetField(field).GetValue(settings);
         }
 
+        // ODD S65: the level 1 fragment next to the x=99 ring sits 2.5 m above Terraza_4 (top y=8), not on its corner.
+        [Test]
+        public void Level1_FuelFragmentAtX102_FloatsHighAboveTheTerrace()
+        {
+            Open("Nivel1_Mesopotamia");
+            GameObject f = GameObject.Find("Fragmento_102");
+            Assert.IsNotNull(f, "Fragmento_102");
+            Assert.GreaterOrEqual(f.transform.position.y, 10.5f);
+        }
+
+        // ODD S66: the level 2 archer stands on the floor like the priests, not under the x=62 ring.
+        [Test]
+        public void Level2_ArcherStandsOnTheFloorLikeThePriests()
+        {
+            Open("Nivel2_Egipto");
+            GameObject archer = GameObject.Find("Arquero_1");
+            GameObject priest = GameObject.Find("Sacerdote_1");
+            Assert.IsNotNull(archer, "Arquero_1");
+            Assert.AreEqual(priest.transform.position.y, archer.transform.position.y, 0.01f);
+        }
+
         static int CountComponents(string typeName)
         {
             return Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None).Count(m => m != null && m.GetType().Name == typeName);

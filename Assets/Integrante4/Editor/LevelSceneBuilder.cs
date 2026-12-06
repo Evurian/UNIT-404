@@ -58,7 +58,10 @@ public static class LevelSceneBuilder
         for (int i = 0; i < 5; i++) Solid(root, "Terraza_" + (i + 1), 84f + i * 7f, 1f + i * 2f, 6f, 2f);
         Floor(root, "Suelo_Escalinata", 80f, 120f, 0f);
         Wind(root, "Viento_1", 92f, 7f); Wind(root, "Viento_2", 106f, 7f);
-        Pickups(root, "Fragmento", 86f, 118f, 3, 8f);
+        // The middle fragment floats 2.5 m above Terraza_4 (top y=8), clear of its corner and the x=99 ring (ODD S65).
+        Pickups(root, "Fragmento", 86f, 86f, 1, 8f);
+        Pickups(root, "Fragmento", 102f, 102f, 1, 10.5f);
+        Pickups(root, "Fragmento", 118f, 118f, 1, 8f);
         Ring(root, 99f, 11f);
         Tagged(root, "Estaca_1", "Obstaculo", PrimitiveType.Cube, new Vector3(60f, 1f, 0f), new Vector3(0.6f, 2f, 0.6f), false, new Color(0.6f, 0.25f, 0.2f));
         Tagged(root, "Estaca_2", "Obstaculo", PrimitiveType.Cube, new Vector3(112f, 1f, 0f), new Vector3(0.6f, 2f, 0.6f), false, new Color(0.6f, 0.25f, 0.2f));
@@ -97,7 +100,7 @@ public static class LevelSceneBuilder
         Floor(root, "Suelo_Patio", 40f, 80f, 0f);
         Solid(root, "Bloque_Piedra_2", 55f, 2f, 3f, 4f, Wall);
         Solid(root, "Bloque_Piedra_3", 68f, 1.5f, 3f, 3f, Wall);
-        Guard(root, "Sacerdote_1", 50f, 1.5f); Guard(root, "Arquero_1", 62f, 5f); Guard(root, "Sacerdote_2", 74f, 1.5f);
+        Guard(root, "Sacerdote_1", 50f, 1.5f); Guard(root, "Arquero_1", 62f, 1.5f); Guard(root, "Sacerdote_2", 74f, 1.5f);
         Pickups(root, "Fragmento", 42f, 78f, 4, 5f);
         Tagged(root, "Checkpoint_1", "Checkpoint", PrimitiveType.Cube, new Vector3(78f, 2f, 0f), new Vector3(1f, 4f, 1f), true);
 
