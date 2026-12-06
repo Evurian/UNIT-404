@@ -93,9 +93,10 @@ namespace Unit404.Integrante4.Tests
             Assert.AreEqual("Glifos " + HudExtras.FormatGlyphs(3, 8), glyphText.text);
         }
 
-        // ODD S52 / T50: Ada's checkpoint line plays when Integrante 1 activates a terminal.
+        // ODD S61 / T60 replaces S52: E (Integrante 1's terminal + chip folder) no longer drives Ada;
+        // her checkpoint line comes from AdaCheckpointMessage when the robot enters the checkpoint.
         [Test]
-        public void CheckpointActivated_MakesAdaSpeakTheCheckpointLine()
+        public void CheckpointActivated_NoLongerMakesAdaSpeak()
         {
             var adaText = new GameObject("Mensaje").AddComponent<Text>();
             view.GetType().GetField("adaText").SetValue(view, adaText);
@@ -106,12 +107,8 @@ namespace Unit404.Integrante4.Tests
             Call(narrator, "Start");
 
             Raise("RaiseCheckpointActivated", 0);
-            Assert.AreEqual(AdaDialogue.Checkpoint(2), adaText.text);
-
+            Assert.AreEqual(AdaDialogue.Start(2), adaText.text);
             Call(narrator, "OnDisable");
-            adaText.text = "";
-            Raise("RaiseCheckpointActivated", 1);
-            Assert.AreEqual("", adaText.text, "stops listening in OnDisable");
         }
 
         // ODD S53 / T51: the HUD draws the anomaly value Integrante 2 raises; it stays at 0 until then.

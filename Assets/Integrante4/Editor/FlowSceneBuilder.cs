@@ -287,6 +287,57 @@ public static class FlowSceneBuilder
         var transition = new GameObject("CultureTransition").AddComponent<CultureTransition>();
         transition.overlay = fadeImage;
         narrator.transition = transition;
+
+        foreach (GameObject checkpoint in GameObject.FindGameObjectsWithTag("Checkpoint"))
+            AddAdaCheckpointMessage(checkpoint, level, narrator);
+    }
+
+    // Pulsing "Mensaje de Ada" card floating above a checkpoint (ODD S61, T60). The card is a small world-space
+    // canvas next to the terminal (not its child, so the terminal's 1x4x1 scale does not stretch it); T hides it.
+    static void AddAdaCheckpointMessage(GameObject checkpoint, int level, LevelNarrator narrator)
+    {
+        ColorUtility.TryParseHtmlString(CulturePalette.AccentHex(level), out Color accent);
+        Bounds b = checkpoint.GetComponent<Collider>().bounds;
+
+        var go = new GameObject("MensajeAda_" + checkpoint.name, typeof(RectTransform), typeof(Canvas));
+        go.transform.SetParent(checkpoint.transform.parent, false);
+        var canvas = go.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.WorldSpace;
+        canvas.sortingOrder = 5;
+        var root = (RectTransform)go.transform;
+        root.sizeDelta = new Vector2(620f, 250f);
+        // 2.5D (levels 1-2): about 8 m wide above the terminal, facing the side camera.
+        // 3D (levels 3-4, S15): smaller and 4 m ahead, so the low chase camera sees it while the robot stands in the terminal.
+        bool threeD = level >= 3;
+        root.localScale = Vector3.one * (threeD ? 0.009f : 0.013f);
+        root.position = threeD
+            ? new Vector3(b.center.x + 4f, b.max.y + 0.6f, b.center.z)
+            : new Vector3(b.center.x, b.max.y + 2.6f, b.center.z);
+
+        var sheet = Rect("Hoja", root, Vector2.zero, root.sizeDelta).gameObject.AddComponent<Image>();
+        sheet.sprite = UiSkin.Sheet;
+        sheet.type = Image.Type.Sliced;
+        sheet.raycastTarget = false;
+        var band = Rect("Banda", root, new Vector2(0f, 88f), new Vector2(560f, 6f)).gameObject.AddComponent<Image>();
+        band.color = accent;
+        band.raycastTarget = false;
+        var emblem = Rect("Emblema", root, new Vector2(-250f, 70f), new Vector2(46f, 46f)).gameObject.AddComponent<Image>();
+        emblem.sprite = UiSkin.Core;
+        emblem.color = accent;
+        emblem.raycastTarget = false;
+
+        Tmp(root, "Titulo", "Mensaje de Ada", 48, new Vector2(10f, 70f), new Vector2(480f, 60f), Ink, TextAlignmentOptions.Center, false);
+        var line = Tmp(root, "Linea", "", 36, new Vector2(0f, -8f), new Vector2(560f, 100f), Ink, TextAlignmentOptions.Center, false, body: true);
+        FitText(line, 18f);
+        Tmp(root, "Ayuda", "[T] cerrar", 28, new Vector2(0f, -92f), new Vector2(560f, 36f), new Color(Ink.r, Ink.g, Ink.b, 0.9f),
+            TextAlignmentOptions.Center, false, body: true);
+
+        var msg = checkpoint.AddComponent<AdaCheckpointMessage>();
+        msg.level = level;
+        msg.card = go;
+        msg.lineText = line;
+        msg.narrator = narrator;
+        go.SetActive(false);
     }
 
     // Letterboxed culture transition (ODD S27, T34): title card, Ada's subtitle in the lower band, skip hint, black fade.

@@ -27,7 +27,6 @@ public class LevelNarrator : MonoBehaviour
         GameEvents.OnFuelChanged += SetFuel;
         GameEvents.OnGlyphsChanged += SetGlyphs;
         GameEvents.OnLevelCompleted += Complete;
-        GameEvents.OnCheckpointActivated += HandleCheckpoint;
     }
 
     void OnDisable()
@@ -36,7 +35,6 @@ public class LevelNarrator : MonoBehaviour
         GameEvents.OnFuelChanged -= SetFuel;
         GameEvents.OnGlyphsChanged -= SetGlyphs;
         GameEvents.OnLevelCompleted -= Complete;
-        GameEvents.OnCheckpointActivated -= HandleCheckpoint;
     }
 
     void Start()
@@ -46,9 +44,8 @@ public class LevelNarrator : MonoBehaviour
         Say(AdaDialogue.Start(level));
     }
 
+    // Called by AdaCheckpointMessage when the robot enters a checkpoint (ODD S61; E stays Integrante 1's).
     public void OnCheckpoint() => Say(AdaDialogue.Checkpoint(level));
-
-    void HandleCheckpoint(int index) => OnCheckpoint();
 
     void SetScore(int value) => score = value;
     void SetFuel(float value) => fuel = value;
