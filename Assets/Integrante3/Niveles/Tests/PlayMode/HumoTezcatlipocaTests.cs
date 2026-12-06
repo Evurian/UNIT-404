@@ -44,7 +44,7 @@ namespace Unit404.Integrante3.Tests
             jugador.transform.position = new Vector3(126f, jefeGo.transform.position.y + 1f, 0f);
             yield return new WaitForSeconds(1f);
             Assert.Greater(espejo.particleCount, 0, "el espejo no humea");
-            float calma = espejo.emission.rateOverTime.constant;
+            float calma = (float)Humo.GetField("ritmoCalma").GetValue(humo);   // (al cargar un rayo también humea fuerte)
 
             bool estela = false, recarga = false;
             for (float t = 0f; t < 15f && !(estela && recarga); t += Time.deltaTime)

@@ -178,7 +178,13 @@ namespace Unit404.Integrante3.Herramientas
             tzc.modeloJaguar = ModeloExtra(tzc.transform, "Jaguar", "Tezcatlipoca/Modelos/Tezcatlipoca_Jaguar.fbx", 1.4f);
             tzc.animadorJaguar = Animador(tzc.modeloJaguar, "Tezcatlipoca/Animacion/AC_Jaguar.controller");
             tzc.modeloJaguar.SetActive(false);
-            tzc.gameObject.AddComponent<HumoTezcatlipoca>().material = MaterialHumo();
+            var efectos = tzc.gameObject.AddComponent<HumoTezcatlipoca>();
+            efectos.material = MaterialHumo();
+            efectos.materialRayo = MaterialRayo();
+            // ojos encendidos (en Blender eran emisivos: el FBX los trae como material normal) y espejo violeta
+            OjosBrillantes(tzc.modeloGuerrero, Jefes + "Tezcatlipoca/Materiales/M_Tezca_Ojos.mat", new Color(1f, 0.75f, 0.4f));
+            OjosBrillantes(tzc.modeloJaguar, Jefes + "Tezcatlipoca/Materiales/M_Jaguar_Ojos.mat", new Color(1f, 0.85f, 0.55f));
+            EspejoBrillante(tzc.modeloGuerrero);
             Fragmentos(r, 134f, 156f, 3, 11.5f, -3f);
 
             // 5. Adoratorio (x 160-190): portal de llegada
@@ -1320,6 +1326,40 @@ namespace Unit404.Integrante3.Herramientas
             return m;
         }
 
+        // Ojos de un jefe: Unlit con color HDR (el bloom los hace brillar) en las mallas "*Ojos*" del modelo.
+        static void OjosBrillantes(GameObject modelo, string ruta, Color color, float intensidad = 2.2f)
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Unlit")); AssetDatabase.CreateAsset(m, ruta); }
+            m.SetColor("_BaseColor", color * intensidad);
+            EditorUtility.SetDirty(m);
+            foreach (var r in modelo.GetComponentsInChildren<Renderer>(true))
+                if (r.name.Contains("Ojos")) r.sharedMaterials = r.sharedMaterials.Select(_ => m).ToArray();
+        }
+
+        // Espejo de obsidiana de la espinilla de Tezcatlipoca: negro pulido con un brillo violeta (MAT_Tezca_Espejo del FBX).
+        static void EspejoBrillante(GameObject modelo)
+        {
+            string ruta = Jefes + "Tezcatlipoca/Materiales/M_Tezca_Espejo.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, ruta); }
+            m.SetColor("_BaseColor", new Color(0.02f, 0.01f, 0.03f));
+            m.SetFloat("_Smoothness", 0.95f);
+            m.SetFloat("_Metallic", 0.4f);
+            m.EnableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor", new Color(0.45f, 0.12f, 1f) * 1.3f);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            EditorUtility.SetDirty(m);
+            foreach (var r in modelo.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                bool cambio = false;
+                for (int i = 0; i < mats.Length; i++)
+                    if (mats[i] != null && mats[i].name.StartsWith("MAT_Tezca_Espejo")) { mats[i] = m; cambio = true; }
+                if (cambio) r.sharedMaterials = mats;
+            }
+        }
+
         // Punto más bajo de un modelo en la pose de su clip de reposo (los límites del FBX son los de la pose de importación,
         // que no siempre coincide con la del juego).
         static float PieEnReposo(GameObject modelo, Animator anim)
@@ -1423,6 +1463,24 @@ namespace Unit404.Integrante3.Herramientas
             m.SetFloat("_Blend", 0f);
             m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
             m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // Núcleo de los rayos y marcas de garra de Tezcatlipoca: URP Particles/Unlit aditivo, violeta HDR (brilla con bloom).
+        static Material MaterialRayo()
+        {
+            string ruta = Jefes + "Tezcatlipoca/Materiales/M_Rayo.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")); AssetDatabase.CreateAsset(m, ruta); }
+            m.SetColor("_BaseColor", new Color(0.55f, 0.25f, 1f) * 1.5f);
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_Blend", 2f);                                     // aditivo
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
             m.SetFloat("_ZWrite", 0f);
             m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
