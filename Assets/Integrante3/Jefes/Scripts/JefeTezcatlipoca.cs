@@ -21,6 +21,10 @@ namespace Unit404.Integrante3.Jefes
         public float velocidadRayo = 14f;
         public float velocidadEmbestida = 13f;
         public float recarga = 2.5f;
+        [Tooltip("Espejos por tanda en la fase 3 (al azar entre los dos).")]
+        public int espejosMinimo = 3, espejosMaximo = 5;
+        [Tooltip("Separación mínima entre espejos y con el jefe; con el robot, la mitad.")]
+        public float separacionEspejos = 4f;
 
         static readonly Color Humo = new Color(0.35f, 0.15f, 0.5f);
 
@@ -39,7 +43,8 @@ namespace Unit404.Integrante3.Jefes
         {
             if (fase == 2) { yield return TurnoJaguar(); yield break; }
             if (jaguar) yield return Transformar(false);
-            if (fase == 3 && espejos.Count == 0) yield return ColocarEspejos();
+            espejos.RemoveAll(e => e == null);
+            if (fase == 3 && espejos.Count == 0) yield return ColocarEspejos();   // también si el robot los rompió todos
 
             yield return RayosDeHumo(fase == 3 ? 4 : 3, fase == 3);
             yield return Esperar(0.6f);
@@ -103,11 +108,35 @@ namespace Unit404.Integrante3.Jefes
         {
             Animar("ColocarEspejo");
             yield return Esperar(0.8f);
-            float[] xs = { arenaInicioX + 6f, (arenaInicioX + arenaFinX) / 2f, arenaFinX - 6f };
-            for (int i = 0; i < xs.Length; i++)
-                espejos.Add(EspejoRebote.Crear(new Vector3(xs[i], suelo + 1.6f, i % 2 == 0 ? arenaMedioZ - 0.8f : -arenaMedioZ + 0.8f), this));
-            foreach (var e in espejos) e.gameObject.AddComponent<Rigidbody>().isKinematic = true;
+            // cada tanda distinta: cuántos, dónde (separados entre sí, del jefe y del robot) y hacia dónde miran
+            int n = Random.Range(espejosMinimo, espejosMaximo + 1);
+            var puestos = new List<Vector3>();
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 p = Vector3.zero;
+                bool hueco = false;
+                for (int intento = 0; intento < 40 && !hueco; intento++)
+                {
+                    p = new Vector3(Random.Range(arenaInicioX + 3f, arenaFinX - 3f), 0f, Random.Range(-arenaMedioZ + 1.5f, arenaMedioZ - 1.5f));
+                    hueco = Lejos(p, transform.position, separacionEspejos) && Lejos(p, PosJugador, separacionEspejos * 0.5f);
+                    foreach (var q in puestos) hueco &= Lejos(p, q, separacionEspejos);
+                }
+                if (!hueco) continue;                                // arena llena: menos espejos esta vez
+                float y = SueloEn(p + Vector3.up * suelo, 3f);
+                p.y = (float.IsNaN(y) ? suelo : y) + 1.6f;
+                puestos.Add(p);
+                var e = EspejoRebote.Crear(p, this);
+                e.transform.rotation = Quaternion.Euler(90f, Random.Range(0f, 360f), 0f);
+                e.gameObject.AddComponent<Rigidbody>().isKinematic = true;
+                espejos.Add(e);
+            }
             yield return Esperar(0.5f);
+        }
+
+        static bool Lejos(Vector3 a, Vector3 b, float distancia)
+        {
+            a.y = b.y = 0f;
+            return (a - b).sqrMagnitude >= distancia * distancia;
         }
 
         void Forma(bool aJaguar)
