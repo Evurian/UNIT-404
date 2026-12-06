@@ -249,7 +249,14 @@ namespace Unit404.Integrante3.Herramientas
             Solido(r, "Plaza_Intihuatana", 140f, 2.5f, 40f, 5f, Piedra, 0f, ArenaFondo);
             Solido(r, "Columna_Intihuatana", 128f, 6.5f, 1f, 3f, Muro, 3f, 1f);
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(122f, 7f, 0f), new Vector3(1f, 4f, Fondo), true);
-            Comportamiento<JefeSupay>(Jefe(r, "Supay", "Supay/Modelos/Supay.fbx", new Vector3(148f, 5f, 0f), 3.5f), "Supay/Animacion/AC_Supay.controller");
+            var spy = Comportamiento<JefeSupay>(Jefe(r, "Supay", "Supay/Modelos/Supay.fbx", new Vector3(148f, 5f, 0f), 3.5f), "Supay/Animacion/AC_Supay.controller");
+            // fuego: puntas del tridente, bolas de fuego, rocas ardientes, ráfaga y brasas del Uku Pacha
+            var fuego = spy.GetComponent<FuegoSupay>() ?? spy.gameObject.AddComponent<FuegoSupay>();
+            var bocanada = TexturaBocanada(Jefes + "Supay/Texturas/T_Bocanada.png");
+            fuego.materialFuego = MaterialParticulas(Jefes + "Supay/Materiales/M_Fuego.mat", bocanada, true);
+            fuego.materialHumo = MaterialParticulas(Jefes + "Supay/Materiales/M_Humo_Supay.mat", bocanada, false);
+            fuego.materialNucleo = MaterialBrillo();
+            fuego.materialRoca = MaterialRocaArdiente();
             Fragmentos(r, 132f, 156f, 3, 6.5f, -3f);
 
             // 5. Cima (x 160-190): portal de llegada
@@ -1435,6 +1442,69 @@ namespace Unit404.Integrante3.Herramientas
 
         // Humo de Tezcatlipoca: textura de bocanada (borde suave con ruido, blanca; el color lo pone la partícula) y
         // material URP Particles/Unlit transparente. Se generan una vez.
+        // Partículas URP Particles/Unlit transparentes con la textura dada: aditivas (fuego) o con mezcla alfa (humo).
+        static Material MaterialParticulas(string ruta, Texture2D tex, bool aditivo)
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")); AssetDatabase.CreateAsset(m, ruta); }
+            m.SetTexture("_BaseMap", tex);
+            m.SetColor("_BaseColor", aditivo ? new Color(1.2f, 1.2f, 1.2f, 1f) : Color.white);
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_Blend", aditivo ? 2f : 0f);
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)(aditivo ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
+            m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // Roca de la lluvia de la fase 3: la piel de piedra de Supay con sus grietas de lava encendidas.
+        static Material MaterialRocaArdiente()
+        {
+            string ruta = Jefes + "Supay/Materiales/M_Roca_Ardiente.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, ruta); }
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "Supay/Texturas/T_SPY_Cuerpo_Color.png"));
+            m.SetColor("_BaseColor", new Color(0.55f, 0.5f, 0.48f));
+            m.SetTexture("_EmissionMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "Supay/Texturas/T_SPY_Cuerpo_Emission.png"));
+            m.SetColor("_EmissionColor", new Color(3f, 1.4f, 0.5f));
+            m.EnableKeyword("_EMISSION");
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            m.SetFloat("_Smoothness", 0.15f);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // Bocanada suave: círculo de bordes difusos con ruido (humo y llamas). Se genera una vez.
+        static Texture2D TexturaBocanada(string tex)
+        {
+            if (!System.IO.File.Exists(tex))
+            {
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(tex));
+                const int n = 128;
+                var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        float u = (x + 0.5f) / n * 2f - 1f, v = (y + 0.5f) / n * 2f - 1f;
+                        float borde = Mathf.Clamp01(1f - Mathf.Sqrt(u * u + v * v));
+                        float ruido = 0.55f * Mathf.PerlinNoise(x * 0.06f + 3.1f, y * 0.06f + 7.7f) + 0.3f * Mathf.PerlinNoise(x * 0.15f, y * 0.15f + 1.3f) + 0.15f * Mathf.PerlinNoise(x * 0.33f + 5f, y * 0.33f);
+                        float a = Mathf.Clamp01(Mathf.SmoothStep(0f, 1f, borde) * (0.35f + ruido) * 1.3f);
+                        t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
+                System.IO.File.WriteAllBytes(tex, t.EncodeToPNG());
+                Object.DestroyImmediate(t);
+                AssetDatabase.ImportAsset(tex);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(tex);
+                ti.alphaIsTransparency = true;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(tex);
+        }
+
         static Material MaterialHumo()
         {
             string tex = Jefes + "Tezcatlipoca/Texturas/T_Humo.png", ruta = Jefes + "Tezcatlipoca/Materiales/M_Humo.mat";
