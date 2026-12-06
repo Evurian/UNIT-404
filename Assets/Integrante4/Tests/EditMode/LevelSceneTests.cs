@@ -438,8 +438,9 @@ namespace Unit404.Integrante4.Tests
             foreach (int z in zones)
                 Assert.GreaterOrEqual(props.Count(m => m.GetComponent<Renderer>().bounds.center.x >= z * 40f && m.GetComponent<Renderer>().bounds.center.x < z * 40f + 40f), is3D ? 2 : 3, "props in zone " + (z + 1));
 
-            // 2.5D: "Deco_" props dress the ground behind the path; every other prop stands on a walkable surface and is solid.
-            var deco = props.Where(m => m.GetComponentsInParent<Transform>().Any(t => t.name.StartsWith("Deco_"))).ToArray();
+            // 2.5D: "Deco_" props dress the ground behind the path; the China start avenue ("Entrada", arte-hud S14) lies
+            // outside the play limits; every other prop stands on a walkable surface and is solid.
+            var deco = props.Where(m => m.GetComponentsInParent<Transform>().Any(t => t.name.StartsWith("Deco_") || t.name == "Entrada")).ToArray();
             var solidProps = props.Except(deco).ToArray();
             if (!is3D)
             {
