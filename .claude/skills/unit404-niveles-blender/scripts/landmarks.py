@@ -29,18 +29,18 @@ def mats(culture):
     M = {
         "stone": day_material(culture + "_lm_stone", DAY[culture]["stone"]),
         "trim": day_material(culture + "_lm_trim", DAY[culture]["trim"]),
-        "gold": flat(culture + "_lm_gold", "#D9A72E", 0.45),
-        "dark": flat(culture + "_lm_dark", "#241B14", 0.9),
-        "rock": flat(culture + "_lm_rock", "#9A8F7A", 0.95),
-        "earth": flat(culture + "_lm_earth", "#8A6A44", 0.95),
-        "earth2": flat(culture + "_lm_earth2", "#6E5236", 0.95),
-        "clay": flat(culture + "_lm_clay", "#B87A50", 0.85),
-        "armor": flat(culture + "_lm_armor", "#9A5E3C", 0.85),
-        "white": flat(culture + "_lm_white", "#EDE6D4", 0.8),
-        "teal": flat(culture + "_lm_teal", "#2E9C8F", 0.6),
-        "grass": flat(culture + "_lm_grass", "#6E8C4E", 0.95),
-        "lime": flat(culture + "_lm_lime", "#D8BC86", 0.92),   # weathered limestone: smooth, no brick courses
-        "lime2": flat(culture + "_lm_lime2", "#C4A674", 0.92),
+        "gold": kits.worn(culture + "_lm_gold", "#D9A72E", 0.45),
+        "dark": kits.worn(culture + "_lm_dark", "#241B14", 0.9),
+        "rock": kits.worn(culture + "_lm_rock", "#9A8F7A", 0.95),
+        "earth": kits.worn(culture + "_lm_earth", "#8A6A44", 0.95),
+        "earth2": kits.worn(culture + "_lm_earth2", "#6E5236", 0.95),
+        "clay": kits.worn(culture + "_lm_clay", "#B87A50", 0.85),
+        "armor": kits.worn(culture + "_lm_armor", "#9A5E3C", 0.85),
+        "white": kits.worn(culture + "_lm_white", "#EDE6D4", 0.8),
+        "teal": kits.worn(culture + "_lm_teal", "#2E9C8F", 0.6),
+        "grass": kits.worn(culture + "_lm_grass", "#6E8C4E", 0.95),
+        "lime": kits.worn(culture + "_lm_lime", "#D8BC86", 0.92),   # weathered limestone: smooth, no brick courses
+        "lime2": kits.worn(culture + "_lm_lime2", "#C4A674", 0.92),
     }
     return M
 
@@ -288,7 +288,7 @@ def sphinx(M):
     nemes_m = day_material("egipto_sphinx_nemes", dict(kind="ashlar", c=("#DDC491", "#C8AC78", "#B49A6A", 0.12),
                                                        rough=0.9, bump=0.25, bands=("#4D8D84", 1.25, 0.42)))
     face_m = sphinx_stone("egipto_sphinx_face", "#E2C894", "#C2A06C")
-    dark = flat("egipto_sphinx_dark", "#4A3826", 0.95)
+    dark = kits.worn("egipto_sphinx_dark", "#4A3826", 0.95)
     E, R = "ELLIPSOID", 1.8  # radius 1.8: the element sizes are then roughly the half extents
     els = [
         (E, (0, 12.5, z + 3.0), (4.3, 5.6, 3.3), R),      # haunch

@@ -611,17 +611,19 @@ def build(culture, out, blend_dir, bake=True, size=kits.BAKE_SIZE):
     kits.clear()
     os.makedirs(out, exist_ok=True)
     col = COLOURS[culture]
-    M = {k: flat(f"{culture}_bg_{k}", v, 0.9) for k, v in col.items()}
+    # S13 (T19): solid parts get the worn material; water keeps its flat glassy colour
+    M = {k: (flat if k == "water" else kits.worn)(f"{culture}_bg_{k}", v, 0.9) for k, v in col.items()}
     M["sand"] = terrain_material(f"{culture}_bg_sand", col["sand"], ripples=True)
     M["grass"] = terrain_material(f"{culture}_bg_grass", col["grass"])
     for k, v in DETAIL_COLOURS.items():  # pyramid casing, carved reliefs and paint, Nile plants (T17)
-        M[k] = flat(f"{culture}_bg_{k}", v, 0.85)
+        M[k] = kits.worn(f"{culture}_bg_{k}", v, 0.85)
     M["stone"] = day_material(culture + "_bg_stone", DAY[culture]["stone"])
     M["trim"] = day_material(culture + "_bg_trim", DAY[culture]["trim"])
     for k, v in EXTRA_COLOURS[culture].items():
-        M[k] = flat(f"{culture}_bg_{k}", v, 0.7 if k in ("foam", "ripple", "paddy") else 0.9)
+        wet = k in ("foam", "ripple", "paddy", "mist")
+        M[k] = (flat if wet else kits.worn)(f"{culture}_bg_{k}", v, 0.7 if wet else 0.9)
     for k, v in FIGURE_COLOURS[culture].items():  # workers, clay, dark openings (T32)
-        M[k] = flat(f"{culture}_bg_{k}", v, 0.85)
+        M[k] = kits.worn(f"{culture}_bg_{k}", v, 0.85)
     names = []
     for i, layer in enumerate(LAYERS):
         o = build_layer(culture, layer, M)

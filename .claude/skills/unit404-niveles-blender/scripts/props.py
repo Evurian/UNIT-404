@@ -394,7 +394,7 @@ def check_fit(o, kind):
 def build(culture, out, blend_dir, bake=True, size_px=PROP_BAKE, only=()):
     kits.clear()
     os.makedirs(out, exist_ok=True)
-    M = {k: flat(f"{culture}_pr_{k}", v, 0.8) for k, v in PLANT[culture].items()}
+    M = {k: kits.worn(f"{culture}_pr_{k}", v, 0.8) for k, v in PLANT[culture].items()}  # S13 (T19): not flat colour
     M["stone"] = day_material(culture + "_pr_stone", DAY[culture]["stone"])
     M["trim"] = day_material(culture + "_pr_trim", DAY[culture]["trim"])
     M["wood"] = day_material(culture + "_pr_wood", WOOD)
