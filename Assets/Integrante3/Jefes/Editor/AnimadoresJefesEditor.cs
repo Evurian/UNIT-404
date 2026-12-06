@@ -7,6 +7,8 @@ using UnityEngine;
 /// <summary>
 /// Crea un AnimatorController por modelo de jefe con un estado por clip del FBX (el de reposo como estado inicial).
 /// Los jefes cruzan a los estados por nombre con Animator.CrossFade (JefeBase.Animar), sin transiciones a mano.
+/// Si el controlador ya existe se actualiza en su sitio (mismo GUID): las escenas que lo usan no se rompen al añadir
+/// clips nuevos al FBX.
 /// </summary>
 public static class AnimadoresJefesEditor
 {
@@ -32,13 +34,15 @@ public static class AnimadoresJefesEditor
         var clips = AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview__")).ToArray();
         if (clips.Length == 0) { Debug.LogWarning("Jefes: sin clips en " + fbx); return null; }
         Directory.CreateDirectory(Path.GetDirectoryName(ruta));
-        if (File.Exists(ruta)) AssetDatabase.DeleteAsset(ruta);
-        var ac = AnimatorController.CreateAnimatorControllerAtPath(ruta);
+        var ac = AssetDatabase.LoadAssetAtPath<AnimatorController>(ruta);
+        if (ac == null) ac = AnimatorController.CreateAnimatorControllerAtPath(ruta);
         var sm = ac.layers[0].stateMachine;
+        // fuera los estados cuyo clip ya no está en el FBX
+        foreach (var cs in sm.states.Where(cs => !clips.Any(c => c.name == cs.state.name)).ToArray()) sm.RemoveState(cs.state);
         AnimatorState inicial = null;
         foreach (var c in clips.OrderBy(c => c.name))
         {
-            var s = sm.AddState(c.name);
+            var s = sm.states.Select(cs => cs.state).FirstOrDefault(x => x.name == c.name) ?? sm.AddState(c.name);
             s.motion = c;
             if (c.name.EndsWith("Reposo")) inicial = s;
         }

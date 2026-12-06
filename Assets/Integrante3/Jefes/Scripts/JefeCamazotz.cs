@@ -153,9 +153,12 @@ namespace Unit404.Integrante3.Jefes
         /// <summary>Planea `segundos` en círculo alrededor del robot, a su distancia de picada, subiendo y bajando.</summary>
         IEnumerator Planear(float segundos)
         {
-            ritmoAlas = 0.55f;
-            Animar("Vuelo_Idle");
             float sentido = Random.value < 0.5f ? -1f : 1f, alto = Random.Range(alturaMinima + 0.5f, alturaMaxima - 0.5f);
+            // rodeando en sentido antihorario (visto desde arriba) el robot le queda a la izquierda: vira a la izquierda,
+            // con el ala de ese lado baja. Sin esos clips, el aleteo normal más lento.
+            string giro = sentido > 0f ? "Giro_Izq" : "Giro_Der";
+            if (TieneEstado(giro)) Animar(giro, 0.4f);
+            else { ritmoAlas = 0.55f; Animar("Vuelo_Idle"); }
             Vector3 d = transform.position - PosJugador; d.y = 0f;
             anguloRodeo = Mathf.Atan2(d.z, d.x);
             for (float t = 0f; t < segundos;)
@@ -172,6 +175,9 @@ namespace Unit404.Integrante3.Jefes
             }
             ritmoAlas = 1f;
         }
+
+        bool TieneEstado(string estado) =>
+            animator != null && animator.runtimeAnimatorController != null && animator.HasState(0, Animator.StringToHash(Prefijo + estado));
 
         /// <summary>Se sostiene en el aire `segundos` sin quedarse clavado: sube y baja un poco con cada aletazo.</summary>
         IEnumerator Flotar(float segundos)
@@ -254,8 +260,8 @@ namespace Unit404.Integrante3.Jefes
 
             if (acerto)
             {
-                // 4a. le dio: remonta en curva hacia delante
-                Animar("Vuelo_Idle");
+                // 4a. le dio: remonta en curva hacia delante, planeando con el impulso
+                Animar(TieneEstado("Planeo") ? "Planeo" : "Vuelo_Idle", 0.3f);
                 Vector3 r0 = transform.position, r1 = r0 + dir * 3f, r2 = r0 + dir * 5f;
                 r2.y = suelo + Random.Range(alturaMinima, alturaMaxima);
                 yield return Recorrer(t => Bezier(r0, r1, r2, t), LargoBezier(r0, r1, r2), velocidadVuelo * 1.4f);

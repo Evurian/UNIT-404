@@ -96,7 +96,7 @@ Las cuatro arenas (x 120-160) miden 16 m de ancho (`ArenaFondo`), el doble que e
 
 | Jefe | Carpeta | Clips |
 |---|---|---|
-| Camazotz | `Jefes/Camazotz` | Reposo, Vuelo_Idle, Aturdido (bucle); Picada, Chillido, Invocar |
+| Camazotz | `Jefes/Camazotz` | Reposo, Vuelo_Idle, Aturdido, Planeo, Giro_Izq, Giro_Der (bucle); Picada, Chillido, Invocar |
 | Tezcatlipoca | `Jefes/Tezcatlipoca` | Guerrero: Reposo, Recarga (bucle); RayoHumo, Garras, ColocarEspejo, Transformacion. Jaguar: Reposo, Correr (bucle); Embestida, Zarpazo |
 | Supay | `Jefes/Supay` | Reposo, Caminar (bucle); Embestida, Golpe, Coletazo, Llamarada, Dano, Muerte |
 | El Olvido | `Jefes/El_Olvido` | Masa: Reposo (bucle), Abrir, Ataque, Dano, Hundirse, Surgir. Forma real: Reposo (bucle), Golpe, Lanzar_Paginas, Pulso, Dano, Muerte |
@@ -120,7 +120,7 @@ Golpes cuerpo a cuerpo: los jefes se paran al tocar al robot (no lo atraviesan),
 
 Murciélago de los enjambres: `Jefes/Camazotz/Modelos/CMZ_Murcielago.fbx` (768 triángulos, rig de 5 huesos, clip `Aleteo` en bucle), hecho con `Art/Herramientas~/murcielago_camazotz.py`; el constructor monta `Jefes/Camazotz/Prefabs/PF_Murcielago.prefab` (trigger con tag `Enemigo`, `AC_Murcielago.controller`, ojos con `M_Camazotz_Ojos`).
 
-Tests: EditMode `JefesTests` (comportamiento y animador en cada escena), `MurcielagosTests` y `LianasTests`; PlayMode `CombateJefesTests` (cada jefe arranca, ataca y pasa por sus 3 fases sin errores), `MovimientoJefesTests`, `FasesCamazotzTests`, `PicadasCamazotzTests`, `EnjambreCamazotzTests`, `FasesOlvidoTests` y `DanoJefesTests`.
+Tests: EditMode `JefesTests` (comportamiento y animador en cada escena), `MurcielagosTests`, `VueloCamazotzTests` y `LianasTests`; PlayMode `CombateJefesTests` (cada jefe arranca, ataca y pasa por sus 3 fases sin errores), `MovimientoJefesTests`, `FasesCamazotzTests`, `PicadasCamazotzTests`, `EnjambreCamazotzTests`, `FasesOlvidoTests` y `DanoJefesTests`.
 
 ### Revisión de los jefes sin llegar volando (`RevisionNivel`)
 
