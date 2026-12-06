@@ -130,18 +130,64 @@ public static class HudPrefabBuilder
             extras.chipSlots[i] = new HudExtrasView.ChipSlot { label = label, cooldownOverlay = overlay };
         }
 
-        // Bottom left: framed schematic minimap (ODD S54)
+        // Bottom left: minimap (ODD S64, T63): a clipped window over the level's baked picture, icons, route bar under it
         RectTransform minimap = CreateRect("Minimapa", root.transform);
         SetAnchors(minimap, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f));
         minimap.anchoredPosition = new Vector2(32f, 32f);
-        minimap.sizeDelta = new Vector2(270f, 290f);
+        minimap.sizeDelta = new Vector2(320f, 300f);
         AddSliced(minimap.gameObject, UiSkin.Panel, Color.white);
         RectTransform viewport = CreateRect("Marco", minimap);
         Stretch(viewport, 18f);
-        viewport.offsetMax = new Vector2(-18f, -46f);
-        AddSliced(viewport.gameObject, UiSkin.Slot, new Color(0.75f, 0.85f, 0.8f, 1f));
-        viewport.gameObject.AddComponent<MinimapView>().dotSprite = UiSkin.Core;
-        Label("Titulo", minimap, font, "MAPA", new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(200f, 24f), TextAnchor.MiddleCenter);
+        viewport.offsetMin = new Vector2(18f, 52f);
+        viewport.offsetMax = new Vector2(-18f, -42f);
+        AddImage(viewport.gameObject, new Color(0.16f, 0.11f, 0.07f, 1f));   // ink behind the picture at the level's ends
+        viewport.gameObject.AddComponent<RectMask2D>();
+        var map = viewport.gameObject.AddComponent<MinimapView>();
+        map.dotSprite = UiSkin.Core;
+        map.arrowSprite = UiSkin.MapArrow;
+        map.flagSprite = UiSkin.MapFlag;
+        map.tabletSprite = UiSkin.MapTablet;
+        map.bossSprite = UiSkin.MapBoss;
+        map.archSprite = UiSkin.MapArch;
+
+        RectTransform picture = CreateRect("Imagen", viewport);
+        SetAnchors(picture, Vector2.zero, Vector2.zero, Vector2.zero);
+        picture.sizeDelta = new Vector2(284f, 206f);
+        map.mapImage = AddImage(picture.gameObject, Color.white);
+        RectTransform iconLayer = CreateRect("Iconos", picture);
+        Stretch(iconLayer);
+        map.icons = iconLayer;
+
+        // Soft ink vignette and a thin parchment frame over the picture, so it sits inside the parchment UI
+        RectTransform shade = CreateRect("Sombra", viewport);
+        Stretch(shade);
+        AddImage(shade.gameObject, Color.white).sprite = UiSkin.Vignette;
+        RectTransform frame = CreateRect("Borde", minimap);
+        Stretch(frame, 16f);
+        frame.offsetMin = new Vector2(16f, 50f);
+        frame.offsetMax = new Vector2(-16f, -40f);
+        AddSliced(frame.gameObject, UiSkin.Slot, new Color(1f, 1f, 1f, 1f)).fillCenter = false;
+
+        // Route bar: the whole level from start to portal, the robot's progress filled in the culture accent
+        RectTransform route = CreateRect("Ruta", minimap);
+        SetAnchors(route, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f));
+        route.offsetMin = new Vector2(30f, 20f);
+        route.offsetMax = new Vector2(-30f, 36f);
+        AddSliced(route.gameObject, UiSkin.Bar, Color.white);
+        RectTransform routeFill = CreateRect("Relleno", route);
+        SetAnchors(routeFill, Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f));
+        routeFill.offsetMin = new Vector2(3f, 3f);
+        routeFill.offsetMax = new Vector2(-3f, -3f);
+        AddSliced(routeFill.gameObject, UiSkin.Fill, Color.white);
+        RectTransform marker = CreateRect("Marcador", route);
+        SetAnchors(marker, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f));
+        marker.sizeDelta = new Vector2(16f, 16f);
+        AddImage(marker.gameObject, new Color(0.35f, 0.9f, 1f)).sprite = UiSkin.Core;
+        map.routeBar = route;
+        map.routeFill = routeFill;
+        map.routeMarker = marker;
+
+        Label("Titulo", minimap, font, "MAPA", new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(200f, 24f), TextAnchor.MiddleCenter);
         extras.minimapPanel = minimap.gameObject;
 
         // Bottom right: Ada panel (mission and hints) on parchment, with her portrait slot

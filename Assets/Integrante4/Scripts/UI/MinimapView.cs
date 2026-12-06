@@ -4,22 +4,30 @@ using Unit404.Integrante4.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Schematic minimap (ODD S54), drawn with UI marks instead of a second camera: player, checkpoints, boss arena,
-// portal and the glyphs not yet collected. Side view (X-Y) in levels 1-2, top view (X-Z, side paths) in levels 3-4.
+// Minimap (ODD S64, T63; replaces the T52 dot map): a window of `windowMeters` that scrolls with the robot over the
+// baked picture of the real level (MinimapSource), icons on top (robot arrow with its heading, checkpoint flags,
+// pending glyph tablets, boss, portal arch) and a route bar with checkpoints, arena, portal and the robot's progress.
+// Side view (X-Y) in levels 1-2, top view (X-Z) in levels 3-4. Lives on the clipped viewport ("Marco").
 public class MinimapView : MonoBehaviour
 {
-    public Sprite dotSprite;
+    public Image mapImage;
+    public RectTransform icons;
+    public Sprite arrowSprite, flagSprite, tabletSprite, bossSprite, archSprite, dotSprite;
+    public RectTransform routeBar, routeFill, routeMarker;
+    public Color tint = new Color(1f, 0.94f, 0.82f);
+    public float windowMeters = 50f;
 
-    const float EndMargin = 4f, SideViewMargin = 3f, TopViewHalfDepth = 13f, Padding = 6f;
-    static readonly Color PlayerColor = new Color(0.3f, 0.86f, 1f), CheckpointColor = new Color(0.4f, 0.95f, 0.45f),
-        GlyphColor = new Color(1f, 0.82f, 0.25f), PortalColor = Color.white,
-        ArenaColor = new Color(0.9f, 0.25f, 0.2f, 0.4f), PathColor = new Color(0.86f, 0.76f, 0.55f, 0.3f);
+    static readonly Color PlayerColor = new Color(0.35f, 0.9f, 1f), CheckpointColor = new Color(0.45f, 0.95f, 0.5f),
+        GlyphColor = new Color(1f, 0.82f, 0.3f), BossColor = new Color(0.95f, 0.3f, 0.25f), PortalColor = Color.white,
+        ArenaColor = new Color(0.9f, 0.25f, 0.2f, 0.75f);
 
-    readonly List<(Transform target, RectTransform mark)> tracked = new List<(Transform, RectTransform)>();
-    RectTransform playerMark;
-    Transform player;
-    bool topView, built;
-    float minX, maxX, minV, maxV;
+    readonly List<(Transform target, RectTransform icon)> tracked = new List<(Transform, RectTransform)>();
+    MinimapSource source;
+    RectTransform player;
+    Transform robot;
+    Rigidbody robotBody;
+    float pixelsPerMeter, routeStart, routeEnd;
+    bool built;
 
     void Start() => Refresh();
 
@@ -28,102 +36,127 @@ public class MinimapView : MonoBehaviour
     public void Refresh()
     {
         if (!built && !Build()) return;
-        foreach (var (target, mark) in tracked)
+        foreach (var (target, icon) in tracked)
         {
             bool alive = target != null && target.gameObject.activeInHierarchy;
-            if (mark.gameObject.activeSelf != alive) mark.gameObject.SetActive(alive);
+            icon.gameObject.SetActive(alive);
+            if (alive) Place(icon, target.position);
         }
-        if (player == null)
+
+        if (robot == null)
         {
             GameObject found = GameObject.FindGameObjectWithTag("Player");
-            player = found != null ? found.transform : null;
+            robot = found != null ? found.transform : null;
+            robotBody = found != null ? found.GetComponent<Rigidbody>() : null;
         }
-        playerMark.gameObject.SetActive(player != null);
-        if (player != null) Place(playerMark, player.position);
+        player.gameObject.SetActive(robot != null);
+        if (robot == null) return;
+
+        Vector3 p = robot.position;
+        Place(player, p);
+        if (robotBody != null)
+        {
+            Vector3 v = robotBody.linearVelocity;
+            float vv = source.topView ? v.z : v.y;
+            if (v.x * v.x + vv * vv > 0.25f) player.localEulerAngles = new Vector3(0f, 0f, MinimapMath.ArrowAngle(v.x, vv));
+        }
+        Scroll(p);
+
+        float progress = MinimapMath.Fraction(p.x, routeStart, routeEnd);
+        if (routeFill != null) routeFill.anchorMax = new Vector2(progress, 1f);
+        if (routeMarker != null) routeMarker.anchorMin = routeMarker.anchorMax = new Vector2(progress, 0.5f);
     }
 
-    // Reads the level once; false when the scene is not a level (no start or portal).
+    // Reads the level once; false when the scene has no baked picture (not a level).
     bool Build()
     {
+        source = FindFirstObjectByType<MinimapSource>();
         GameObject start = GameObject.Find("PlayerStart"), portal = GameObject.Find("PortalLlegada");
-        if (start == null || portal == null) return false;
+        if (source == null || source.map == null || start == null || portal == null || mapImage == null || icons == null) return false;
 
-        topView = LevelSettings.Instance != null ? LevelSettings.CurrentMode == FlightMode.Mode3D
-            : FindFirstObjectByType<ThirdPersonCamera>() != null;
-        GameObject[] checkpoints = GameObject.FindGameObjectsWithTag("Checkpoint");
-        GameObject[] glyphs = GameObject.FindGameObjectsWithTag("Glifo");
+        ColorUtility.TryParseHtmlString(CulturePalette.AccentHex(source.level), out Color accent);
+        mapImage.sprite = source.map;
+        mapImage.color = tint;
+        var viewport = (RectTransform)transform;
+        pixelsPerMeter = viewport.rect.width / windowMeters;
+        Vector2 size = (source.worldMax - source.worldMin) * pixelsPerMeter;
+        RectTransform rt = mapImage.rectTransform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = Vector2.zero;
+        rt.sizeDelta = size;
 
-        minX = start.transform.position.x - EndMargin;
-        maxX = portal.transform.position.x + EndMargin;
-        if (topView) { minV = -TopViewHalfDepth; maxV = TopViewHalfDepth; }
-        else
-        {
-            float[] heights = checkpoints.Concat(glyphs).Append(start).Append(portal).Select(g => g.transform.position.y).ToArray();
-            minV = heights.Min() - SideViewMargin;
-            maxV = heights.Max() + SideViewMargin;
-        }
-
-        // areas first, so the dots draw over them
+        foreach (var c in GameObject.FindGameObjectsWithTag("Checkpoint")) Track("Control", c.transform, flagSprite, new Vector2(16f, 20f), CheckpointColor);
+        foreach (var g in GameObject.FindGameObjectsWithTag("Glifo")) Track("Glifo", g.transform, tabletSprite, new Vector2(12f, 16f), GlyphColor);
+        GameObject boss = GameObject.FindGameObjectWithTag("Jefe");
         var arena = FindFirstObjectByType<ArenaAmbience>();
-        if (arena != null) Area("Arena", arena.arenaStartX, arena.arenaEndX, 0f, 1f, ArenaColor);
-        if (topView)
-        {
-            Area("Recorrido", minX, maxX, V(-4f), V(4f), PathColor);
-            foreach (var box in FindObjectsByType<BoxCollider>(FindObjectsSortMode.None).Where(c => c.name.StartsWith("SenderoLateral_")))
-            {
-                Bounds b = box.bounds;
-                Area("Sendero", b.min.x, b.max.x, V(b.min.z), V(b.max.z), PathColor);
-            }
-        }
+        if (boss != null) Track("Jefe", boss.transform, bossSprite, new Vector2(22f, 22f), BossColor);
+        else if (arena != null) Place(Icon("Jefe", bossSprite, new Vector2(22f, 22f), BossColor, icons), new Vector3((arena.arenaStartX + arena.arenaEndX) * 0.5f, portal.transform.position.y, 0f));
+        Track("Portal", portal.transform, archSprite, new Vector2(22f, 22f), PortalColor);
+        player = Icon("Jugador", arrowSprite, new Vector2(22f, 22f), PlayerColor, icons);
 
-        foreach (var c in checkpoints) Track("Control", c.transform, CheckpointColor, 10f);
-        foreach (var g in glyphs) Track("Glifo", g.transform, GlyphColor, 8f);
-        Track("Portal", portal.transform, PortalColor, 14f);
-        playerMark = Dot("Jugador", PlayerColor, 14f);
+        // Route bar: start to portal, with checkpoints, the arena and the portal marked
+        routeStart = start.transform.position.x;
+        routeEnd = portal.transform.position.x;
+        if (routeBar != null)
+        {
+            if (routeFill != null) routeFill.GetComponent<Image>().color = accent;
+            if (arena != null)
+            {
+                RectTransform span = Icon("Arena", null, Vector2.zero, ArenaColor, routeBar);
+                span.anchorMin = new Vector2(MinimapMath.Fraction(arena.arenaStartX, routeStart, routeEnd), 0.15f);
+                span.anchorMax = new Vector2(MinimapMath.Fraction(arena.arenaEndX, routeStart, routeEnd), 0.85f);
+                span.offsetMin = span.offsetMax = Vector2.zero;
+            }
+            foreach (var c in GameObject.FindGameObjectsWithTag("Checkpoint")) RouteMark("Control", c.transform.position.x, flagSprite, CheckpointColor);
+            RouteMark("Portal", routeEnd, archSprite, PortalColor);
+            if (routeMarker != null) routeMarker.SetAsLastSibling();
+        }
+        player.SetAsLastSibling();
         built = true;
         return true;
     }
 
-    float V(float value) => MinimapMath.Fraction(value, minV, maxV);
-
-    void Track(string name, Transform target, Color color, float size)
+    // Moves the picture so the window of windowMeters stays on the robot, clamped to the level.
+    void Scroll(Vector3 p)
     {
-        RectTransform mark = Dot(name, color, size);
-        Place(mark, target.position);
-        tracked.Add((target, mark));
+        var viewport = (RectTransform)transform;
+        float windowV = viewport.rect.height / pixelsPerMeter;
+        float x0 = MinimapMath.WindowStart(p.x, source.worldMin.x, source.worldMax.x, windowMeters);
+        float v0 = MinimapMath.WindowStart(source.topView ? p.z : p.y, source.worldMin.y, source.worldMax.y, windowV);
+        mapImage.rectTransform.anchoredPosition = new Vector2(-(x0 - source.worldMin.x), -(v0 - source.worldMin.y)) * pixelsPerMeter;
     }
 
-    void Place(RectTransform mark, Vector3 world)
+    void Track(string name, Transform target, Sprite sprite, Vector2 size, Color color)
     {
-        var anchor = new Vector2(MinimapMath.Fraction(world.x, minX, maxX), V(topView ? world.z : world.y));
-        mark.anchorMin = mark.anchorMax = anchor;
-        // keep the dot inside the frame at the edges
-        mark.anchoredPosition = new Vector2(Mathf.Lerp(Padding, -Padding, anchor.x), Mathf.Lerp(Padding, -Padding, anchor.y));
+        RectTransform icon = Icon(name, sprite, size, color, icons);
+        Place(icon, target.position);
+        tracked.Add((target, icon));
     }
 
-    RectTransform Dot(string name, Color color, float size)
+    // Icon position in picture pixels (icons is stretched over the picture, anchored bottom-left).
+    void Place(RectTransform icon, Vector3 world)
     {
-        RectTransform mark = Mark(name, color);
-        mark.GetComponent<Image>().sprite = dotSprite;
-        mark.sizeDelta = new Vector2(size, size);
-        return mark;
+        float v = source.topView ? world.z : world.y;
+        icon.anchoredPosition = new Vector2(world.x - source.worldMin.x, v - source.worldMin.y) * pixelsPerMeter;
     }
 
-    void Area(string name, float x0, float x1, float v0, float v1, Color color)
+    void RouteMark(string name, float x, Sprite sprite, Color color)
     {
-        RectTransform mark = Mark(name, color);
-        mark.anchorMin = new Vector2(MinimapMath.Fraction(x0, minX, maxX), v0);
-        mark.anchorMax = new Vector2(MinimapMath.Fraction(x1, minX, maxX), v1);
-        mark.offsetMin = mark.offsetMax = Vector2.zero;
+        RectTransform mark = Icon(name, sprite, new Vector2(12f, 14f), color, routeBar);
+        mark.anchorMin = mark.anchorMax = new Vector2(MinimapMath.Fraction(x, routeStart, routeEnd), 0.5f);
+        mark.anchoredPosition = Vector2.zero;
     }
 
-    RectTransform Mark(string name, Color color)
+    RectTransform Icon(string name, Sprite sprite, Vector2 size, Color color, RectTransform parent)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Image));
-        go.transform.SetParent(transform, false);
+        go.transform.SetParent(parent, false);
         var image = go.GetComponent<Image>();
+        image.sprite = sprite != null ? sprite : null;
         image.color = color;
         image.raycastTarget = false;
-        return (RectTransform)go.transform;
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = Vector2.zero;
+        rt.sizeDelta = size;
+        return rt;
     }
 }

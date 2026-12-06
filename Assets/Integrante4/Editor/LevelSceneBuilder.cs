@@ -396,6 +396,8 @@ public static class LevelSceneBuilder
             return;
         }
 
+        BakeMinimap(name[5] - '0', freeDepth);
+
         var hud = AssetDatabase.LoadAssetAtPath<GameObject>(HudPath);
         if (hud != null) PrefabUtility.InstantiatePrefab(hud);
         FlowSceneBuilder.AddPauseMenu().fallScreen = Object.FindFirstObjectByType<FallScreen>();
@@ -404,6 +406,84 @@ public static class LevelSceneBuilder
         FlowSceneBuilder.AddNarrator(level, Unit404.Integrante4.Core.SceneFlow.Next(name));
 
         EditorSceneManager.SaveScene(scene, Folder + name + ".unity");
+    }
+
+    // ---- Minimap picture (ODD S64, T63): orthographic render of the finished level (side view in 2.5D, top view in 3D)
+    // saved as a sprite, plus a MinimapSource with the world rectangle it covers. Needs a GPU (run without -nographics). ----
+    const string MinimapFolder = "Assets/Integrante4/Art/Minimap/";
+    const float MinimapPixelsPerMeter = 10f, MinimapEndMargin = 12f, MinimapHalfDepth = 32f;
+
+    static void BakeMinimap(int level, bool topView)
+    {
+        Vector3 start = GameObject.Find("PlayerStart").transform.position;
+        Vector3 portal = GameObject.Find("PortalLlegada").transform.position;
+        float x0 = start.x - MinimapEndMargin, x1 = portal.x + MinimapEndMargin;
+        // levelBounds wraps every collider under "Nivel" (PlayBounds): side view from just under the floors to above the
+        // highest piece; top view a wide strip with the near and mid backdrops (shores, hills, temples) on both sides.
+        float v0 = topView ? -MinimapHalfDepth : Mathf.Max(levelBounds.min.y - 2f, -6f);
+        float v1 = topView ? MinimapHalfDepth : levelBounds.max.y + 6f;
+        int width = Mathf.RoundToInt((x1 - x0) * MinimapPixelsPerMeter), height = Mathf.RoundToInt((v1 - v0) * MinimapPixelsPerMeter);
+        // Snap the world rectangle to whole pixels so icons land exactly on the picture.
+        x1 = x0 + width / MinimapPixelsPerMeter;
+        v1 = v0 + height / MinimapPixelsPerMeter;
+
+        var camGo = new GameObject("MinimapaCamara");
+        var cam = camGo.AddComponent<Camera>();
+        cam.orthographic = true;
+        cam.orthographicSize = (v1 - v0) / 2f;
+        cam.aspect = (x1 - x0) / (v1 - v0);
+        cam.nearClipPlane = 0.3f;
+        cam.farClipPlane = 600f;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = topView ? new Color(0.2f, 0.17f, 0.12f) : Camera.main.backgroundColor;
+        cam.cullingMask = ~(1 << LayerMask.NameToLayer("UI"));
+        if (topView) camGo.transform.SetPositionAndRotation(new Vector3((x0 + x1) / 2f, levelBounds.max.y + 50f, (v0 + v1) / 2f), Quaternion.Euler(90f, 0f, 0f));
+        else camGo.transform.SetPositionAndRotation(new Vector3((x0 + x1) / 2f, (v0 + v1) / 2f, -150f), Quaternion.identity);
+
+        // Only the terrain goes into the picture: the player, pickups, rings, guards, the boss and the terminals change
+        // during play, so MinimapView draws them as icons. Fog stays out too.
+        var hidden = new System.Collections.Generic.List<Renderer>();
+        foreach (string tag in new[] { "Player", "Fragmento", "Propulsor", "Glifo", "Observador", "Jefe", "Checkpoint" })
+            foreach (var go in GameObject.FindGameObjectsWithTag(tag))
+                foreach (var r in go.GetComponentsInChildren<Renderer>())
+                    if (r.enabled) { r.enabled = false; hidden.Add(r); }
+        bool fog = RenderSettings.fog;
+        RenderSettings.fog = false;
+
+        var rt = new RenderTexture(width, height, 24) { antiAliasing = 4 };
+        cam.targetTexture = rt;
+        cam.Render();
+        cam.targetTexture = null;
+        RenderTexture.active = rt;
+        var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+        tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+        tex.Apply();
+        RenderTexture.active = null;
+
+        RenderSettings.fog = fog;
+        foreach (var r in hidden) r.enabled = true;
+        Object.DestroyImmediate(camGo);
+        rt.Release();
+
+        System.IO.Directory.CreateDirectory(MinimapFolder);
+        string path = MinimapFolder + "Minimapa_Nivel" + level + ".png";
+        System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
+        Object.DestroyImmediate(tex);
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        importer.textureType = TextureImporterType.Sprite;
+        importer.spriteImportMode = SpriteImportMode.Single;
+        importer.mipmapEnabled = false;
+        importer.maxTextureSize = 4096;
+        importer.textureCompression = TextureImporterCompression.CompressedHQ;
+        importer.SaveAndReimport();
+
+        var source = new GameObject("MinimapaFuente").AddComponent<MinimapSource>();
+        source.map = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        source.worldMin = new Vector2(x0, v0);
+        source.worldMax = new Vector2(x1, v1);
+        source.topView = topView;
+        source.level = level;
     }
 
     // ---- Play-area bounds (ODD S25, T25): six invisible solid boxes around everything the level holds ----
