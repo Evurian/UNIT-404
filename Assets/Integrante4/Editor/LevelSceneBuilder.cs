@@ -310,7 +310,7 @@ public static partial class LevelSceneBuilder
             if (go != null) Object.DestroyImmediate(go);
         }
         foreach (var follow in Camera.main.GetComponents<MonoBehaviour>())
-            if (follow is SideCameraFollow || follow is ThirdPersonCamera) Object.DestroyImmediate(follow);
+            if (follow is SideCameraFollow || follow is ThirdPersonCamera || follow is CorridorCameraGuard) Object.DestroyImmediate(follow);
     }
 
     // Five keys: a high crane shot over the start, three passes along the route, a rise over the portal.

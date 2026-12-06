@@ -16,7 +16,22 @@ public static partial class LevelSceneBuilder
         Foreground(level, freeDepth);
         ContactShadows();
         SkyLife(level, freeDepth);
-        if (level == 4) ChinaEntrance();
+        if (level == 4) { ChinaEntrance(); CorridorCamera(); }
+    }
+
+    // S17 (T23): the camera stays between the hillside walls along the pass and the entrance avenue.
+    static void CorridorCamera()
+    {
+        var wall = GameObject.Find("Ladera_Der").GetComponent<Collider>().bounds;
+        var guard = Camera.main.gameObject.AddComponent<CorridorCameraGuard>();
+        guard.xMin = -EntranceLength;
+        guard.xMax = wall.max.x;
+        guard.halfWidth = Mathf.Abs(wall.min.z) - 0.6f;
+        guard.wallTop = wall.max.y + 1f;
+        // the first frame already shows the robot from behind, down the avenue, instead of the wall in front of z -16
+        Vector3 start = GameObject.Find("PlayerStart").transform.position;
+        Camera.main.transform.position = start + new Vector3(-10f, 4f, 0f);
+        Camera.main.transform.LookAt(start);
     }
 
     // ---------------- China start (S14, T20) ----------------
