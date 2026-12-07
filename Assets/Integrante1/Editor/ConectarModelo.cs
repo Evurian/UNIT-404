@@ -12,6 +12,7 @@ public static class ConectarModelo
     const string PrefabPath = "Assets/Integrante1/Prefabs/UNIT-404.prefab";
     const string ModelPath = "Assets/Integrante1/Modelos/UNIT404.fbx";
     const string PulsePath = "Assets/Integrante1/Modelos/UNIT404_Pulso.fbx";
+    const string RepairPath = "Assets/Integrante1/Modelos/UNIT404_Reparacion.fbx";
     const string MaterialsDir = "Assets/Integrante1/Materiales";
     const float BodyDiameter = 1f;   // igual al SphereCollider (radio 0.5)
 
@@ -22,6 +23,7 @@ public static class ConectarModelo
         { "Visor_Glow_Flash", new Color(0.2f, 0.9f, 1f) * 3f },
         { "Flame_Mat",        new Color(0.55f, 0.9f, 1f) * 4f },
         { "Shot_Mat",         new Color(0.3f, 1f, 1f) * 4f },
+        { "Repair_Glow",      new Color(0.3f, 1f, 0.4f) * 3f },
     };
 
     // Materiales que en Blender son transparentes pero el FBX los trae opacos: nombre -> (color con alfa, emision).
@@ -39,6 +41,7 @@ public static class ConectarModelo
 
         var modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
         var pulseAsset = AssetDatabase.LoadAssetAtPath<GameObject>(PulsePath);
+        var repairAsset = PrepareRepairAsset();
         if (modelAsset == null) { Debug.LogError("No se encuentra " + ModelPath); return; }
 
         var root = PrefabUtility.LoadPrefabContents(PrefabPath);
@@ -101,9 +104,13 @@ public static class ConectarModelo
                 ApplyGlowMaterialsToAsset(pulseAsset);
             }
 
+            // 8. Animacion de Reparacion (Blender).
+            if (abilities != null && repairAsset != null) abilities.repairVisual = repairAsset;
+
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Debug.Log("[ConectarModelo] Listo: modelo, " + pivots.Count + " llamas, pantalla " + (screen != null ? "si" : "no") +
-                      ", disparo de Pulso " + (pulseAsset != null ? "si" : "no") + ".");
+                      ", disparo de Pulso " + (pulseAsset != null ? "si" : "no") +
+                      ", animacion de Reparacion " + (repairAsset != null ? "si" : "no") + ".");
         }
         catch (System.Exception e)
         {
@@ -113,6 +120,24 @@ public static class ConectarModelo
         {
             PrefabUtility.UnloadPrefabContents(root);
         }
+    }
+
+    // El FBX de Reparacion lleva un clip de Blender: se importa como Legacy (se reproduce con el componente
+    // Animation, sin Animator Controller) y con su material verde brillante.
+    static GameObject PrepareRepairAsset()
+    {
+        var asset = AssetDatabase.LoadAssetAtPath<GameObject>(RepairPath);
+        if (asset == null) { Debug.LogWarning("[ConectarModelo] No se encuentra " + RepairPath); return null; }
+        var importer = AssetImporter.GetAtPath(RepairPath) as ModelImporter;
+        if (importer != null && importer.animationType != ModelImporterAnimationType.Legacy)
+        {
+            importer.animationType = ModelImporterAnimationType.Legacy;
+            importer.importAnimation = true;
+            importer.SaveAndReimport();
+            asset = AssetDatabase.LoadAssetAtPath<GameObject>(RepairPath);
+        }
+        ApplyGlowMaterialsToAsset(asset);
+        return AssetDatabase.LoadAssetAtPath<GameObject>(RepairPath);
     }
 
     static void FixScaleAndFacing(Transform root, Transform model, Transform body, Transform screen)

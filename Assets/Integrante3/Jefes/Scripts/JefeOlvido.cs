@@ -1,0 +1,278 @@
+using System;
+using System.Collections;
+using UnityEngine;
+
+namespace Unit404.Integrante3.Jefes
+{
+    /// <summary>
+    /// El Olvido (jefe final, GDD §8.8), sobre el Libro gigante del Archivo.
+    /// Fase 1: toma la forma de Tiamat, Apofis y Cronos y repite su ataque más conocido.
+    /// Fase 2: Chiyou, Camazotz, Tezcatlipoca y Supay, cada vez más rápido.
+    /// Fase 3: forma real (páginas arrancadas y núcleo de luz) quieta en el centro del Libro: si la fase 2 lo dejó en otro
+    /// sitio se derrite, se hunde en las páginas y vuelve a surgir allí. Borra poco a poco la interfaz (OnBorrarInterfaz).
+    /// Ventana de castigo: en cada cambio de forma la tinta se abre 2 s y deja ver el núcleo.
+    /// Las formas sin modelo (guardianes 1-4 del Integrante 2) las hace la masa de tinta con el ataque de ese guardián;
+    /// basta con asignar el modelo en `formas` para que aparezca cubierto de tinta.
+    /// </summary>
+    public class JefeOlvido : JefeBase
+    {
+        [Serializable]
+        public class Forma
+        {
+            public string guardian;
+            [Tooltip("Modelo del guardián (opcional). Si falta, ataca la masa de tinta.")]
+            public GameObject modelo;
+            [Tooltip("Prefijo de sus clips: CMZ_, TZC_, SPY_ ...")]
+            public string prefijo;
+            [HideInInspector] public Animator animador;
+        }
+
+        [Header("El Olvido")]
+        public GameObject masa;
+        public Animator animadorMasa;
+        public GameObject formaReal;
+        public Animator animadorForma;
+        public Forma[] formas =
+        {
+            new Forma { guardian = "Tiamat" }, new Forma { guardian = "Apofis" }, new Forma { guardian = "Cronos" },
+            new Forma { guardian = "Chiyou" }, new Forma { guardian = "Camazotz" }, new Forma { guardian = "Tezcatlipoca" }, new Forma { guardian = "Supay" },
+        };
+        public float ventanaNucleo = 2f;
+        public float velocidadFase2 = 1.5f;
+        [Tooltip("Zona del Libro gigante: El Olvido pelea sobre él y no se baja (sus ataques sí llegan a toda la arena).")]
+        public Bounds zonaLibro;
+
+        /// <summary>0 = interfaz intacta, 1 = borrada del todo (fase 3). Lo escuchan el HUD (Integrante 4) y el jugador (Integrante 1).</summary>
+        public static event Action<float> OnBorrarInterfaz;
+
+        static readonly Color Tinta = new Color(0.05f, 0.04f, 0.08f);
+
+        string prefijo = "OLV_Masa_";
+        int indice;
+        float borrado;
+        GameObject actual;
+
+        protected override string Prefijo => prefijo;
+
+        protected override void Awake()
+        {
+            base.Awake();
+            foreach (var f in formas)
+                if (f.modelo != null) { f.animador = f.modelo.GetComponentInChildren<Animator>(); f.modelo.SetActive(false); }
+            if (formaReal != null) formaReal.SetActive(false);
+            Mostrar(masa, animadorMasa, "OLV_Masa_");
+        }
+
+        protected override Vector3 DentroDeArena(Vector3 p, float margen = 2f)
+        {
+            p = base.DentroDeArena(p, margen);
+            if (zonaLibro.size.x <= 0f) return p;
+            p.x = Mathf.Clamp(p.x, zonaLibro.min.x, zonaLibro.max.x);
+            p.z = Mathf.Clamp(p.z, zonaLibro.min.z, zonaLibro.max.z);
+            return p;
+        }
+
+        protected override IEnumerator Turno(int fase)
+        {
+            if (fase == 3) { yield return TurnoFormaReal(); yield break; }
+
+            int desde = fase == 1 ? 0 : 3, cuantas = fase == 1 ? 3 : 4;
+            var f = formas[desde + indice % cuantas];
+            indice++;
+            float rapidez = fase == 2 ? velocidadFase2 : 1f;
+
+            yield return CambiarA(f);
+            yield return AtaqueDe(f.guardian, rapidez);
+            yield return Esperar(0.8f / rapidez);
+            yield return AbrirNucleo();                               // la tinta se abre: ventana de castigo
+        }
+
+        // ---------------- Cambios de forma ----------------
+
+        IEnumerator CambiarA(Forma f)
+        {
+            if (f.modelo == null) { Mostrar(masa, animadorMasa, "OLV_Masa_"); Animar("Surgir"); yield return Esperar(0.6f); yield break; }
+            yield return Derretir(actual);
+            Mostrar(f.modelo, f.animador, f.prefijo);
+            var tinta = f.modelo.GetComponent<TintaOlvido>();
+            if (tinta != null) tinta.Formar(0.6f);
+            Animar("Reposo");
+            yield return Esperar(0.6f);
+        }
+
+        IEnumerator AbrirNucleo()
+        {
+            if (actual != masa) { yield return Derretir(actual); Mostrar(masa, animadorMasa, "OLV_Masa_"); }
+            Animar("Abrir");
+            yield return VentanaDeCastigo(ventanaNucleo);
+            Animar("Hundirse");
+            yield return Esperar(0.5f);
+        }
+
+        IEnumerator Derretir(GameObject modelo)
+        {
+            if (modelo == null || modelo == masa) yield break;
+            var tinta = modelo.GetComponent<TintaOlvido>();
+            if (tinta != null) { tinta.Derretir(0.6f); yield return Esperar(0.6f); }
+        }
+
+        void Mostrar(GameObject modelo, Animator anim, string pref)
+        {
+            if (masa != null) masa.SetActive(modelo == masa);
+            foreach (var f in formas) if (f.modelo != null) f.modelo.SetActive(f.modelo == modelo);
+            if (formaReal != null) formaReal.SetActive(modelo == formaReal);
+            actual = modelo;
+            animator = anim;
+            prefijo = pref;
+        }
+
+        // ---------------- Ataque característico de cada guardián, hecho de tinta ----------------
+
+        IEnumerator AtaqueDe(string guardian, float r)
+        {
+            MirarJugador();
+            Vector3 boca = transform.position + Vector3.up * 1.8f;
+            switch (guardian)
+            {
+                case "Tiamat":         // chorros de agua en línea
+                    Animar("Ataque");
+                    yield return Esperar(0.5f / r);
+                    for (int i = 0; i < 4; i++) { Proyectil(boca, (PosJugador + Vector3.up * 0.5f - boca).normalized * 13f * r, 0.5f, Tinta); yield return Esperar(0.25f / r); }
+                    break;
+                case "Apofis":         // veneno en arco
+                    Animar("Ataque");
+                    yield return Esperar(0.5f / r);
+                    for (int i = 0; i < 3; i++)
+                    {
+                        Vector3 obj = PosJugador + new Vector3(UnityEngine.Random.Range(-2f, 2f), 0f, UnityEngine.Random.Range(-2f, 2f));
+                        Proyectil(boca, (obj - boca) / 1.1f - 0.5f * Physics.gravity * 1.1f, 0.6f, new Color(0.2f, 0.5f, 0.1f), true);
+                        yield return Esperar(0.3f / r);
+                    }
+                    break;
+                case "Cronos":         // barrido con la hoz, anunciado por un destello
+                    Animar("Ataque");
+                    Peligro(new Vector3(PosJugador.x, SueloBajo(PosJugador) + 0.6f, 0f), new Vector3(3f, 1.2f, arenaMedioZ * 2f), 0.9f / r, 0.4f, new Color(0.9f, 0.85f, 0.6f));
+                    yield return Esperar(1.3f / r);
+                    break;
+                case "Chiyou":         // combinación de lanza, hacha y espada
+                    for (int i = 0; i < 3; i++) { MirarJugador(); Animar("Ataque"); yield return Esperar(0.35f / r); yield return Carga(DentroDeArena(Vector3.MoveTowards(transform.position, new Vector3(PosJugador.x, suelo, PosJugador.z), 4f)), 10f * r); }
+                    break;
+                case "Camazotz":       // picada y chillido: la picada sale del Libro y llega al robot esté donde esté
+                    Animar("Picada");
+                    yield return CargaAerea(transform.position + Vector3.up * 5f, 8f * r);
+                    yield return Esperar(0.4f / r);
+                    Vector3 picada = EnLaArena(PosJugador);
+                    picada.y = SueloBajo(picada);
+                    yield return CargaAerea(picada, 15f * r);
+                    Animar("Chillido");
+                    Empujar(transform.position, 9f, 12f);
+                    yield return Esperar(0.6f / r);
+                    yield return VolverAlLibro(10f * r);
+                    break;
+                case "Tezcatlipoca":   // rayos de humo
+                    for (int i = 0; i < 3; i++) { MirarJugador(); Animar("RayoHumo"); yield return Esperar(0.4f / r); Proyectil(boca, (PosJugador + Vector3.up * 0.5f - boca).normalized * 14f * r, 0.5f, new Color(0.35f, 0.15f, 0.5f)); }
+                    break;
+                default:               // Supay: bolas de fuego y lluvia de rocas
+                    Animar("Llamarada");
+                    yield return Esperar(0.5f / r);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        Vector3 p = i % 2 == 0 ? PosJugador : PuntoAlAzarEnArena();
+                        p.y = SueloBajo(p);
+                        Peligro(p + Vector3.up * 0.05f, new Vector3(2.5f, 0.1f, 2.5f), 0.9f / r, 0.5f, new Color(1f, 0.35f, 0.05f));
+                        Proyectil(p + Vector3.up * 12f, Vector3.down * 13f, 0.9f, new Color(1f, 0.35f, 0.05f));
+                        yield return Esperar(0.35f / r);
+                    }
+                    break;
+            }
+            if (actual == null || actual == masa) Animar("Reposo");   // la vuelta al suelo la hace JefeBase
+        }
+
+        // ---------------- Fase 3: la forma real ----------------
+
+        IEnumerator TurnoFormaReal()
+        {
+            Vector3 centro = posicionInicial - transform.position; centro.y = 0f;
+            if (actual != formaReal || centro.magnitude > 0.5f) yield return VolverAlCentro();
+            MirarJugador();
+            Animar("Golpe");                                         // golpea el Libro y la tinta brota bajo el robot
+            Vector3 bajo = PosJugador; bajo.y = SueloBajo(bajo) + 1f;
+            Peligro(bajo, new Vector3(2.6f, 2f, 2.6f), 0.9f, 0.5f, new Color(0.25f, 0.1f, 0.45f));
+            yield return Esperar(1.4f);
+
+            Animar("Lanzar_Paginas");
+            yield return Esperar(0.6f);
+            for (int i = 0; i < 10; i++)
+            {
+                float a = i * Mathf.PI * 2f / 10f;
+                Vector3 desde = transform.position + new Vector3(Mathf.Cos(a), 1.5f, Mathf.Sin(a)) * 1.5f;
+                Proyectil(desde, (PosJugador + Vector3.up - desde).normalized * 9f + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 3f, 0.45f, new Color(0.88f, 0.82f, 0.68f));
+            }
+            yield return Esperar(1.2f);
+
+            Animar("Pulso");
+            yield return Esperar(0.8f);
+            borrado = Mathf.Min(1f, borrado + 0.25f);
+            OnBorrarInterfaz?.Invoke(borrado);
+            Empujar(transform.position, 8f, 10f);
+            yield return VentanaDeCastigo(ventanaNucleo);          // el núcleo queda al descubierto tras el pulso
+        }
+
+        // Límites de la arena entera (no solo del Libro): para los ataques que salen de él.
+        Vector3 EnLaArena(Vector3 p) => base.DentroDeArena(p, 1f);
+
+        // Si un ataque lo dejó fuera del Libro, sube, vuela por encima hasta el punto del Libro más cercano y se posa.
+        IEnumerator VolverAlLibro(float velocidad)
+        {
+            if (zonaLibro.size.x <= 0f) yield break;
+            Vector3 destino = DentroDeArena(transform.position);
+            if (new Vector2(destino.x - transform.position.x, destino.z - transform.position.z).sqrMagnitude < 0.01f) yield break;
+            float alto = zonaLibro.max.y + 2.5f;
+            Animar("Vuelo_Idle");
+            yield return CargaAerea(new Vector3(transform.position.x, alto, transform.position.z), velocidad);
+            yield return CargaAerea(new Vector3(destino.x, alto, destino.z), velocidad);
+            destino.y = alto;
+            destino.y = SueloBajo(destino);                         // la página bajo él, buscada desde arriba
+            yield return CargaAerea(destino, velocidad);
+        }
+
+        // Suelo bajo un punto (el de la arena o las páginas del Libro): El Olvido está subido al Libro, así que su propia altura
+        // no sirve para colocar los peligros junto al robot.
+        float SueloBajo(Vector3 p)
+        {
+            float y = SueloEn(p, 1f);
+            return float.IsNaN(y) ? suelo : y;
+        }
+
+        // Se derrite en tinta, se hunde en las páginas, reaparece en el centro del Libro (donde empezó) y la forma real se
+        // vuelve a formar.
+        IEnumerator VolverAlCentro()
+        {
+            yield return Derretir(actual);
+            Mostrar(masa, animadorMasa, "OLV_Masa_");
+            Animar("Hundirse");
+            yield return Esperar(0.8f);
+            transform.SetPositionAndRotation(posicionInicial, rotacionInicial);
+            Animar("Surgir");
+            yield return Esperar(0.8f);
+            Mostrar(formaReal, animadorForma, "OLV_Forma_");
+            var t = formaReal.GetComponent<TintaOlvido>();
+            if (t != null) t.Formar(1f);
+            yield return Esperar(1f);
+        }
+
+        void Restaurar()
+        {
+            indice = 0;
+            if (borrado > 0f) { borrado = 0f; OnBorrarInterfaz?.Invoke(0f); }
+            Mostrar(masa, animadorMasa, "OLV_Masa_");
+        }
+
+        protected override void AlReiniciar() => Restaurar();
+        protected override void AlMorir()
+        {
+            borrado = 0f;
+            OnBorrarInterfaz?.Invoke(0f);                          // al vencerlo la interfaz vuelve
+        }
+    }
+}

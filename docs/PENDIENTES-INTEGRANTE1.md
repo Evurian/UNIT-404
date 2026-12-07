@@ -1,5 +1,7 @@
 # Pendientes para el Integrante 1
 
+> Resuelto en la integración con la versión del Integrante 1. Los pendientes vigentes están en `PENDIENTES.md`.
+
 ## Control del robot en 3D (niveles 3 y 4)
 
 **Estado:** pendiente. Detectado al jugar la build integrada. Archivo: `Assets/Integrante1/Scripts/PlayerController.cs`.

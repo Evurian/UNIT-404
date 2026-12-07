@@ -33,8 +33,23 @@ namespace Unit404.Integrante4.Tests
         public void AdaDialogue_HasStartCheckpointAndEndLinePerLevel(int level)
         {
             Assert.IsNotEmpty(AdaDialogue.Start(level));
-            Assert.IsNotEmpty(AdaDialogue.Checkpoint(level));
+            Assert.IsNotEmpty(AdaDialogue.CheckpointHint(level, 1));
+            Assert.IsNotEmpty(AdaDialogue.CheckpointHint(level, 2));
             Assert.IsNotEmpty(AdaDialogue.End(level));
+        }
+
+        // ODD S68: pressing T at checkpoint N shows the hint for the next stretch.
+        [TestCase(1, 1, "Ada: Sube la escalinata del zigurat; el viento empuja de lado.")]
+        [TestCase(1, 2, "Ada: Vence al guardián del zigurat y sube al templo superior.")]
+        [TestCase(2, 1, "Ada: Cruza la sala de columnas; las antorchas queman al tocarlas.")]
+        [TestCase(2, 2, "Ada: Apofis espera en la cámara del Duat. Después, el santuario.")]
+        [TestCase(3, 1, "Ada: Sube la ladera esquivando las rocas y las columnas que caen.")]
+        [TestCase(3, 2, "Ada: Cronos guarda el templo en ruinas. Después, el altar.")]
+        [TestCase(4, 1, "Ada: Recorre el adarve y esquiva las carretas.")]
+        [TestCase(4, 2, "Ada: Chiyou espera en el tramo ancho; la torre del estandarte está detrás.")]
+        public void AdaDialogue_CheckpointHint_NamesTheNextStretch(int level, int checkpoint, string expected)
+        {
+            Assert.AreEqual(expected, AdaDialogue.CheckpointHint(level, checkpoint));
         }
 
         [Test]

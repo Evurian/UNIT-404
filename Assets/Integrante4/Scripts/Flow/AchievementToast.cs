@@ -19,6 +19,10 @@ public class AchievementToast : MonoBehaviour
         badge.gameObject.SetActive(false);
     }
 
+    // Integrante 1's AchievementTracker raises the unlock; the toast shows it (integration contract, GameEvents).
+    void OnEnable() => GameEvents.OnAchievementUnlocked += Show;
+    void OnDisable() => GameEvents.OnAchievementUnlocked -= Show;
+
     public void Show(string achievement)
     {
         if (badge == null) return;

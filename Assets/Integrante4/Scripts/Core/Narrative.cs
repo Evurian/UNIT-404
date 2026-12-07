@@ -25,12 +25,13 @@ namespace Unit404.Integrante4.Core
             "Ada: Grecia. Con la profundidad desbloqueada, puedes volar sobre los barcos. Cuidado con las rocas.",
             "Ada: China. La muralla es larga; los carros y el polvo no perdonan.",
         };
-        static readonly string[] Checkpoints =
+        // Hint for the stretch after each checkpoint, shown in the Ada panel when the player presses T (ODD S68).
+        static readonly string[][] CheckpointHints =
         {
-            "Ada: Punto de control guardado. El guardián del zigurat se acerca.",
-            "Ada: Punto de control guardado. Siento a Apofis en la cámara del Duat.",
-            "Ada: Punto de control guardado. Las ruinas esconden a Cronos.",
-            "Ada: Punto de control guardado. Chiyou espera en el tramo ancho.",
+            new[] { "Ada: Sube la escalinata del zigurat; el viento empuja de lado.", "Ada: Vence al guardián del zigurat y sube al templo superior." },
+            new[] { "Ada: Cruza la sala de columnas; las antorchas queman al tocarlas.", "Ada: Apofis espera en la cámara del Duat. Después, el santuario." },
+            new[] { "Ada: Sube la ladera esquivando las rocas y las columnas que caen.", "Ada: Cronos guarda el templo en ruinas. Después, el altar." },
+            new[] { "Ada: Recorre el adarve y esquiva las carretas.", "Ada: Chiyou espera en el tramo ancho; la torre del estandarte está detrás." },
         };
         static readonly string[] Ends =
         {
@@ -42,7 +43,10 @@ namespace Unit404.Integrante4.Core
         const string Generic = "Ada: Sigamos adelante, UNIT-404.";
 
         public static string Start(int level) => Pick(Starts, level);
-        public static string Checkpoint(int level) => Pick(Checkpoints, level);
+        public static string CheckpointHint(int level, int checkpoint)
+            => level >= 1 && level <= CheckpointHints.Length && checkpoint >= 1 && checkpoint <= CheckpointHints[level - 1].Length
+                ? CheckpointHints[level - 1][checkpoint - 1]
+                : Generic;
         public static string End(int level) => Pick(Ends, level);
 
         static string Pick(string[] lines, int level) => level >= 1 && level <= lines.Length ? lines[level - 1] : Generic;
@@ -50,6 +54,9 @@ namespace Unit404.Integrante4.Core
 
     public static class LevelSummary
     {
+        // Title of the summary sheet (ODD S63): "Nivel N — Cultura".
+        public static string Title(int level) => "Nivel " + level + " — " + CulturePalette.CultureName(level);
+
         public static string Format(int scorePercent, int glyphs, int glyphTotal, float fuel, IEnumerable<string> achievements)
         {
             var sb = new StringBuilder();

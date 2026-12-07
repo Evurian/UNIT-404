@@ -1,7 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 
-// Agrega al prefab de UNIT-404 los componentes de la semana 13 (chips, objetivo, puntos de control, progreso).
+// Agrega al prefab de UNIT-404 los componentes de la semana 13 (chips, objetivo, puntos de control, progreso, logros).
 public static class ActualizarPrefabJugador
 {
     const string PrefabPath = "Assets/Integrante1/Prefabs/UNIT-404.prefab";
@@ -23,6 +23,7 @@ public static class ActualizarPrefabJugador
         added += Ensure<PlayerRespawn>(root);
         added += Ensure<PlayerProgress>(root);
         added += Ensure<ChipFolderUI>(root);
+        added += Ensure<AchievementTracker>(root);
 
         if (added > 0) PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
         PrefabUtility.UnloadPrefabContents(root);

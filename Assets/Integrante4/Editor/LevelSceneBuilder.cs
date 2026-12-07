@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 
 // Generates the grey-box scenes of levels 1 and 2 (final art arrives in week 14).
 // Everything gameplay-related sits on Z = 0; only decorative depth layers use Z > 0.
-public static class LevelSceneBuilder
+public static partial class LevelSceneBuilder
 {
     const string Folder = "Assets/Integrante4/Scenes/";
     const string HudPath = "Assets/Integrante4/Prefabs/HUD.prefab";
@@ -41,7 +41,7 @@ public static class LevelSceneBuilder
         // 1. Orillas del rio (x 0-40): first thrusts, landings, Propulsor rings
         Floor(root, "Suelo_Orilla", 0f, 40f, 0f);
         Pickups(root, "Fragmento", 4f, 36f, 5, 1.5f);
-        Ring(root, 12f, 5f); Ring(root, 20f, 7f); Ring(root, 28f, 6f); Ring(root, 35f, 9f);
+        Ring(root, 12f, 6f);
         Solid(root, "Terraza_Orilla", 24f, 3f, 6f, 1f);
 
         // 2. Calles de la ciudad (x 40-80): first checkpoint and first guards
@@ -58,11 +58,14 @@ public static class LevelSceneBuilder
         for (int i = 0; i < 5; i++) Solid(root, "Terraza_" + (i + 1), 84f + i * 7f, 1f + i * 2f, 6f, 2f);
         Floor(root, "Suelo_Escalinata", 80f, 120f, 0f);
         Wind(root, "Viento_1", 92f, 7f); Wind(root, "Viento_2", 106f, 7f);
-        Pickups(root, "Fragmento", 86f, 118f, 3, 8f);
-        Ring(root, 100f, 9f);
+        // The middle fragment floats 2.5 m above Terraza_4 (top y=8), clear of its corner and >= 2.5 m from the x=99 ring (ODD S65).
+        Pickups(root, "Fragmento", 86f, 86f, 1, 8f);
+        Pickups(root, "Fragmento", 104f, 104f, 1, 10.5f);
+        Pickups(root, "Fragmento", 118f, 118f, 1, 8f);
+        Ring(root, 99f, 11f);
         Tagged(root, "Estaca_1", "Obstaculo", PrimitiveType.Cube, new Vector3(60f, 1f, 0f), new Vector3(0.6f, 2f, 0.6f), false, new Color(0.6f, 0.25f, 0.2f));
         Tagged(root, "Estaca_2", "Obstaculo", PrimitiveType.Cube, new Vector3(112f, 1f, 0f), new Vector3(0.6f, 2f, 0.6f), false, new Color(0.6f, 0.25f, 0.2f));
-        Ring(root, 64f, 6f); Ring(root, 132f, 13f);
+        Ring(root, 62f, 6f); Ring(root, 132f, 13f);
 
         // 4. Cima del zigurat (x 120-160): second checkpoint and Tiamat arena
         Walk(root, "Cima", 140f, 9f, 40f, 2f);
@@ -90,14 +93,14 @@ public static class LevelSceneBuilder
         // 1. Muelle del Nilo (x 0-40)
         Floor(root, "Suelo_Muelle", 0f, 40f, 0f);
         Pickups(root, "Fragmento", 4f, 36f, 5, 1.5f);
-        Ring(root, 14f, 5f); Ring(root, 24f, 7f); Ring(root, 33f, 6f); Ring(root, 38f, 9f);
+        Ring(root, 26f, 6.5f);
         Solid(root, "Bloque_Piedra_1", 20f, 1.5f, 3f, 3f, Wall);
 
         // 2. Patio del templo (x 40-80): first checkpoint, priests and archers
         Floor(root, "Suelo_Patio", 40f, 80f, 0f);
         Solid(root, "Bloque_Piedra_2", 55f, 2f, 3f, 4f, Wall);
         Solid(root, "Bloque_Piedra_3", 68f, 1.5f, 3f, 3f, Wall);
-        Guard(root, "Sacerdote_1", 50f, 1.5f); Guard(root, "Arquero_1", 62f, 5f); Guard(root, "Sacerdote_2", 74f, 1.5f);
+        Guard(root, "Sacerdote_1", 50f, 1.5f); Guard(root, "Arquero_1", 62f, 1.5f); Guard(root, "Sacerdote_2", 74f, 1.5f);
         Pickups(root, "Fragmento", 42f, 78f, 4, 5f);
         Tagged(root, "Checkpoint_1", "Checkpoint", PrimitiveType.Cube, new Vector3(78f, 2f, 0f), new Vector3(1f, 4f, 1f), true);
 
@@ -106,7 +109,7 @@ public static class LevelSceneBuilder
         for (int i = 0; i < 6; i++) Solid(root, "Columna_" + (i + 1), 86f + i * 6f, 4f, 1.5f, 8f, Wall);
         for (int i = 0; i < 4; i++) Tagged(root, "Antorcha_" + (i + 1), "Obstaculo", PrimitiveType.Cube, new Vector3(89f + i * 9f, 3f, 0f), new Vector3(0.6f, 1.2f, 0.6f), false, new Color(0.9f, 0.45f, 0.1f));
         Pickups(root, "Fragmento", 84f, 118f, 3, 8f);
-        Ring(root, 102f, 8f); Ring(root, 62f, 6f); Ring(root, 142f, 6f);
+        Ring(root, 102f, 12f); Ring(root, 62f, 9.5f); Ring(root, 142f, 6f);
 
         // 4. Camara del Duat (x 120-160): second checkpoint and Apophis arena
         Walk(root, "CamaraDuat", 140f, -0.5f, 40f, 1f);
@@ -136,7 +139,7 @@ public static class LevelSceneBuilder
         // Three large ships on alternating sides, each leaving a 4 m lane to fly around it (L80).
         for (int i = 0; i < 3; i++) Ship(root, i + 1, 17f + i * 9f, i % 2 == 0 ? -1f : 1f);
         Pickups(root, "Fragmento", 14f, 38f, 5, 3f);
-        Ring(root, 22f, 4f); Ring(root, 30f, 5f); Ring(root, 38f, 6f);
+        Ring(root, 31f, 7f);
 
         // 2. Agora (x 40-80): first checkpoint, first hoplites
         Floor(root, "Suelo_Agora", 40f, 80f, 0f);
@@ -171,7 +174,7 @@ public static class LevelSceneBuilder
         Tagged(root, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(124f, 11f, 0f), new Vector3(1f, 4f, 1f), true);
         Tagged(root, "Cronos", "Jefe", PrimitiveType.Capsule, new Vector3(150f, 12.5f, 0f), new Vector3(3f, 3f, 3f), false);
         Pickups(root, "Fragmento", 126f, 156f, 3, 11.5f);
-        Ring(root, 62f, 6f); Ring(root, 110f, 10.5f); Ring(root, 134f, 14f);
+        Ring(root, 62f, 6f); Ring(root, 107f, 11f); Ring(root, 134f, 15.5f);
 
         // 5. Altar (x 160-190): arrival portal
         Walk(root, "Altar", 175f, 9f, 30f, 2f);
@@ -200,6 +203,8 @@ public static class LevelSceneBuilder
     }
 
     // ---------------- Level 4: China (3D flight) ----------------
+    const float LaderaZ = 5.5f;
+
     public static void BuildLevel4()
     {
         pathDepth = 8f;
@@ -207,11 +212,12 @@ public static class LevelSceneBuilder
         Transform root = new GameObject("Nivel").transform;
 
         // 1. Paso de montaña (x 0-40): flight between hillsides to the wall
-        Solid(root, "Ladera_Izq", 20f, 6f, 40f, 12f, Ground, -9f);
-        Solid(root, "Ladera_Der", 20f, 6f, 40f, 12f, Ground, 9f);
+        // The hillside walls hug the 8 m path (ODD arte-hud S14): inner faces at z +-4.5, flush with the paifang lintels.
+        Solid(root, "Ladera_Izq", 20f, 6f, 40f, 12f, Ground, -LaderaZ);
+        Solid(root, "Ladera_Der", 20f, 6f, 40f, 12f, Ground, LaderaZ);
         Floor(root, "Suelo_Paso", 0f, 40f, 0f);
         Pickups(root, "Fragmento", 4f, 38f, 5, 4f);
-        Ring(root, 14f, 5f); Ring(root, 26f, 7f); Ring(root, 38f, 8f);
+        Ring(root, 26f, 7.5f);
 
         // 2. Primera torre (x 40-80): first checkpoint, crossbow soldiers on towers
         Floor(root, "Suelo_Torre", 40f, 80f, 0f);
@@ -240,7 +246,7 @@ public static class LevelSceneBuilder
         Tagged(root, "Chiyou", "Jefe", PrimitiveType.Capsule, new Vector3(150f, 8.5f, 0f), new Vector3(3f, 3f, 3f), false);
         Solid(root, "Mastil_1", 130f, 9f, 0.5f, 8f, Wall);
         Pickups(root, "Fragmento", 126f, 156f, 3, 8f);
-        Ring(root, 60f, 10f); Ring(root, 104f, 10f); Ring(root, 142f, 10f);
+        Ring(root, 60f, 10.5f); Ring(root, 104f, 11f); Ring(root, 142f, 12f);
 
         // 5. Torre del estandarte (x 160-190): the wall climbs to the tower top (6 -> 12, ODD S40), arrival portal
         Rampa(root, "Rampa_Torre", 168f, 6f, 16f, 6f);
@@ -293,6 +299,105 @@ public static class LevelSceneBuilder
         }
     }
 
+    // Transitions 5-8: Integrante 3's finished level scenes, copied without gameplay or interface, with the same
+    // camera flight (ODD integracion T10). The original scenes are not touched.
+    [MenuItem("UNIT-404/Integrante 4/Crear cinematicas de transicion (niveles 5-8)")]
+    public static void BuildCinematics5to8()
+    {
+        string[] sources = { "Nivel5_Mayas", "Nivel6_Aztecas", "Nivel7_Incas", "Nivel8_Archivo" };
+        for (int level = 5; level <= 8; level++)
+        {
+            string source = sources[level - 5];
+            string path = FlowSceneBuilder.ScenePath(source);
+            Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+            cinematicName = Unit404.Integrante4.Core.CinematicScript.SceneName(level);
+            try
+            {
+                StripLevelOfIntegrante3();
+                MeasureLevel();
+                AddCinematicFlight(level, true);
+                EditorSceneManager.SaveScene(scene, Folder + cinematicName + ".unity");
+            }
+            finally { cinematicName = null; }
+        }
+    }
+
+    // Interface pieces of Integrante 4 that Integrante 3's builder does not add (ODD integracion T11): minimap picture,
+    // "Sistema caído" screen wired to the checkpoints and the arena door, boss life bar. Idempotent per scene.
+    [MenuItem("UNIT-404/Integrante 4/Completar interfaz de niveles 5-8")]
+    public static void CompleteInterfaceOfLevels5to8()
+    {
+        string[] names = { "Nivel5_Mayas", "Nivel6_Aztecas", "Nivel7_Incas", "Nivel8_Archivo" };
+        for (int level = 5; level <= 8; level++)
+        {
+            Scene scene = EditorSceneManager.OpenScene(FlowSceneBuilder.ScenePath(names[level - 5]), OpenSceneMode.Single);
+            MeasureLevel();
+            if (Object.FindFirstObjectByType<MinimapSource>() == null) BakeMinimap(level, true);
+            if (Object.FindFirstObjectByType<FallScreen>() == null)
+            {
+                var screen = FlowSceneBuilder.AddFallScreen(level);
+                screen.playerStart = GameObject.Find("PlayerStart").transform;
+                screen.checkpoints = GameObject.FindGameObjectsWithTag("Checkpoint").Select(c => c.transform).OrderBy(c => c.position.x).ToArray();
+                screen.arenaStartX = ArenaStartX;
+                screen.arenaEndX = ArenaEndX;
+                var door = new GameObject("PuertaArena").transform;
+                door.position = new Vector3(ArenaStartX + 2f, SurfaceTop(GameObject.Find("Nivel").transform, ArenaStartX + 2f) + 1f, 0f);
+                screen.arenaDoor = door;
+                var pause = Object.FindFirstObjectByType<PauseMenu>();
+                if (pause != null) pause.fallScreen = screen;
+            }
+            var hud = GameObject.Find("HUD");
+            CanvasGroup group = null;
+            if (hud != null)
+            {
+                group = hud.GetComponent<CanvasGroup>();
+                if (group == null) group = hud.AddComponent<CanvasGroup>();   // not `??`: Unity's fake null
+            }
+            var bar = Object.FindFirstObjectByType<BossBarView>();
+            if (bar == null) FlowSceneBuilder.AddBossBar(level, group);
+            else bar.interfaceGroup = group;
+            EditorSceneManager.SaveScene(scene);
+        }
+    }
+
+    // In 3D the glyph tablets face along the route like the ring hoops (ODD integracion T17); Integrante 3's builder
+    // leaves them facing the side camera, so the scenes are fixed here without touching their builder.
+    [MenuItem("UNIT-404/Integrante 4/Girar glifos de niveles 5-8")]
+    public static void FaceGlyphsOfLevels5to8()
+    {
+        foreach (string name in new[] { "Nivel5_Mayas", "Nivel6_Aztecas", "Nivel7_Incas", "Nivel8_Archivo" })
+        {
+            Scene scene = EditorSceneManager.OpenScene(FlowSceneBuilder.ScenePath(name), OpenSceneMode.Single);
+            foreach (var glyph in GameObject.FindGameObjectsWithTag("Glifo")) glyph.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            EditorSceneManager.SaveScene(scene);
+        }
+    }
+
+    static void StripLevelOfIntegrante3()
+    {
+        foreach (string tag in new[] { "Player", "Fragmento", "Propulsor", "Glifo", "Checkpoint", "Observador", "Jefe", "Enemigo" })
+            foreach (var go in GameObject.FindGameObjectsWithTag(tag)) Object.DestroyImmediate(go);
+        foreach (string name in new[] { "UNIT-404", "PlayerStart", "LevelSettings", "Limites", "HUD", "PausaCanvas", "PauseMenu",
+                                         "NarradorCanvas", "LevelNarrator", "AchievementToast", "PostProceso_Arena", "Brasas_Arena", "AmbienteArena" })
+        {
+            var go = GameObject.Find(name);
+            if (go != null) Object.DestroyImmediate(go);
+        }
+        foreach (var behaviour in Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+            if (behaviour != null && (behaviour.GetType().Name == "ZonaCaida" || behaviour.GetType().Name.StartsWith("Jefe")
+                || behaviour.GetType().Name == "FallScreen")) Object.DestroyImmediate(behaviour.gameObject);
+        foreach (var mono in Camera.main.GetComponents<MonoBehaviour>())
+            if (mono != null && mono.GetType().Name != "UniversalAdditionalCameraData") Object.DestroyImmediate(mono);
+    }
+
+    static void MeasureLevel()
+    {
+        Physics.SyncTransforms();
+        bool any = false;
+        foreach (var c in GameObject.Find("Nivel").GetComponentsInChildren<Collider>())
+            if (!any) { levelBounds = c.bounds; any = true; } else levelBounds.Encapsulate(c.bounds);
+    }
+
     static void StripGameplay()
     {
         foreach (string tag in new[] { "Player", "Fragmento", "Propulsor", "Glifo", "Checkpoint", "Observador", "Jefe" })
@@ -304,7 +409,7 @@ public static class LevelSceneBuilder
             if (go != null) Object.DestroyImmediate(go);
         }
         foreach (var follow in Camera.main.GetComponents<MonoBehaviour>())
-            if (follow is SideCameraFollow || follow is ThirdPersonCamera) Object.DestroyImmediate(follow);
+            if (follow is SideCameraFollow || follow is ThirdPersonCamera || follow is CorridorCameraGuard) Object.DestroyImmediate(follow);
     }
 
     // Five keys: a high crane shot over the start, three passes along the route, a rise over the portal.
@@ -387,6 +492,7 @@ public static class LevelSceneBuilder
         Backdrop(name[5] - '0', freeDepth);
         ApplyPalette(name[5] - '0');
         CultureDayLook(name[5] - '0', freeDepth ? 8f : 2f);
+        ArtPass(name[5] - '0', freeDepth);
 
         if (cinematicName != null)
         {
@@ -396,6 +502,8 @@ public static class LevelSceneBuilder
             return;
         }
 
+        BakeMinimap(name[5] - '0', freeDepth);
+
         var hud = AssetDatabase.LoadAssetAtPath<GameObject>(HudPath);
         if (hud != null) PrefabUtility.InstantiatePrefab(hud);
         FlowSceneBuilder.AddPauseMenu().fallScreen = Object.FindFirstObjectByType<FallScreen>();
@@ -404,6 +512,92 @@ public static class LevelSceneBuilder
         FlowSceneBuilder.AddNarrator(level, Unit404.Integrante4.Core.SceneFlow.Next(name));
 
         EditorSceneManager.SaveScene(scene, Folder + name + ".unity");
+    }
+
+    // ---- Minimap picture (ODD S64, T63): orthographic render of the finished level (side view in 2.5D, top view in 3D)
+    // saved as a sprite, plus a MinimapSource with the world rectangle it covers. Needs a GPU (run without -nographics). ----
+    const string MinimapFolder = "Assets/Integrante4/Art/Minimap/";
+    const float MinimapPixelsPerMeter = 10f, MinimapEndMargin = 12f, MinimapHalfDepth = 32f;
+
+    static void BakeMinimap(int level, bool topView)
+    {
+        Vector3 start = GameObject.Find("PlayerStart").transform.position;
+        Vector3 portal = GameObject.Find("PortalLlegada").transform.position;
+        float x0 = start.x - MinimapEndMargin, x1 = portal.x + MinimapEndMargin;
+        // levelBounds wraps every collider under "Nivel" (PlayBounds): side view from just under the floors to above the
+        // highest piece; top view a wide strip with the near and mid backdrops (shores, hills, temples) on both sides.
+        float v0 = topView ? -MinimapHalfDepth : Mathf.Max(levelBounds.min.y - 2f, -6f);
+        float v1 = topView ? MinimapHalfDepth : levelBounds.max.y + 6f;
+        int width = Mathf.RoundToInt((x1 - x0) * MinimapPixelsPerMeter), height = Mathf.RoundToInt((v1 - v0) * MinimapPixelsPerMeter);
+        // Snap the world rectangle to whole pixels so icons land exactly on the picture.
+        x1 = x0 + width / MinimapPixelsPerMeter;
+        v1 = v0 + height / MinimapPixelsPerMeter;
+
+        var camGo = new GameObject("MinimapaCamara");
+        var cam = camGo.AddComponent<Camera>();
+        cam.orthographic = true;
+        cam.orthographicSize = (v1 - v0) / 2f;
+        cam.aspect = (x1 - x0) / (v1 - v0);
+        cam.nearClipPlane = 0.3f;
+        cam.farClipPlane = 600f;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = topView ? new Color(0.2f, 0.17f, 0.12f) : Camera.main.backgroundColor;
+        cam.cullingMask = ~(1 << LayerMask.NameToLayer("UI"));
+        if (topView) camGo.transform.SetPositionAndRotation(new Vector3((x0 + x1) / 2f, levelBounds.max.y + 50f, (v0 + v1) / 2f), Quaternion.Euler(90f, 0f, 0f));
+        else camGo.transform.SetPositionAndRotation(new Vector3((x0 + x1) / 2f, (v0 + v1) / 2f, -150f), Quaternion.identity);
+
+        // Only the terrain goes into the picture: the player, pickups, rings, guards, the boss and the terminals change
+        // during play, so MinimapView draws them as icons. Fog stays out too.
+        var hidden = new System.Collections.Generic.List<Renderer>();
+        foreach (string tag in new[] { "Player", "Fragmento", "Propulsor", "Glifo", "Observador", "Jefe", "Checkpoint" })
+            foreach (var go in GameObject.FindGameObjectsWithTag(tag))
+                foreach (var r in go.GetComponentsInChildren<Renderer>())
+                    if (r.enabled) { r.enabled = false; hidden.Add(r); }
+        bool fog = RenderSettings.fog;
+        RenderSettings.fog = false;
+        // decorative layers added by the art pass (foreground, shadows, sky, motes) would hide or smear the terrain picture
+        var decor = new System.Collections.Generic.List<GameObject>();
+        foreach (string decorName in new[] { "PrimerPlano", "Atmosfera", "Atmosfera_Suelo", "Atmosfera_Sombras" })
+        {
+            var d = GameObject.Find(decorName);
+            if (d != null && d.activeSelf) { d.SetActive(false); decor.Add(d); }
+        }
+
+        var rt = new RenderTexture(width, height, 24) { antiAliasing = 4 };
+        cam.targetTexture = rt;
+        cam.Render();
+        cam.targetTexture = null;
+        RenderTexture.active = rt;
+        var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+        tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+        tex.Apply();
+        RenderTexture.active = null;
+
+        RenderSettings.fog = fog;
+        foreach (var r in hidden) r.enabled = true;
+        foreach (var d in decor) d.SetActive(true);
+        Object.DestroyImmediate(camGo);
+        rt.Release();
+
+        System.IO.Directory.CreateDirectory(MinimapFolder);
+        string path = MinimapFolder + "Minimapa_Nivel" + level + ".png";
+        System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
+        Object.DestroyImmediate(tex);
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        importer.textureType = TextureImporterType.Sprite;
+        importer.spriteImportMode = SpriteImportMode.Single;
+        importer.mipmapEnabled = false;
+        importer.maxTextureSize = 4096;
+        importer.textureCompression = TextureImporterCompression.CompressedHQ;
+        importer.SaveAndReimport();
+
+        var source = new GameObject("MinimapaFuente").AddComponent<MinimapSource>();
+        source.map = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        source.worldMin = new Vector2(x0, v0);
+        source.worldMax = new Vector2(x1, v1);
+        source.topView = topView;
+        source.level = level;
     }
 
     // ---- Play-area bounds (ODD S25, T25): six invisible solid boxes around everything the level holds ----
@@ -616,6 +810,7 @@ public static class LevelSceneBuilder
         color.postExposure.Override(0.1f);
         color.contrast.Override(6f);
         color.saturation.Override(8f);
+        Grade(level, profile, color); // ODD T5: each culture its own colour grade
         foreach (var c in profile.components) AssetDatabase.AddObjectToAsset(c, profile);
         EditorUtility.SetDirty(profile);
         return profile;
@@ -688,7 +883,7 @@ public static class LevelSceneBuilder
         foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
         {
             string tag = r.gameObject.tag;
-            bool accented = tag == "Fragmento" || tag == "Propulsor" || tag == "Glifo" || tag == "Checkpoint" || r.gameObject.name == "PortalLlegada" || r.gameObject.name == "PortalFaro";
+            bool accented = tag == "Fragmento" || r.gameObject.name == "AroVisual" || tag == "Glifo" || tag == "Checkpoint" || r.gameObject.name == "PortalLlegada" || r.gameObject.name == "PortalFaro" || r.gameObject.name == "CirculoLlegada";
             if (accented)
             {
                 var m = Mat(accent);
@@ -872,7 +1067,11 @@ public static class LevelSceneBuilder
                     for (int iz = 0; iz < nz; iz++)
                     {
                         var local = new Vector3((ix + 0.5f) / nx - 0.5f, -0.5f, (iz + 0.5f) / nz - 0.5f);
-                        Place(prefab, block, material, scale, block.position + block.rotation * Vector3.Scale(local, size));
+                        Vector3 at = block.position + block.rotation * Vector3.Scale(local, size);
+                        // ODD T4: no two neighbouring slabs look alike: a tint variant by position, and half of them turned round
+                        int variant = Mathf.Abs(Mathf.RoundToInt(at.x * 0.25f) * 7 + Mathf.RoundToInt(at.z * 0.5f) * 13 + ix * 3 + iz) % 4;
+                        var kit = Place(prefab, block, arena ? material : KitVariant(material, folder, maps, variant), scale, at);
+                        if ((ix + iz + Mathf.RoundToInt(at.x)) % 2 == 1) kit.transform.rotation *= Quaternion.Euler(0f, 180f, 0f);
                     }
             }
             else if (piece == "wall" && size.x > nominal.x * 1.5f)
@@ -904,10 +1103,10 @@ public static class LevelSceneBuilder
         switch (go.tag)
         {
             case "Fragmento": return "crystal";
-            case "Propulsor": return "ring";
             case "Glifo": return "tablet";
             case "Checkpoint": return "checkpoint";
         }
+        if (go.name == "AroVisual") return "ring";
         if (go.name.StartsWith("Estaca_")) return "stake";
         if (go.name.StartsWith("Antorcha_")) return "torch";
         if (go.name.StartsWith("ColumnaCaida_")) return "drum";
@@ -1000,7 +1199,7 @@ public static class LevelSceneBuilder
 
     // Ground of the culture out to the horizon (ODD S39, T40): seen between and beyond the backdrop strips instead of
     // the sky's empty lower half. Under the far strips and the fall zone top, without a collider (never reached, S18).
-    static readonly string[] TerrainHex = { "#B48F5C", "#CDAE78", "#2A64A0", "#5F7A44" }; // river plain, desert, Aegean sea, hills
+    static readonly string[] TerrainHex = { "#B48F5C", "#CDAE78", "#4A8CB4", "#5F7A44" }; // river plain, desert, Aegean sea, hills
     static void Terrain(Transform root, int level)
     {
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -1014,6 +1213,7 @@ public static class LevelSceneBuilder
         ColorUtility.TryParseHtmlString(TerrainHex[level - 1], out Color c);
         var m = Mat(c);
         m.SetFloat("_Smoothness", level == 3 ? 0.6f : 0f);
+        if (level == 3) WaterSurface(m, new Vector2(x1 - x0, 900f)); // ODD T3/T12: streaked sea instead of a flat blue plane
         var r = go.GetComponent<MeshRenderer>();
         r.sharedMaterial = m;
         r.shadowCastingMode = ShadowCastingMode.Off;
@@ -1139,7 +1339,7 @@ public static class LevelSceneBuilder
                 float back = ApronZ0 + ApronDepth - 0.3f;
                 float zc = DecoFront + size.z / 2f + (float)rnd.NextDouble() * Mathf.Max(0f, back - DecoFront - size.z);
                 Deco(root, culture, prefix, kind, new Vector3(cx, b.max.y - ApronDrop, zc), size, Mathf.Lerp(-6f, 6f, (float)rnd.NextDouble()));
-                x = cx + size.x / 2f + Mathf.Lerp(0.6f, 3f, (float)rnd.NextDouble());
+                x = cx + size.x / 2f + Mathf.Lerp(0.3f, 1.9f, (float)rnd.NextDouble()); // denser dressing (ODD T4)
             }
         }
     }
@@ -1312,10 +1512,22 @@ public static class LevelSceneBuilder
 
     static void Ring(Transform p, float x, float y)
     {
-        var go = Make(p, "AnilloPropulsor_" + x.ToString("0"), PrimitiveType.Cylinder, new Vector3(x, y, 0f), new Vector3(2.5f, 0.15f, 2.5f), new Color(1f, 0.6f, 0.1f), "Coleccionable");
-        go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+        // Root: sphere trigger whose up is the push direction (ODD S51). Child: the hoop, which never turns (S55).
+        var go = new GameObject("AnilloPropulsor_" + x.ToString("0"));
+        go.transform.SetParent(p, false);
+        go.transform.position = new Vector3(x, y, 0f);
+        go.transform.up = Vector3.right;
+        go.layer = Layer("Coleccionable");
         SetTag(go, "Propulsor");
-        go.GetComponent<Collider>().isTrigger = true;
+        var trigger = go.AddComponent<SphereCollider>();
+        trigger.radius = 1.25f;
+        trigger.isTrigger = true;
+
+        var hoop = Make(go.transform, "AroVisual", PrimitiveType.Cylinder, go.transform.position, new Vector3(2.5f, 0.15f, 2.5f), new Color(1f, 0.6f, 0.1f), "Coleccionable");
+        Object.DestroyImmediate(hoop.GetComponent<Collider>());
+        // 2.5D: the hoop faces the side camera; 3D: it faces along the route.
+        hoop.transform.rotation = pathDepth > 2f ? Quaternion.Euler(0f, 0f, -90f) : Quaternion.Euler(90f, 0f, 0f);
+        go.AddComponent<PropulsorRing>().visual = hoop.transform;
     }
 
     // Arrival pad: a solid flat Plataforma, because Integrante 1 completes the level in OnCollisionEnter (speed < 3, upright).
@@ -1326,6 +1538,20 @@ public static class LevelSceneBuilder
         Tagged(p, "PortalLlegada", "Plataforma", PrimitiveType.Cube, new Vector3(x, floorTopY - 0.18f, 0f), new Vector3(6f, 0.4f, pathDepth), false);
         var beacon = Make(p, "PortalFaro", PrimitiveType.Cube, new Vector3(x, floorTopY + 3.2f, 0f), new Vector3(0.4f, 5.6f, 0.4f), Color.white, "Default");
         Object.DestroyImmediate(beacon.GetComponent<Collider>());
+
+        // Arrival zone (ODD S62, T61): entering the middle of the temple top completes the level, no speed or tilt condition.
+        // A glowing disc (only a mark, no collider) shows the spot; ApplyPalette gives it the culture accent.
+        var zone = new GameObject("ZonaLlegada");
+        zone.transform.SetParent(p, false);
+        zone.transform.position = new Vector3(x, floorTopY + 2.5f, 0f);
+        zone.layer = Layer("Entorno");
+        var box = zone.AddComponent<BoxCollider>();
+        box.isTrigger = true;
+        box.size = new Vector3(6f, 5f, pathDepth);
+        zone.AddComponent<ArrivalZone>();
+        var circle = Make(p, "CirculoLlegada", PrimitiveType.Cylinder, new Vector3(x, floorTopY + 0.05f, 0f),
+            new Vector3(5f, 0.02f, Mathf.Min(5f, pathDepth)), Color.white, "Default");
+        Object.DestroyImmediate(circle.GetComponent<Collider>());
     }
 
     // Harbour ship (L80, L82): the kit ship (kits.py: length 6, hull beam 3 and height 0.8, low bow and stern posts up to
@@ -1374,6 +1600,8 @@ public static class LevelSceneBuilder
             var go = Make(p, label + "_" + (i + 1), PrimitiveType.Cube, new Vector3(xs[i], ys[i], 0f), new Vector3(0.7f, 1f, 0.2f), new Color(0.95f, 0.9f, 0.6f), "Coleccionable");
             SetTag(go, "Glifo");
             go.GetComponent<Collider>().isTrigger = true;
+            // 3D (ODD S19): the tablet faces along the route like the ring hoops (S55); 2.5D keeps facing the side camera.
+            if (pathDepth > 2f) go.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
         }
     }
 

@@ -26,14 +26,18 @@ public class PulseProjectile : MonoBehaviour
             var mesh = Instantiate(visual, go.transform);
             mesh.transform.localPosition = Vector3.zero;
             mesh.transform.localRotation = Quaternion.identity;
-            foreach (var c in mesh.GetComponentsInChildren<Collider>()) Destroy(c);
+            foreach (var c in mesh.GetComponentsInChildren<Collider>()) { c.enabled = false; Destroy(c); }
             foreach (var mr in mesh.GetComponentsInChildren<Renderer>()) mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
         else
         {
             go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             go.name = "Pulso";
-            Object.Destroy(go.GetComponent<Collider>());
+            // Desactivado ya: Destroy espera al final del cuadro y, si el pulso avanza antes, su
+            // SphereCast choca con su propio collider y desaparece sin hacer dano.
+            var propio = go.GetComponent<Collider>();
+            propio.enabled = false;
+            Object.Destroy(propio);
             go.transform.localScale = Vector3.one * 0.35f;
             var r = go.GetComponent<Renderer>();
             r.material.color = new Color(0.3f, 1f, 1f);
@@ -75,7 +79,9 @@ public class PulseProjectile : MonoBehaviour
             bool damaged = ChipDamage.Apply(hit.collider, damage);
             if (damaged || !hit.collider.isTrigger)
             {
-                ChipFx.Sphere(hit.point, 0.4f, new Color(0.3f, 1f, 1f), 0.1f);
+                Vector3 at = hit.point == Vector3.zero ? transform.position : hit.point;   // punto 0 si ya estaba dentro
+                ImpactBurst.Spawn(at, direction, new Color(0.3f, 1f, 1f));
+                if (damaged) HitReaction.Play(hit.collider, direction);
                 Destroy(gameObject);
                 return;
             }

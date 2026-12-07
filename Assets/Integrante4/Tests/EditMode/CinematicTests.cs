@@ -13,6 +13,10 @@ namespace Unit404.Integrante4.Tests
         [TestCase(2, "Transicion2_Egipto", "Nivel 2 — Egipto")]
         [TestCase(3, "Transicion3_Grecia", "Nivel 3 — Grecia")]
         [TestCase(4, "Transicion4_China", "Nivel 4 — China")]
+        [TestCase(5, "Transicion5_Mayas", "Nivel 5 — Mayas")]
+        [TestCase(6, "Transicion6_Aztecas", "Nivel 6 — Aztecas")]
+        [TestCase(7, "Transicion7_Incas", "Nivel 7 — Incas")]
+        [TestCase(8, "Transicion8_Archivo", "Nivel 8 — Archivo")]
         public void CinematicScript_NamesTitleAndSubtitles(int level, string scene, string title)
         {
             Assert.AreEqual(scene, CinematicScript.SceneName(level));
@@ -77,6 +81,10 @@ namespace Unit404.Integrante4.Tests
         [TestCase(2)]
         [TestCase(3)]
         [TestCase(4)]
+        [TestCase(5)]
+        [TestCase(6)]
+        [TestCase(7)]
+        [TestCase(8)]
         public void CinematicScene_FliesOverTheNextCultureWithoutGameplay(int level)
         {
             string name = CinematicScript.SceneName(level);
@@ -91,8 +99,12 @@ namespace Unit404.Integrante4.Tests
             foreach (string field in new[] { "title", "subtitle", "fade" })
                 Assert.IsNotNull(type.GetField(field).GetValue(director), field);
             Assert.IsNotNull(Camera.main, "camera");
-            Assert.IsNotNull(GameObject.Find("Terreno"), "culture ground");
-            Assert.Greater(GameObject.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t => t.name.StartsWith("Paisaje_")), 3, "backdrops");
+            if (level <= 4)
+            {
+                Assert.IsNotNull(GameObject.Find("Terreno"), "culture ground");
+                Assert.Greater(GameObject.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t => t.name.StartsWith("Paisaje_")), 3, "backdrops");
+            }
+            else Assert.IsNotNull(GameObject.Find("Paisaje"), "backdrops of Integrante 3");
             Assert.Greater(GameObject.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t => t.name.StartsWith("Kit_") || t.GetComponent<MeshRenderer>() != null), 20, "level scenery");
             foreach (string tag in new[] { "Player", "Fragmento", "Propulsor", "Glifo", "Checkpoint", "Observador", "Jefe" })
                 Assert.AreEqual(0, GameObject.FindGameObjectsWithTag(tag).Length, tag + " left in the cinematic");

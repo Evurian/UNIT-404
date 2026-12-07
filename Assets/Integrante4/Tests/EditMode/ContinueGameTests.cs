@@ -18,8 +18,9 @@ namespace Unit404.Integrante4.Tests
         [TestCase(1, "Nivel1_Mesopotamia")]
         [TestCase(3, "Nivel3_Grecia")]
         [TestCase(4, "Nivel4_China")]
-        [TestCase(5, "Despedida")]   // levels 5-8 are not in the story yet: go on after the last one
-        [TestCase(8, "Despedida")]
+        [TestCase(5, "Nivel5_Mayas")]
+        [TestCase(8, "Nivel8_Archivo")]
+        [TestCase(9, "Despedida")]   // a level past the last one goes on to what follows the story levels
         public void ContinueScene_OpensTheLevelOrWhatFollowsTheLastOne(int nextLevel, string expected)
         {
             Assert.AreEqual(expected, SceneFlow.ContinueScene(nextLevel));
