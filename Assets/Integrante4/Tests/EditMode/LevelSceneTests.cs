@@ -100,6 +100,26 @@ namespace Unit404.Integrante4.Tests
             Assert.GreaterOrEqual(GameObject.FindGameObjectsWithTag("Fragmento").Count(f => Mathf.Abs(f.transform.position.z) >= 6f), 2);
         }
 
+        // ODD S19 / T25: glyph tablets face along the level in the 3D levels (like the ring hoops, S55) and keep facing the
+        // side camera in the 2.5D ones: the thin axis of the tablet runs along +X in 3D and along Z in 2.5D.
+        [TestCase("Nivel1_Mesopotamia", false)]
+        [TestCase("Nivel2_Egipto", false)]
+        [TestCase("Nivel3_Grecia", true)]
+        [TestCase("Nivel4_China", true)]
+        public void Glyphs_FaceAlongTheLevelIn3D_AndTheSideCameraIn25D(string sceneName, bool facesAlongLevel)
+        {
+            Open(sceneName);
+            var glyphs = GameObject.FindGameObjectsWithTag("Glifo");
+            Assert.AreEqual(8, glyphs.Length);
+            foreach (var g in glyphs)
+            {
+                Vector3 size = g.GetComponent<Collider>().bounds.size;
+                if (facesAlongLevel) Assert.Less(size.x, size.z, g.name + " thin axis along +X");
+                else Assert.Greater(size.x, size.z, g.name + " thin axis along Z");
+                Assert.IsTrue(g.GetComponent<Collider>().isTrigger, g.name + " stays a trigger");
+            }
+        }
+
         [TestCase("Nivel1_Mesopotamia")]
         [TestCase("Nivel2_Egipto")]
         [TestCase("Nivel3_Grecia")]

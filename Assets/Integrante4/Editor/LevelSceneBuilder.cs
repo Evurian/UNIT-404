@@ -1501,6 +1501,8 @@ public static partial class LevelSceneBuilder
             var go = Make(p, label + "_" + (i + 1), PrimitiveType.Cube, new Vector3(xs[i], ys[i], 0f), new Vector3(0.7f, 1f, 0.2f), new Color(0.95f, 0.9f, 0.6f), "Coleccionable");
             SetTag(go, "Glifo");
             go.GetComponent<Collider>().isTrigger = true;
+            // 3D (ODD S19): the tablet faces along the route like the ring hoops (S55); 2.5D keeps facing the side camera.
+            if (pathDepth > 2f) go.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
         }
     }
 
