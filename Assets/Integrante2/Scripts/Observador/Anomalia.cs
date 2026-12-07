@@ -26,6 +26,7 @@ public static class Anomalia
 
         Valor = Mathf.Min(Maximo, Valor + cantidad);
         OnAnomaliaCambiada?.Invoke(Valor);
+        GameEvents.RaiseAnomalyChanged(Valor);   // HUD del Integrante 4 (integracion): misma escala de 0 a 100
 
         if (Valor < Maximo) return;
 
@@ -46,6 +47,7 @@ public static class Anomalia
         Valor = 0f;
         EnRitual = false;
         OnAnomaliaCambiada?.Invoke(Valor);
+        GameEvents.RaiseAnomalyChanged(Valor);
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
