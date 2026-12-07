@@ -38,6 +38,8 @@ namespace Unit404.Integrante3.Jefes
             new Forma { guardian = "Chiyou" }, new Forma { guardian = "Camazotz" }, new Forma { guardian = "Tezcatlipoca" }, new Forma { guardian = "Supay" },
         };
         public float ventanaNucleo = 2f;
+        [Tooltip("Alto de la forma real (fase 3), en metros: la del constructor. El collider crece con ella.")]
+        public float altoFormaReal = 6.5f;
         public float velocidadFase2 = 1.5f;
         [Tooltip("Zona del Libro gigante: El Olvido pelea sobre él y no se baja (sus ataques sí llegan a toda la arena).")]
         public Bounds zonaLibro;
@@ -50,6 +52,8 @@ namespace Unit404.Integrante3.Jefes
         static readonly Color ColorTiamat = new Color(0.15f, 0.5f, 0.95f), ColorApofis = new Color(0.35f, 0.85f, 0.15f),
             ColorTezcatlipoca = new Color(0.6f, 0.25f, 0.95f), ColorSupay = new Color(1f, 0.38f, 0.06f), ColorPagina = new Color(1f, 0.85f, 0.6f);
         TintaAtaques efectos;
+        CapsuleCollider cuerpo;
+        float altoBase, radioBase;
 
         string prefijo = "OLV_Masa_";
         int indice;
@@ -62,6 +66,8 @@ namespace Unit404.Integrante3.Jefes
         {
             base.Awake();
             efectos = GetComponent<TintaAtaques>();
+            cuerpo = GetComponent<CapsuleCollider>();
+            if (cuerpo != null) { altoBase = cuerpo.height; radioBase = cuerpo.radius; }
             foreach (var f in formas)
                 if (f.modelo != null) { f.animador = f.modelo.GetComponentInChildren<Animator>(); f.modelo.SetActive(false); }
             if (formaReal != null) formaReal.SetActive(false);
@@ -129,6 +135,11 @@ namespace Unit404.Integrante3.Jefes
             actual = modelo;
             animator = anim;
             prefijo = pref;
+            if (cuerpo != null && altoBase > 0f)                     // la forma real es más grande: su collider también
+            {
+                float k = modelo != null && modelo == formaReal ? altoFormaReal / altoBase : 1f;
+                cuerpo.height = altoBase * k; cuerpo.radius = radioBase * Mathf.Sqrt(k); cuerpo.center = Vector3.up * cuerpo.height / 2f;
+            }
         }
 
         // ---------------- Ataque característico de cada guardián, hecho de tinta ----------------
@@ -210,7 +221,7 @@ namespace Unit404.Integrante3.Jefes
             for (int i = 0; i < 10; i++)
             {
                 float a = i * Mathf.PI * 2f / 10f;
-                Vector3 desde = transform.position + new Vector3(Mathf.Cos(a), 1.5f, Mathf.Sin(a)) * 1.5f;
+                Vector3 desde = transform.position + new Vector3(Mathf.Cos(a) * 2.2f, altoFormaReal * 0.55f, Mathf.Sin(a) * 2.2f);   // del pecho
                 Vestir(Proyectil(desde, (PosJugador + Vector3.up - desde).normalized * 9f + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 3f, 0.45f, new Color(0.88f, 0.82f, 0.68f)),
                        TintaAtaques.Tipo.Pagina, ColorPagina);
             }

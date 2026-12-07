@@ -339,7 +339,7 @@ namespace Unit404.Integrante3.Herramientas
             efectos.materialMancha = MaterialManchaTinta();
             efectos.materialLetras = MaterialParticulas(Jefes + "El_Olvido/Materiales/M_Olvido_Letras.mat", TexturaLetras(), false);
             Tinta(olv.masa, 3f, false, 1.4f);
-            olv.formaReal = ModeloExtra(olv.transform, "FormaReal", "El_Olvido/Modelos/OLV_Forma.fbx", 4f);
+            olv.formaReal = ModeloExtra(olv.transform, "FormaReal", "El_Olvido/Modelos/OLV_Forma.fbx", olv.altoFormaReal);   // 6,5 m: el doble que la masa
             olv.animadorForma = Animador(olv.formaReal, "El_Olvido/Animacion/AC_Olvido_Forma.controller");
             Tinta(olv.formaReal, 4f, true, 1f);
             // la forma real apoya donde la masa: colocada con la pose del FBX quedaba medio metro por encima en su reposo

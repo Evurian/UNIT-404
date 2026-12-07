@@ -61,6 +61,8 @@ namespace Unit404.Integrante3.Tests
                 foreach (var v in m.vertices) pie = Mathf.Min(pie, smr.transform.TransformPoint(v).y);
             }
             Assert.Less(pie - jefeGo.transform.position.y, 0.5f, "la forma real no flota sobre el Libro");
+            var cuerpo = jefeGo.GetComponent<CapsuleCollider>();
+            Assert.GreaterOrEqual(cuerpo.height, 6f, "la forma real (fase 3) debe ser grande y su collider crecer con ella");
             // y ahí se queda: ya no camina hacia el robot
             yield return new WaitForSeconds(4f);
             Vector3 fin = jefeGo.transform.position - inicio; fin.y = 0f;
