@@ -31,7 +31,7 @@ Reglas:
 ## 4. Escenas
 `Inicio`, `Carga`, `Nivel1_Mesopotamia`, `Nivel2_Egipto`, `Nivel3_Grecia`, `Nivel4_China`, `Nivel5_Mayas`, `Nivel6_Aztecas`, `Nivel7_Incas`, `Nivel8_Archivo`, `Creditos`
 
-Escenas del flujo (Integrante 4): `Introduccion`, `Transicion1_Mesopotamia`, `Transicion2_Egipto`, `Transicion3_Grecia`, `Transicion4_China`, `Despedida`, `Cierre`. El orden está en `SceneFlow.Story`.
+Escenas del flujo (Integrante 4): `Introduccion`, `Transicion1_Mesopotamia` a `Transicion8_Archivo` (una antes de cada nivel; las de los niveles 5-8 se generan desde las escenas del Integrante 3), `Despedida` y `Cierre`. El orden está en `SceneFlow.Story`; las escenas de los niveles 5-8 están en `Assets/Integrante3/Niveles/Escenas/`.
 
 Escenas de prueba personales: `Test_Integrante1` a `Test_Integrante4`.
 
@@ -50,7 +50,7 @@ Semana 13 (los lanza el jugador, Integrante 1, salvo que la tabla diga otra cosa
 | `OnCheckpointActivated(int indice)` | Al activar una terminal con E (0 = mitad, 1 = puerta de la arena) | HUD, Ada |
 | `OnPlayerRespawned` | Al reaparecer | Jefes: volver a la fase 1 con toda la vida |
 | `OnVisionActivated(float segundos)` | Chip Visión | Observadores: mostrar su campo de visión |
-| `OnAnomalyChanged(float 0-100)` | Cuando cambia la anomalía; lo lanza el Observador (Integrante 2), con 0 tras la invocación | HUD (`HudExtrasView.SetAnomaly`) |
+| `OnAnomalyChanged(float 0-100)` | Cuando cambia la anomalía; lo lanza `Anomalia` (Integrante 2, que también conserva su propio evento `OnAnomaliaCambiada`), con 0 tras la invocación | HUD (`HudExtrasView.SetAnomaly`) |
 
 Semana 14:
 
@@ -58,7 +58,9 @@ Semana 14:
 |---|---|---|
 | `OnRitualCompleted` | El sacerdote termina la ceremonia y aparece la criatura | Lo lanza el Integrante 2; lo cuenta `AchievementTracker` (sello "sin ritual" y logro Fantasma) |
 | `OnRitualInterrupted` | Se derrota o interrumpe al sacerdote a tiempo | Lo lanza el Integrante 2; 5 acumulados dan el logro Interruptor |
-| `OnAchievementUnlocked(string)` | Se obtiene un logro nuevo | Lo lanza `AchievementTracker`; el toast del Integrante 4 puede escucharlo |
+| `OnAchievementUnlocked(string)` | Se obtiene un logro nuevo | Lo lanza `AchievementTracker`; el toast del Integrante 4 (`AchievementToast`) lo escucha |
+
+Jefes del Integrante 3 (`JefeBase` con espacio de nombres `Unit404.Integrante3.Jefes`): `OnVidaCambiada(vida, máxima)` y `OnFaseCambiada(fase)` los escucha la barra de vida del HUD (`BossBarView`); `JefeOlvido.OnBorrarInterfaz(0-1)` atenúa el HUD. Los jefes del Integrante 2 usan un `JefeBase` global distinto: en código que toque ambos hay que calificar el tipo.
 
 Los eventos son estáticos y sobreviven al cambio de escena: todo suscriptor debe desuscribirse en `OnDisable`.
 

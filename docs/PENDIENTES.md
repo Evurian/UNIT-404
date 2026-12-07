@@ -16,6 +16,11 @@ resuelto con la versión del Integrante 1.
 - **Referencia:** `Assets/Integrante4/Editor/UiSkin.cs` (paneles, ranuras) y los textos TextMeshPro del HUD.
 - **Se da por resuelto cuando:** el menú usa los mismos paneles, fuentes y colores que el HUD y la pausa.
 
+### Prefab del jugador sin `AchievementTracker`
+- **Qué pasaba:** `UNIT-404.prefab` no traía `AchievementTracker` y `PlayerController` lo agregaba en cada ejecución con un aviso
+  en la consola. Ya se agregó al prefab y a la herramienta "Actualizar prefab del jugador" (`ActualizarPrefabJugador.cs`),
+  ambos del Integrante 1. Queda por revisar que esa herramienta incluya todo componente nuevo que se sume al jugador.
+
 ## Integrante 2 (jefes 1-4, Observadores)
 
 ### Barra de vida de los jefes unificada
