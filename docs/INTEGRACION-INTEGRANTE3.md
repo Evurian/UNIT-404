@@ -103,6 +103,7 @@ Las cuatro arenas (x 120-160) miden 16 m de ancho (`ArenaFondo`), el doble que e
 
 - Los FBX se importan solos con rig Generic, clips sin prefijo y materiales URP (`Jefes/Editor/JefesImportEditor.cs`, `El_Olvido/Editor/OlvidoTintaEditor.cs`).
 - El Olvido usa el shader `UNIT404/Olvido/Tinta`. `TintaOlvido.cs` pone la tinta a cualquier modelo (también a los guardianes 1-4) y anima `Derretir()` / `Formar()`.
+- Sus proyectiles los viste `TintaAtaques.cs`: chorro de tinta (Tiamat), veneno que gotea (Apofis), rayo de humo (Tezcatlipoca), rocas de tinta ardiendo (Supay) y páginas arrancadas con letras que se desprenden (forma real). Al chocar salpican y dejan una mancha que se seca. Solo es visual: el daño sigue en `ProyectilJefe`.
 - En cada arena el jefe es un objeto con tag y capa `Jefe`, collider de cápsula, su modelo como hijo con su `AnimatorController` (`Jefes/<Jefe>/Animacion/`, menú **UNIT-404 → Jefes → Crear controladores de animación**) y su comportamiento.
 
 ### Lógica de combate (`Assets/Integrante3/Jefes/Scripts/`, espacio `Unit404.Integrante3.Jefes`)
@@ -120,7 +121,7 @@ Golpes cuerpo a cuerpo: los jefes se paran al tocar al robot (no lo atraviesan),
 
 Murciélago de los enjambres: `Jefes/Camazotz/Modelos/CMZ_Murcielago.fbx` (768 triángulos, rig de 5 huesos, clip `Aleteo` en bucle), hecho con `Art/Herramientas~/murcielago_camazotz.py`; el constructor monta `Jefes/Camazotz/Prefabs/PF_Murcielago.prefab` (trigger con tag `Enemigo`, `AC_Murcielago.controller`, ojos con `M_Camazotz_Ojos`).
 
-Tests: EditMode `JefesTests` (comportamiento y animador en cada escena), `MurcielagosTests`, `VueloCamazotzTests` y `LianasTests`; PlayMode `CombateJefesTests` (cada jefe arranca, ataca y pasa por sus 3 fases sin errores), `MovimientoJefesTests`, `FasesCamazotzTests`, `PicadasCamazotzTests`, `EnjambreCamazotzTests`, `EspejosTezcatlipocaTests`, `HumoTezcatlipocaTests`, `AtaquesTezcatlipocaTests`, `AcechoJaguarTests`, `FuegoSupayTests`, `AmarusSupayTests`, `FasesOlvidoTests` y `DanoJefesTests`.
+Tests: EditMode `JefesTests` (comportamiento y animador en cada escena), `MurcielagosTests`, `VueloCamazotzTests` y `LianasTests`; PlayMode `CombateJefesTests` (cada jefe arranca, ataca y pasa por sus 3 fases sin errores), `MovimientoJefesTests`, `FasesCamazotzTests`, `PicadasCamazotzTests`, `EnjambreCamazotzTests`, `EspejosTezcatlipocaTests`, `HumoTezcatlipocaTests`, `AtaquesTezcatlipocaTests`, `AcechoJaguarTests`, `FuegoSupayTests`, `AmarusSupayTests`, `FasesOlvidoTests`, `AtaquesOlvidoTests` y `DanoJefesTests`.
 
 ### Revisión de los jefes sin llegar volando (`RevisionNivel`)
 

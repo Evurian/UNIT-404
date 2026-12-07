@@ -329,6 +329,15 @@ namespace Unit404.Integrante3.Herramientas
             if (Physics.Raycast(new Vector3(148f, 5f, 0f), Vector3.down, out RaycastHit sobreLibro, 10f, LayerMask.GetMask("Entorno"), QueryTriggerInteraction.Ignore))
                 olv.transform.position = new Vector3(148f, sobreLibro.point.y, 0f);   // de pie sobre las páginas
             olv.animadorMasa = olv.animator;
+            // sus ataques ya no son esferas: tinta, veneno, humo, rocas y páginas (TintaAtaques)
+            var efectos = olv.GetComponent<TintaAtaques>();
+            if (efectos == null) efectos = olv.gameObject.AddComponent<TintaAtaques>();
+            efectos.materialTinta = MaterialParticulas(Jefes + "El_Olvido/Materiales/M_Olvido_Particulas.mat", TexturaBocanada(Jefes + "Supay/Texturas/T_Bocanada.png"), false);
+            efectos.materialBrillo = MaterialBrillo();
+            efectos.materialPagina = MaterialPaginaVolando();
+            efectos.materialRoca = MaterialRocaTinta();
+            efectos.materialMancha = MaterialManchaTinta();
+            efectos.materialLetras = MaterialParticulas(Jefes + "El_Olvido/Materiales/M_Olvido_Letras.mat", TexturaLetras(), false);
             Tinta(olv.masa, 3f, false, 1.4f);
             olv.formaReal = ModeloExtra(olv.transform, "FormaReal", "El_Olvido/Modelos/OLV_Forma.fbx", 4f);
             olv.animadorForma = Animador(olv.formaReal, "El_Olvido/Animacion/AC_Olvido_Forma.controller");
@@ -1478,6 +1487,115 @@ namespace Unit404.Integrante3.Herramientas
             m.SetFloat("_Smoothness", 0.15f);
             EditorUtility.SetDirty(m);
             return m;
+        }
+
+        // Roca de la forma de Supay de El Olvido: la piedra de Supay teñida de tinta, con las grietas de fuego.
+        static Material MaterialRocaTinta()
+        {
+            string ruta = Jefes + "El_Olvido/Materiales/M_Olvido_Roca.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, ruta); }
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "Supay/Texturas/T_SPY_Cuerpo_Color.png"));
+            m.SetColor("_BaseColor", new Color(0.13f, 0.11f, 0.16f));
+            m.SetTexture("_EmissionMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "Supay/Texturas/T_SPY_Cuerpo_Emission.png"));
+            m.SetColor("_EmissionColor", new Color(3f, 1.1f, 0.3f));
+            m.EnableKeyword("_EMISSION");
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            m.SetFloat("_Smoothness", 0.35f);                       // tinta a medio secar
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // Página arrancada que vuela: el pergamino de las páginas de la forma real, con un brillo tenue para leerse en la
+        // penumbra del Archivo. Material aparte para no tocar el de la forma real.
+        static Material MaterialPaginaVolando()
+        {
+            string ruta = Jefes + "El_Olvido/Materiales/M_Olvido_Pagina_Volando.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, ruta); }
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "El_Olvido/Texturas/T_Olvido_Pagina.png");
+            m.SetTexture("_BaseMap", tex);
+            m.SetColor("_BaseColor", Color.white);
+            m.SetTexture("_EmissionMap", tex);
+            m.SetColor("_EmissionColor", new Color(0.55f, 0.48f, 0.38f));
+            m.EnableKeyword("_EMISSION");
+            m.SetFloat("_Smoothness", 0.1f);
+            m.SetFloat("_Cull", 2f);                                  // la malla ya trae las dos caras
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // Mancha de tinta en el suelo: borrón irregular con gotas satélite (alfa), Unlit transparente que se tiñe por objeto.
+        static Material MaterialManchaTinta()
+        {
+            string tex = Jefes + "El_Olvido/Texturas/T_Olvido_Mancha.png", ruta = Jefes + "El_Olvido/Materiales/M_Olvido_Mancha.mat";
+            if (!System.IO.File.Exists(tex))
+            {
+                const int n = 256;
+                var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                var rnd = new System.Random(8);
+                var gotas = new Vector3[14];
+                for (int i = 0; i < gotas.Length; i++)
+                {
+                    double a = rnd.NextDouble() * Mathf.PI * 2, d = 0.55 + rnd.NextDouble() * 0.35;
+                    gotas[i] = new Vector3((float)(System.Math.Cos(a) * d), (float)(System.Math.Sin(a) * d), 0.03f + (float)rnd.NextDouble() * 0.06f);
+                }
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        float u = (x + 0.5f) / n * 2f - 1f, v = (y + 0.5f) / n * 2f - 1f;
+                        float ang = Mathf.Atan2(v, u), r = Mathf.Sqrt(u * u + v * v);
+                        float borde = 0.42f + 0.1f * Mathf.PerlinNoise(Mathf.Cos(ang) * 2f + 5f, Mathf.Sin(ang) * 2f + 5f) + 0.06f * Mathf.Sin(ang * 7f + 1.3f) + 0.04f * Mathf.Sin(ang * 13f);
+                        float a = Mathf.Clamp01((borde - r) * 40f);
+                        foreach (var g in gotas) a = Mathf.Max(a, Mathf.Clamp01((g.z - Vector2.Distance(new Vector2(u, v), new Vector2(g.x, g.y))) * 60f));
+                        a *= 0.85f + 0.15f * Mathf.PerlinNoise(x * 0.05f, y * 0.05f);
+                        t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
+                System.IO.File.WriteAllBytes(tex, t.EncodeToPNG());
+                Object.DestroyImmediate(t);
+                AssetDatabase.ImportAsset(tex);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(tex);
+                ti.alphaIsTransparency = true; ti.wrapMode = TextureWrapMode.Clamp;
+                ti.SaveAndReimport();
+            }
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Unlit")); AssetDatabase.CreateAsset(m, ruta); }
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tex));
+            m.SetColor("_BaseColor", new Color(0.03f, 0.025f, 0.05f, 0.9f));
+            m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f);
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // Letras sueltas para la estela de las páginas: los trazos (canal rojo) del atlas de glifos de la tinta, en blanco con alfa.
+        static Texture2D TexturaLetras()
+        {
+            string tex = Jefes + "El_Olvido/Texturas/T_Olvido_Letras.png";
+            if (!System.IO.File.Exists(tex))
+            {
+                var g = new Texture2D(2, 2);
+                g.LoadImage(System.IO.File.ReadAllBytes(Jefes + "El_Olvido/Texturas/T_Olvido_Glifos.png"));
+                const int n = 512;
+                var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        float r = g.GetPixelBilinear((x + 0.5f) / n, (y + 0.5f) / n).r;
+                        t.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 1f, (r - 0.35f) * 3f)));
+                    }
+                System.IO.File.WriteAllBytes(tex, t.EncodeToPNG());
+                Object.DestroyImmediate(t); Object.DestroyImmediate(g);
+                AssetDatabase.ImportAsset(tex);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(tex);
+                ti.alphaIsTransparency = true; ti.wrapMode = TextureWrapMode.Clamp;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(tex);
         }
 
         // Bocanada suave: círculo de bordes difusos con ruido (humo y llamas). Se genera una vez.

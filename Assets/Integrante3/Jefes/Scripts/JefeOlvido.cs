@@ -46,6 +46,10 @@ namespace Unit404.Integrante3.Jefes
         public static event Action<float> OnBorrarInterfaz;
 
         static readonly Color Tinta = new Color(0.05f, 0.04f, 0.08f);
+        // Color de cada guardián en sus ataques de tinta (brillo, gotas y manchas).
+        static readonly Color ColorTiamat = new Color(0.15f, 0.5f, 0.95f), ColorApofis = new Color(0.35f, 0.85f, 0.15f),
+            ColorTezcatlipoca = new Color(0.6f, 0.25f, 0.95f), ColorSupay = new Color(1f, 0.38f, 0.06f), ColorPagina = new Color(1f, 0.85f, 0.6f);
+        TintaAtaques efectos;
 
         string prefijo = "OLV_Masa_";
         int indice;
@@ -57,6 +61,7 @@ namespace Unit404.Integrante3.Jefes
         protected override void Awake()
         {
             base.Awake();
+            efectos = GetComponent<TintaAtaques>();
             foreach (var f in formas)
                 if (f.modelo != null) { f.animador = f.modelo.GetComponentInChildren<Animator>(); f.modelo.SetActive(false); }
             if (formaReal != null) formaReal.SetActive(false);
@@ -137,7 +142,7 @@ namespace Unit404.Integrante3.Jefes
                 case "Tiamat":         // chorros de agua en línea
                     Animar("Ataque");
                     yield return Esperar(0.5f / r);
-                    for (int i = 0; i < 4; i++) { Proyectil(boca, (PosJugador + Vector3.up * 0.5f - boca).normalized * 13f * r, 0.5f, Tinta); yield return Esperar(0.25f / r); }
+                    for (int i = 0; i < 4; i++) { Vestir(Proyectil(boca, (PosJugador + Vector3.up * 0.5f - boca).normalized * 13f * r, 0.5f, Tinta), TintaAtaques.Tipo.Chorro, ColorTiamat); yield return Esperar(0.25f / r); }
                     break;
                 case "Apofis":         // veneno en arco
                     Animar("Ataque");
@@ -145,7 +150,7 @@ namespace Unit404.Integrante3.Jefes
                     for (int i = 0; i < 3; i++)
                     {
                         Vector3 obj = PosJugador + new Vector3(UnityEngine.Random.Range(-2f, 2f), 0f, UnityEngine.Random.Range(-2f, 2f));
-                        Proyectil(boca, (obj - boca) / 1.1f - 0.5f * Physics.gravity * 1.1f, 0.6f, new Color(0.2f, 0.5f, 0.1f), true);
+                        Vestir(Proyectil(boca, (obj - boca) / 1.1f - 0.5f * Physics.gravity * 1.1f, 0.6f, ColorApofis, true), TintaAtaques.Tipo.Veneno, ColorApofis);
                         yield return Esperar(0.3f / r);
                     }
                     break;
@@ -170,7 +175,7 @@ namespace Unit404.Integrante3.Jefes
                     yield return VolverAlLibro(10f * r);
                     break;
                 case "Tezcatlipoca":   // rayos de humo
-                    for (int i = 0; i < 3; i++) { MirarJugador(); Animar("RayoHumo"); yield return Esperar(0.4f / r); Proyectil(boca, (PosJugador + Vector3.up * 0.5f - boca).normalized * 14f * r, 0.5f, new Color(0.35f, 0.15f, 0.5f)); }
+                    for (int i = 0; i < 3; i++) { MirarJugador(); Animar("RayoHumo"); yield return Esperar(0.4f / r); Vestir(Proyectil(boca, (PosJugador + Vector3.up * 0.5f - boca).normalized * 14f * r, 0.5f, ColorTezcatlipoca), TintaAtaques.Tipo.Humo, ColorTezcatlipoca); }
                     break;
                 default:               // Supay: bolas de fuego y lluvia de rocas
                     Animar("Llamarada");
@@ -180,7 +185,7 @@ namespace Unit404.Integrante3.Jefes
                         Vector3 p = i % 2 == 0 ? PosJugador : PuntoAlAzarEnArena();
                         p.y = SueloBajo(p);
                         Peligro(p + Vector3.up * 0.05f, new Vector3(2.5f, 0.1f, 2.5f), 0.9f / r, 0.5f, new Color(1f, 0.35f, 0.05f));
-                        Proyectil(p + Vector3.up * 12f, Vector3.down * 13f, 0.9f, new Color(1f, 0.35f, 0.05f));
+                        Vestir(Proyectil(p + Vector3.up * 12f, Vector3.down * 13f, 0.9f, ColorSupay), TintaAtaques.Tipo.Roca, ColorSupay);
                         yield return Esperar(0.35f / r);
                     }
                     break;
@@ -206,7 +211,8 @@ namespace Unit404.Integrante3.Jefes
             {
                 float a = i * Mathf.PI * 2f / 10f;
                 Vector3 desde = transform.position + new Vector3(Mathf.Cos(a), 1.5f, Mathf.Sin(a)) * 1.5f;
-                Proyectil(desde, (PosJugador + Vector3.up - desde).normalized * 9f + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 3f, 0.45f, new Color(0.88f, 0.82f, 0.68f));
+                Vestir(Proyectil(desde, (PosJugador + Vector3.up - desde).normalized * 9f + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 3f, 0.45f, new Color(0.88f, 0.82f, 0.68f)),
+                       TintaAtaques.Tipo.Pagina, ColorPagina);
             }
             yield return Esperar(1.2f);
 
@@ -216,6 +222,11 @@ namespace Unit404.Integrante3.Jefes
             OnBorrarInterfaz?.Invoke(borrado);
             Empujar(transform.position, 8f, 10f);
             yield return VentanaDeCastigo(ventanaNucleo);          // el núcleo queda al descubierto tras el pulso
+        }
+
+        void Vestir(ProyectilJefe p, TintaAtaques.Tipo tipo, Color color)
+        {
+            if (efectos != null) efectos.Vestir(p, tipo, color);
         }
 
         // Límites de la arena entera (no solo del Libro): para los ataques que salen de él.
