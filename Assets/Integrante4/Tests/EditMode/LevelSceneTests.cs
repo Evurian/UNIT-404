@@ -867,8 +867,9 @@ namespace Unit404.Integrante4.Tests
             {
                 Assert.GreaterOrEqual(c.bounds.min.x, inner.min.x - 0.01f, c.name + " beyond the start");
                 Assert.LessOrEqual(c.bounds.max.x, inner.max.x + 0.01f, c.name + " beyond the end");
-                // 2.5D: the walls hug the path; triggers (ring capsules) and the static boss placeholder may stand into them
-                if (is3D || (!c.isTrigger && !c.CompareTag("Jefe")))
+                // 2.5D: the walls hug the path; triggers (ring capsules) and the boss (the placeholder or Integrante 2's model with its
+                // wing and spine colliders, all under the object tagged Jefe) may stand into them
+                if (is3D || (!c.isTrigger && !InsideBoss(c.transform)))
                 {
                     Assert.GreaterOrEqual(c.bounds.min.z, inner.min.z - 0.01f, c.name + " beyond the near side");
                     Assert.LessOrEqual(c.bounds.max.z, inner.max.z + 0.01f, c.name + " beyond the far side");
@@ -1214,6 +1215,12 @@ namespace Unit404.Integrante4.Tests
         static int CountComponents(string typeName)
         {
             return Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None).Count(m => m != null && m.GetType().Name == typeName);
+        }
+
+        static bool InsideBoss(Transform t)
+        {
+            for (; t != null; t = t.parent) if (t.CompareTag("Jefe")) return true;
+            return false;
         }
 
         static Scene Open(string sceneName)
