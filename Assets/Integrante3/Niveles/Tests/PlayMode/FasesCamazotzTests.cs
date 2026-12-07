@@ -15,6 +15,31 @@ namespace Unit404.Integrante3.Tests
     {
         static readonly System.Type Base = System.Type.GetType("Unit404.Integrante3.Jefes.JefeBase, Assembly-CSharp");
 
+        /// <summary>
+        /// En reposo las alas quedan simétricas: el clip Reposo no animaba las alas y el FBX horneaba en ellas la pose del
+        /// giro a la derecha (el ala derecha caída).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Reposo_AlasSimetricas()
+        {
+#if UNITY_EDITOR
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Integrante3/Niveles/Escenas/Nivel5_Mayas.unity", new LoadSceneParameters(LoadSceneMode.Single));
+#endif
+            for (int f = 0; f < 10; f++) yield return null;
+            var jefeGo = GameObject.FindWithTag("Jefe");
+            var huesos = jefeGo.GetComponentsInChildren<Transform>().Where(x => x.name.StartsWith("DEF-wing") && x.name.EndsWith(".L")).ToArray();
+            Assert.Greater(huesos.Length, 4, "sin huesos de las alas");
+            foreach (var l in huesos)
+            {
+                var r = jefeGo.GetComponentsInChildren<Transform>().Single(x => x.name == l.name.Substring(0, l.name.Length - 2) + ".R");
+                Vector3 pl = jefeGo.transform.InverseTransformPoint(l.position), pr = jefeGo.transform.InverseTransformPoint(r.position);
+                pr.x = -pr.x;
+                Assert.Less(Vector3.Distance(pl, pr), 0.08f,   // el Reposo respira con ~3 cm de diferencia; torcida era ~0,2 m
+                     l.name + " no es simétrico con su ala opuesta");
+            }
+        }
+
         [UnityTest]
         public IEnumerator Fase2_SeFundeConLaOscuridadYLeBrillanLosOjos()
         {

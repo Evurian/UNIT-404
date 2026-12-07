@@ -1732,7 +1732,8 @@ namespace Unit404.Integrante3.Herramientas
             return prefab;
         }
 
-        // Amaru de Supay (Conceptos/Jefes/7_Supay/amaru): serpiente con cabeza de llama, cresta de oro y cola de pez. Prefab
+        // Amaru de Supay (Conceptos/Jefes/7_Supay/amaru): serpiente con cabeza de llama, cresta de oro, alas de plumas (de
+        // adorno: no vuela) y cola de pez. Prefab
         // con el modelo (Reptar en bucle y Ataque), un trigger con tag Enemigo en la parte delantera y AmaruSupay; la piel
         // con las texturas horneadas (escamas, vientre ocre, grietas de lava) y los ojos encendidos.
         static GameObject PrefabAmaru()
@@ -1792,11 +1793,19 @@ namespace Unit404.Integrante3.Herramientas
             colmillo.SetColor("_BaseColor", new Color(0.85f, 0.8f, 0.66f)); colmillo.SetFloat("_Smoothness", 0.5f);
             var pupila = Mat("M_Amaru_Pupila", lit);
             pupila.SetColor("_BaseColor", new Color(0.01f, 0.008f, 0.008f)); pupila.SetFloat("_Smoothness", 0.8f);
+            var plumas = Mat("M_Amaru_Plumas", lit);              // alas de adorno: verde escama con puntas de ascuas
+            plumas.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "Supay/Texturas/T_AMR_Plumas.png"));
+            plumas.SetColor("_BaseColor", Color.white);
+            plumas.SetTexture("_EmissionMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "Supay/Texturas/T_AMR_Plumas_Emission.png"));
+            plumas.SetColor("_EmissionColor", Color.white * 3f);
+            plumas.EnableKeyword("_EMISSION");
+            plumas.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            plumas.SetFloat("_Smoothness", 0.25f);
             var ojos = Mat("M_Amaru_Ojos", Shader.Find("Universal Render Pipeline/Unlit"));
             ojos.SetColor("_BaseColor", new Color(1f, 0.42f, 0.06f) * 2.2f);
-            foreach (var m in new[] { piel, oro, colmillo, pupila, ojos }) EditorUtility.SetDirty(m);
+            foreach (var m in new[] { piel, oro, colmillo, pupila, ojos, plumas }) EditorUtility.SetDirty(m);
             foreach (var rend in modelo.GetComponentsInChildren<Renderer>())
-                rend.sharedMaterials = rend.sharedMaterials.Select(m => m == null ? null : m.name.Contains("Piel") ? piel : m.name.Contains("Oro") ? oro
+                rend.sharedMaterials = rend.sharedMaterials.Select(m => m == null ? null : m.name.Contains("Piel") ? piel : m.name.Contains("Plumas") ? plumas : m.name.Contains("Oro") ? oro
                     : m.name.Contains("Ojos") ? ojos : m.name.Contains("Pupila") ? pupila : m.name.Contains("Colmillo") ? colmillo : m).ToArray();
 
             if (!AssetDatabase.IsValidFolder(Jefes + "Supay/Prefabs")) AssetDatabase.CreateFolder(Jefes.TrimEnd('/') + "/Supay", "Prefabs");
