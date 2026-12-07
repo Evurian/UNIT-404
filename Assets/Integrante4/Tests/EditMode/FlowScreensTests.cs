@@ -31,6 +31,10 @@ namespace Unit404.Integrante4.Tests
         [TestCase("Transicion3_Grecia", 3)]
         [TestCase("Nivel4_China", 4)]
         [TestCase("Nivel1_Mesopotamia", 1)]
+        [TestCase("Nivel5_Mayas", 5)]
+        [TestCase("Transicion6_Aztecas", 6)]
+        [TestCase("Nivel8_Archivo", 8)]
+        [TestCase("Nivel9_Nuevo", 0)]
         [TestCase("Creditos", 0)]
         public void ScreenArt_CultureOfScene(string scene, int level)
         {
@@ -39,6 +43,8 @@ namespace Unit404.Integrante4.Tests
 
         [TestCase("Nivel2_Egipto", "Nivel 2 — Egipto")]
         [TestCase("Transicion4_China", "Nivel 4 — China")]
+        [TestCase("Nivel5_Mayas", "Nivel 5 — Mayas")]
+        [TestCase("Transicion8_Archivo", "Nivel 8 — Archivo")]
         [TestCase("Creditos", "Créditos")]
         [TestCase("Introduccion", "Introducción")]
         [TestCase("Inicio", "Inicio")]
@@ -96,9 +102,9 @@ namespace Unit404.Integrante4.Tests
             EditorSceneManager.OpenScene("Assets/Integrante4/Scenes/Carga.unity");
             var loading = Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None).Single(m => m.GetType().Name == "LoadingScreen");
             var sprites = (Sprite[])loading.GetType().GetField("cultureBackgrounds").GetValue(loading);
-            Assert.AreEqual(5, sprites.Length, "index 0 = default, 1-4 = cultures");
+            Assert.AreEqual(9, sprites.Length, "index 0 = default, 1-8 = cultures");
             Assert.IsTrue(sprites.All(s => s != null));
-            Assert.AreEqual(5, sprites.Select(s => s.name).Distinct().Count());
+            Assert.AreEqual(9, sprites.Select(s => s.name).Distinct().Count());
         }
     }
 }

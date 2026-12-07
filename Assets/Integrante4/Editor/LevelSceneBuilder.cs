@@ -360,6 +360,19 @@ public static partial class LevelSceneBuilder
         }
     }
 
+    // In 3D the glyph tablets face along the route like the ring hoops (ODD integracion T17); Integrante 3's builder
+    // leaves them facing the side camera, so the scenes are fixed here without touching their builder.
+    [MenuItem("UNIT-404/Integrante 4/Girar glifos de niveles 5-8")]
+    public static void FaceGlyphsOfLevels5to8()
+    {
+        foreach (string name in new[] { "Nivel5_Mayas", "Nivel6_Aztecas", "Nivel7_Incas", "Nivel8_Archivo" })
+        {
+            Scene scene = EditorSceneManager.OpenScene(FlowSceneBuilder.ScenePath(name), OpenSceneMode.Single);
+            foreach (var glyph in GameObject.FindGameObjectsWithTag("Glifo")) glyph.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            EditorSceneManager.SaveScene(scene);
+        }
+    }
+
     static void StripLevelOfIntegrante3()
     {
         foreach (string tag in new[] { "Player", "Fragmento", "Propulsor", "Glifo", "Checkpoint", "Observador", "Jefe", "Enemigo" })

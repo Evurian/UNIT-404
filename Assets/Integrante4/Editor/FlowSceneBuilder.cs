@@ -142,7 +142,7 @@ public static class FlowSceneBuilder
         var loading = new GameObject("LoadingScreen").AddComponent<LoadingScreen>();
         loading.background = Backdrop(canvas.transform, "Inicio");
         loading.cultureBackgrounds = new[] { "Inicio", "Mesopotamia", "Egipto", "Grecia", "China" }
-            .Select(ScreenArtBuilder.Background).ToArray();
+            .Concat(ScreenArtBuilder.Cultures5to8).Select(ScreenArtBuilder.Background).ToArray();
 
         var label = Tmp(canvas.transform, "Etiqueta", "CARGANDO", 28, new Vector2(0f, -225f), new Vector2(900f, 40f), Amber, TextAlignmentOptions.Center, false, body: true);
         label.characterSpacing = 18f;

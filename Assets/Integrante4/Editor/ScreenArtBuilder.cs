@@ -82,6 +82,19 @@ public static class ScreenArtBuilder
         foreach (string n in new[] { "Inicio", "Mesopotamia", "Egipto", "Grecia", "China" }) Background(n);
     }
 
+    // Loading screens of levels 5-8 (ODD integracion T16): one shot of each level's transition flight.
+    public static readonly string[] Cultures5to8 = { "Mayas", "Aztecas", "Incas", "Archivo" };
+
+    [MenuItem("UNIT-404/Integrante 4/Renderizar fondos de carga (niveles 5-8)")]
+    public static void RenderBackgrounds5to8()
+    {
+        Directory.CreateDirectory(ScreenFolder);
+        for (int level = 5; level <= 8; level++)
+            RenderCinematic(Unit404.Integrante4.Core.CinematicScript.SceneName(level), 4f, Cultures5to8[level - 5]);
+        AssetDatabase.Refresh();
+        foreach (string n in Cultures5to8) Background(n);
+    }
+
     // Backgrounds first, then the flow screens that show them (run after LevelSceneBuilder.BuildAll, with a GPU).
     public static void RenderAndRebuildScreens()
     {

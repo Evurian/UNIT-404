@@ -47,6 +47,20 @@ namespace Unit404.Integrante4.Tests
             Assert.IsNotNull(bar.GetType().GetField("interfaceGroup").GetValue(bar), "HUD group to erase");
         }
 
+        // ODD integracion S12 (T17): in 3D the glyph tablets face along the route like the ring hoops.
+        [TestCase("Nivel5_Mayas")]
+        [TestCase("Nivel6_Aztecas")]
+        [TestCase("Nivel7_Incas")]
+        [TestCase("Nivel8_Archivo")]
+        public void Glyphs_FaceAlongTheRoute(string scene)
+        {
+            EditorSceneManager.OpenScene(ScenePath(scene));
+            var glyphs = GameObject.FindGameObjectsWithTag("Glifo");
+            Assert.AreEqual(8, glyphs.Length, "glyphs of the level");
+            foreach (var glyph in glyphs)
+                Assert.AreEqual(90f, glyph.transform.eulerAngles.y, 0.01f, glyph.name + " must face along the route (+X)");
+        }
+
         [Test]
         public void BossBar_FollowsTheBossLifeAndErasesTheInterface()
         {
