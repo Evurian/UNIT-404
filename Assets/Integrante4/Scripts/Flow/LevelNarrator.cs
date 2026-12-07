@@ -5,14 +5,15 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Per-level storytelling: Ada's lines, the end-of-level summary card and achievements.
-// Score, fuel and collected glyphs come from GameEvents; gameplay code calls OnCheckpoint.
+// Score, fuel, collected glyphs and checkpoints come from GameEvents.
 public class LevelNarrator : MonoBehaviour
 {
     public int level = 1;
     public int glyphTotal = 8;
     public int glyphsCollected;
     public GameObject summaryCard;
-    public TMP_Text summaryText;
+    public TMP_Text summaryText;   // plain fallback when no sheet is wired
+    public SummaryCardView summary; // T62 sheet inside summaryCard
     public AchievementToast toast;
     public string nextScene;
     public CultureTransition transition;
@@ -44,17 +45,24 @@ public class LevelNarrator : MonoBehaviour
         Say(AdaDialogue.Start(level));
     }
 
-    public void OnCheckpoint() => Say(AdaDialogue.Checkpoint(level));
+    // Called by AdaCheckpointMessage when the player presses T at checkpoint N: the Ada panel shows the next stretch (ODD S68).
+    public void OnCheckpointHint(int checkpoint) => Say(AdaDialogue.CheckpointHint(level, checkpoint));
 
     void SetScore(int value) => score = value;
     void SetFuel(float value) => fuel = value;
     void SetGlyphs(int collected, int total) => glyphsCollected = collected;
 
+    // The arrival zone (T61) and Integrante 1's landing can both raise OnLevelCompleted: only the first counts.
+    public bool Completed { get; private set; }
+
     void Complete()
     {
+        if (Completed) return;
+        Completed = true;
         Say(AdaDialogue.End(level));
         string[] earned = Achievements.Evaluate(level, score, glyphsCollected, glyphTotal, fuel).ToArray();
         if (summaryCard != null) summaryCard.SetActive(true);
+        if (summary != null) summary.Show(level, score, glyphsCollected, glyphTotal, fuel, earned);
         if (summaryText != null) summaryText.text = LevelSummary.Format(score, glyphsCollected, glyphTotal, fuel, earned);
         if (toast != null && earned.Length > 0) toast.Show(earned[0]);
     }

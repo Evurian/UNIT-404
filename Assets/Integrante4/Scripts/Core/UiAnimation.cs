@@ -13,6 +13,18 @@ namespace Unit404.Integrante4.Core
             return t * t * (3f - 2f * t);
         }
 
+        public const float PopStart = 0.8f;
+
+        // Card entrance (ODD S63): scale grows from PopStart to 1 with a small ease-out-back overshoot, then rests at 1.
+        public static float PopScale(float elapsed, float duration)
+        {
+            if (duration <= 0f || elapsed >= duration) return 1f;
+            float t = Math.Max(0f, elapsed / duration) - 1f;
+            const float s = 1.2f;   // overshoot amount
+            float eased = 1f + (s + 1f) * t * t * t + s * t * t;
+            return PopStart + (1f - PopStart) * eased;
+        }
+
         // Scale pulse: 1 -> peak (midway) -> 1; outside [0, duration] it rests at 1.
         public static float ChipPulse(float elapsed, float duration, float peak)
         {

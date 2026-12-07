@@ -191,6 +191,88 @@ def _triplanar(nt, coord, make_tex):
     return out[0], out[1]
 
 
+def _grime(nt, coord, surface, amount=0.4):
+    """S13 (T19): rain streaks (noise stretched along Z) and dirt rising from the base darken the surface, so faces stop
+    looking freshly cut. Returns the new colour socket."""
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1.6, 1.6, 0.22)
+    nt.links.new(coord.outputs["Object"], mp.inputs["Vector"])
+    streak = nt.nodes.new("ShaderNodeTexNoise")
+    streak.inputs["Scale"].default_value = 1.3
+    streak.inputs["Detail"].default_value = 6.0
+    nt.links.new(mp.outputs["Vector"], streak.inputs["Vector"])
+    sr = nt.nodes.new("ShaderNodeMapRange")
+    sr.inputs["From Min"].default_value, sr.inputs["From Max"].default_value = 0.44, 0.7
+    nt.links.new(streak.outputs["Fac"], sr.inputs["Value"])
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(coord.outputs["Object"], sep.inputs[0])
+    base = nt.nodes.new("ShaderNodeMapRange")
+    base.inputs["From Min"].default_value, base.inputs["From Max"].default_value = 0.6, 0.0
+    base.inputs["To Max"].default_value = 0.7
+    nt.links.new(sep.outputs["Z"], base.inputs["Value"])
+    both = nt.nodes.new("ShaderNodeMath"); both.operation = "MAXIMUM"
+    nt.links.new(sr.outputs["Result"], both.inputs[0]); nt.links.new(base.outputs["Result"], both.inputs[1])
+    amt = nt.nodes.new("ShaderNodeMath"); amt.operation = "MULTIPLY"; amt.inputs[1].default_value = amount
+    nt.links.new(both.outputs[0], amt.inputs[0])
+    dirty = nt.nodes.new("ShaderNodeMix"); dirty.data_type = "RGBA"; dirty.blend_type = "MULTIPLY"
+    nt.links.new(amt.outputs[0], dirty.inputs[0])
+    nt.links.new(surface, dirty.inputs[6]); dirty.inputs[7].default_value = (0.38, 0.32, 0.26, 1.0)
+    return dirty.outputs[2]
+
+
+def worn(name, hexc, rough=0.8, emit=0.0):
+    """S13 (T19): the plain-colour parts (wood, leaves, clay, cloth, rock, metal) with life: tone variation, grime,
+    worn lighter edges and a fine bump. Same signature as elements.flat so it can replace it."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    bsdf.inputs["Roughness"].default_value = rough
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    tone = nt.nodes.new("ShaderNodeTexNoise")
+    tone.inputs["Scale"].default_value = 3.5
+    tone.inputs["Detail"].default_value = 6.0
+    nt.links.new(coord.outputs["Object"], tone.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    lin = hex_lin(hexc)
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = 0.3, 0.7
+    ramp.color_ramp.elements[0].color = (*(c * 0.8 for c in lin), 1.0)
+    ramp.color_ramp.elements[1].color = (*(min(1.0, c * 1.12) for c in lin), 1.0)
+    nt.links.new(tone.outputs["Fac"], ramp.inputs["Fac"])
+    surface = _grime(nt, coord, ramp.outputs["Color"], 0.18)
+    bev = nt.nodes.new("ShaderNodeBevel")
+    bev.samples = 8
+    bev.inputs["Radius"].default_value = 0.02
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    dot = nt.nodes.new("ShaderNodeVectorMath"); dot.operation = "DOT_PRODUCT"
+    nt.links.new(bev.outputs["Normal"], dot.inputs[0]); nt.links.new(geo.outputs["Normal"], dot.inputs[1])
+    edge = nt.nodes.new("ShaderNodeMapRange")
+    edge.inputs["From Min"].default_value, edge.inputs["From Max"].default_value = 0.995, 0.93
+    edge.inputs["To Max"].default_value = 0.35
+    nt.links.new(dot.outputs["Value"], edge.inputs["Value"])
+    lit = nt.nodes.new("ShaderNodeMix"); lit.data_type = "RGBA"; lit.blend_type = "SCREEN"
+    nt.links.new(edge.outputs["Result"], lit.inputs[0])
+    nt.links.new(surface, lit.inputs[6]); lit.inputs[7].default_value = (0.5, 0.47, 0.42, 1.0)
+    nt.links.new(lit.outputs[2], bsdf.inputs["Base Color"])
+    if emit:
+        bsdf.inputs["Emission Color"].default_value = (*lin, 1.0)
+        bsdf.inputs["Emission Strength"].default_value = emit
+    fine = nt.nodes.new("ShaderNodeTexNoise")
+    fine.inputs["Scale"].default_value = 24.0
+    fine.inputs["Detail"].default_value = 8.0
+    nt.links.new(coord.outputs["Object"], fine.inputs["Vector"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.35
+    bump.inputs["Distance"].default_value = 0.02
+    nt.links.new(fine.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bev.outputs["Normal"], bump.inputs["Normal"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return m
+
+
 def day_material(name, spec):
     """Lit, matte culture surface without glowing cracks: colour variation noise + bricks or ashlar joints + bump."""
     m = bpy.data.materials.new(name)
@@ -245,6 +327,16 @@ def day_material(name, spec):
         jr = nt.nodes.new("ShaderNodeMapRange")
         jr.inputs["From Min"].default_value, jr.inputs["From Max"].default_value = 0.0, 0.03
         nt.links.new(blocks.outputs["Distance"], jr.inputs["Value"])  # 0 at the joint, 1 inside
+        # S13 (T19): every block a slightly different shade (the cell colour of the same voronoi)
+        cell = nt.nodes.new("ShaderNodeTexVoronoi")
+        cell.inputs["Scale"].default_value = size[0]
+        nt.links.new(coord.outputs["Object"], cell.inputs["Vector"])
+        tone = nt.nodes.new("ShaderNodeMapRange")
+        tone.inputs["To Min"].default_value, tone.inputs["To Max"].default_value = 0.86, 1.08
+        nt.links.new(cell.outputs["Color"], tone.inputs["Value"])
+        vary = nt.nodes.new("ShaderNodeVectorMath"); vary.operation = "SCALE"
+        nt.links.new(surface, vary.inputs[0]); nt.links.new(tone.outputs["Result"], vary.inputs["Scale"])
+        surface = vary.outputs[0]
         mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"
         nt.links.new(jr.outputs["Result"], mix.inputs[0])
         mix.inputs[6].default_value = _rgba(joint_hex)
@@ -292,6 +384,8 @@ def day_material(name, spec):
         nt.links.new(surface, bm.inputs[6])
         bm.inputs[7].default_value = _rgba(band_hex)
         surface = bm.outputs[2]
+
+    surface = _grime(nt, coord, surface)
 
     # T29 (ODD S30): rounded, worn edges. The Bevel shader normal rounds every hard edge in the baked normal map; where
     # it departs from the true normal (an edge) the stone is chipped: lighter and rougher.

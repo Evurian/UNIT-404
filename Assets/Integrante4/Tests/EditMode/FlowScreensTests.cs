@@ -84,7 +84,7 @@ namespace Unit404.Integrante4.Tests
             var fall = GameObject.Find("CaidaCanvas").GetComponentsInChildren<TextMeshProUGUI>(true);
             Assert.IsTrue(fall.Any(t => t.font != null && t.font.name == "Kenney Future SDF"), "fall screen body in Kenney Future");
             Transform narrator = GameObject.Find("NarradorCanvas").transform;
-            var summary = narrator.Find("TarjetaResumen/Detalle").GetComponent<TextMeshProUGUI>();
+            var summary = narrator.Find("TarjetaResumen/Hoja/FilaPuntaje/Valor").GetComponent<TextMeshProUGUI>();   // T62 sheet
             Assert.AreEqual("Kenney Future SDF", summary.font.name, "summary body in Kenney Future");
             var toast = narrator.Find("Sello/Texto").GetComponent<TextMeshProUGUI>();
             Assert.AreEqual("Kenney Future SDF", toast.font.name, "toast in Kenney Future");

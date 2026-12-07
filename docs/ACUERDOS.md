@@ -38,7 +38,7 @@ Escenas de prueba personales: `Test_Integrante1` a `Test_Integrante4`.
 ## 5. Eventos comunes (`GameEvents`)
 Semana 12: `OnLivesChanged(int)`, `OnScoreChanged(int)`, `OnFuelChanged(float)`, `OnPlayerHit`, `OnPlayerDied`, `OnBossDefeated`, `OnLevelCompleted`
 
-Semana 13 (los lanza el jugador, Integrante 1):
+Semana 13 (los lanza el jugador, Integrante 1, salvo que la tabla diga otra cosa):
 
 | Evento | Cuándo | Quién lo escucha |
 |---|---|---|
@@ -50,6 +50,7 @@ Semana 13 (los lanza el jugador, Integrante 1):
 | `OnCheckpointActivated(int indice)` | Al activar una terminal con E (0 = mitad, 1 = puerta de la arena) | HUD, Ada |
 | `OnPlayerRespawned` | Al reaparecer | Jefes: volver a la fase 1 con toda la vida |
 | `OnVisionActivated(float segundos)` | Chip Visión | Observadores: mostrar su campo de visión |
+| `OnAnomalyChanged(float 0-100)` | Cuando cambia la anomalía; lo lanza el Observador (Integrante 2), con 0 tras la invocación | HUD (`HudExtrasView.SetAnomaly`) |
 
 Semana 14:
 

@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -10,7 +11,7 @@ public static class HudPrefabBuilder
     [MenuItem("UNIT-404/Integrante 4/Crear prefab HUD")]
     public static void Build()
     {
-        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        TMP_FontAsset font = ScreenArtBuilder.BodyFont;
 
         var root = new GameObject("HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         var canvas = root.GetComponent<Canvas>();
@@ -52,8 +53,8 @@ public static class HudPrefabBuilder
         }
 
         // Puntaje
-        Label("EtiquetaPuntaje", panel, font, "PUNTAJE", new Vector2(1f, 1f), new Vector2(-24f, -16f), new Vector2(140f, 22f), TextAnchor.MiddleRight);
-        view.scoreText = CreateText("Puntaje", panel, font, 38, TextAnchor.MiddleRight);
+        Label("EtiquetaPuntaje", panel, font, "PUNTAJE", new Vector2(1f, 1f), new Vector2(-24f, -16f), new Vector2(140f, 22f), TextAlignmentOptions.MidlineRight);
+        view.scoreText = CreateText("Puntaje", panel, font, 38, TextAlignmentOptions.MidlineRight);
         view.scoreText.color = UiSkin.Parchment;
         RectTransform scoreRect = view.scoreText.rectTransform;
         SetAnchors(scoreRect, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f));
@@ -64,7 +65,7 @@ public static class HudPrefabBuilder
         // Combustible: barra (anchorMax.x = fraccion) y texto
         Label("EtiquetaCombustible", panel, font, "COMBUSTIBLE", new Vector2(0f, 0f), new Vector2(24f, 102f), new Vector2(220f, 22f));
         view.fuelFill = BarWithFill("BarraCombustible", panel, new Vector2(22f, 72f), new Vector2(300f, 26f), new Color(0.3f, 0.86f, 1f), 0.5f);
-        view.fuelText = CreateText("TextoCombustible", panel, font, 26, TextAnchor.MiddleRight);
+        view.fuelText = CreateText("TextoCombustible", panel, font, 26, TextAlignmentOptions.MidlineRight);
         view.fuelText.color = UiSkin.Parchment;
         RectTransform fuelRect = view.fuelText.rectTransform;
         SetAnchors(fuelRect, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f));
@@ -82,7 +83,7 @@ public static class HudPrefabBuilder
     }
 
     // Week 13: glyph progress, anomaly bar, chip slots, lock-on mark, minimap and Ada panel (parchment skin, ODD T22).
-    static void BuildExtras(GameObject root, RectTransform topRight, Font font)
+    static void BuildExtras(GameObject root, RectTransform topRight, TMP_FontAsset font)
     {
         var extras = root.AddComponent<HudExtrasView>();
 
@@ -92,7 +93,7 @@ public static class HudPrefabBuilder
         glyphs.anchoredPosition = new Vector2(32f, -32f);
         glyphs.sizeDelta = new Vector2(330f, 70f);
         AddSliced(glyphs.gameObject, UiSkin.Panel, Color.white);
-        extras.glyphText = CreateText("Texto", glyphs, font, 30, TextAnchor.MiddleCenter);
+        extras.glyphText = CreateText("Texto", glyphs, font, 30, TextAlignmentOptions.Midline);
         extras.glyphText.color = UiSkin.Parchment;
         Stretch(extras.glyphText.rectTransform);
 
@@ -120,27 +121,75 @@ public static class HudPrefabBuilder
             overlay.type = Image.Type.Filled;
             overlay.fillMethod = Image.FillMethod.Vertical;
             overlay.fillOrigin = (int)Image.OriginVertical.Top;
-            Text key = CreateText("Tecla", slot, font, 18, TextAnchor.UpperLeft);
+            TMP_Text key = CreateText("Tecla", slot, font, 18, TextAlignmentOptions.TopLeft);
             key.text = (i + 1).ToString();
             key.color = new Color(UiSkin.Parchment.r, UiSkin.Parchment.g, UiSkin.Parchment.b, 0.7f);
             Stretch(key.rectTransform, 10f);
-            Text label = CreateText("Texto", slot, font, 26, TextAnchor.MiddleCenter);
+            TMP_Text label = CreateText("Texto", slot, font, 26, TextAlignmentOptions.Midline);
             label.color = UiSkin.Parchment;
             Stretch(label.rectTransform);
             extras.chipSlots[i] = new HudExtrasView.ChipSlot { label = label, cooldownOverlay = overlay };
         }
 
-        // Bottom left: framed minimap (Integrante 4 owns the frame, the map content arrives later)
+        // Bottom left: minimap (ODD S64, T63): a clipped window over the level's baked picture, icons, route bar under it
         RectTransform minimap = CreateRect("Minimapa", root.transform);
         SetAnchors(minimap, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f));
         minimap.anchoredPosition = new Vector2(32f, 32f);
-        minimap.sizeDelta = new Vector2(270f, 290f);
+        minimap.sizeDelta = new Vector2(320f, 300f);
         AddSliced(minimap.gameObject, UiSkin.Panel, Color.white);
         RectTransform viewport = CreateRect("Marco", minimap);
         Stretch(viewport, 18f);
-        viewport.offsetMax = new Vector2(-18f, -46f);
-        AddSliced(viewport.gameObject, UiSkin.Slot, new Color(0.75f, 0.85f, 0.8f, 1f));
-        Label("Titulo", minimap, font, "MAPA", new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(200f, 24f), TextAnchor.MiddleCenter);
+        viewport.offsetMin = new Vector2(18f, 52f);
+        viewport.offsetMax = new Vector2(-18f, -42f);
+        AddImage(viewport.gameObject, new Color(0.16f, 0.11f, 0.07f, 1f));   // ink behind the picture at the level's ends
+        viewport.gameObject.AddComponent<RectMask2D>();
+        var map = viewport.gameObject.AddComponent<MinimapView>();
+        map.dotSprite = UiSkin.Core;
+        map.arrowSprite = UiSkin.MapArrow;
+        map.flagSprite = UiSkin.MapFlag;
+        map.tabletSprite = UiSkin.MapTablet;
+        map.bossSprite = UiSkin.MapBoss;
+        map.archSprite = UiSkin.MapArch;
+
+        RectTransform picture = CreateRect("Imagen", viewport);
+        SetAnchors(picture, Vector2.zero, Vector2.zero, Vector2.zero);
+        picture.sizeDelta = new Vector2(284f, 206f);
+        map.mapImage = AddImage(picture.gameObject, Color.white);
+        RectTransform iconLayer = CreateRect("Iconos", picture);
+        Stretch(iconLayer);
+        map.icons = iconLayer;
+
+        // Soft ink vignette and a thin parchment frame over the picture, so it sits inside the parchment UI
+        RectTransform shade = CreateRect("Sombra", viewport);
+        Stretch(shade);
+        AddImage(shade.gameObject, Color.white).sprite = UiSkin.Vignette;
+        RectTransform frame = CreateRect("Borde", minimap);
+        Stretch(frame, 16f);
+        frame.offsetMin = new Vector2(16f, 50f);
+        frame.offsetMax = new Vector2(-16f, -40f);
+        AddSliced(frame.gameObject, UiSkin.Slot, new Color(1f, 1f, 1f, 1f)).fillCenter = false;
+
+        // Route bar: the whole level from start to portal, the robot's progress filled in the culture accent
+        RectTransform route = CreateRect("Ruta", minimap);
+        SetAnchors(route, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f));
+        route.offsetMin = new Vector2(30f, 20f);
+        route.offsetMax = new Vector2(-30f, 36f);
+        AddSliced(route.gameObject, UiSkin.Bar, Color.white);
+        RectTransform routeFill = CreateRect("Relleno", route);
+        SetAnchors(routeFill, Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, 0.5f));
+        routeFill.offsetMin = new Vector2(3f, 3f);
+        routeFill.offsetMax = new Vector2(-3f, -3f);
+        AddSliced(routeFill.gameObject, UiSkin.Fill, Color.white);
+        RectTransform marker = CreateRect("Marcador", route);
+        SetAnchors(marker, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f));
+        marker.sizeDelta = new Vector2(16f, 16f);
+        AddImage(marker.gameObject, new Color(0.35f, 0.9f, 1f)).sprite = UiSkin.Core;
+        map.routeBar = route;
+        map.routeFill = routeFill;
+        map.routeMarker = marker;
+
+        TMP_Text mapTitle = Label("Titulo", minimap, font, "MAPA", new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(200f, 24f), TextAlignmentOptions.Midline);
+        mapTitle.font = ScreenArtBuilder.TitleFont;
         extras.minimapPanel = minimap.gameObject;
 
         // Bottom right: Ada panel (mission and hints) on parchment, with her portrait slot
@@ -154,12 +203,14 @@ public static class HudPrefabBuilder
         portrait.anchoredPosition = new Vector2(20f, 0f);
         portrait.sizeDelta = new Vector2(130f, 130f);
         AddSliced(portrait.gameObject, UiSkin.Slot, Color.white);
-        Text name = CreateText("Nombre", portrait, font, 26, TextAnchor.LowerCenter);
+        TMP_Text name = CreateText("Nombre", portrait, font, 26, TextAlignmentOptions.Bottom);
+        name.font = ScreenArtBuilder.TitleFont;
         name.text = "ADA";
         name.color = UiSkin.Parchment;
         Stretch(name.rectTransform, 8f);
-        extras.adaText = CreateText("Mensaje", ada, font, 26, TextAnchor.UpperLeft);
+        extras.adaText = CreateText("Mensaje", ada, font, 26, TextAlignmentOptions.TopLeft);
         extras.adaText.color = UiSkin.Ink;
+        extras.adaText.textWrappingMode = TextWrappingModes.Normal;
         Stretch(extras.adaText.rectTransform, 20f);
         extras.adaText.rectTransform.offsetMin = new Vector2(166f, 20f);
 
@@ -173,9 +224,9 @@ public static class HudPrefabBuilder
     }
 
     // Small caps label in parchment.
-    static Text Label(string name, Transform parent, Font font, string text, Vector2 anchor, Vector2 pos, Vector2 size, TextAnchor align = TextAnchor.MiddleLeft)
+    static TMP_Text Label(string name, Transform parent, TMP_FontAsset font, string text, Vector2 anchor, Vector2 pos, Vector2 size, TextAlignmentOptions align = TextAlignmentOptions.MidlineLeft)
     {
-        Text t = CreateText(name, parent, font, 18, align);
+        TMP_Text t = CreateText(name, parent, font, 18, align);
         t.text = text;
         t.color = new Color(UiSkin.Parchment.r, UiSkin.Parchment.g, UiSkin.Parchment.b, 0.85f);
         SetAnchors(t.rectTransform, anchor, anchor, anchor);
@@ -238,14 +289,19 @@ public static class HudPrefabBuilder
         return image;
     }
 
-    static Text CreateText(string name, Transform parent, Font font, int size, TextAnchor anchor)
+    // TextMeshPro label in the game fonts; the legacy `Text` is gone from the HUD (ODD S5, T8).
+    static TMP_Text CreateText(string name, Transform parent, TMP_FontAsset font, int size, TextAlignmentOptions anchor)
     {
         RectTransform rect = CreateRect(name, parent);
-        var text = rect.gameObject.AddComponent<Text>();
+        var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
         text.font = font;
         text.fontSize = size;
         text.alignment = anchor;
         text.color = Color.white;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.enableAutoSizing = true;   // Kenney Future is wide: shrink to fit the box instead of clipping
+        text.fontSizeMax = size;
+        text.fontSizeMin = size * 0.5f;
         text.raycastTarget = false;
         return text;
     }

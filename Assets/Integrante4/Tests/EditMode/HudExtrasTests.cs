@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using TMPro;
 using Unit404.Integrante4.Core;
 using UnityEditor;
 using UnityEngine;
@@ -72,10 +73,27 @@ namespace Unit404.Integrante4.Tests
             }
             foreach (var core in prefab.transform.Find("PanelSuperiorDerecho/Nucleos").GetComponentsInChildren<UnityEngine.UI.Image>())
                 Assert.IsNotNull(core.sprite, core.name + " core sprite");
-            Assert.AreEqual("COMBUSTIBLE", prefab.transform.Find("PanelSuperiorDerecho/EtiquetaCombustible").GetComponent<UnityEngine.UI.Text>().text);
-            Assert.AreEqual("ANOMALÍA", prefab.transform.Find("PanelSuperiorDerecho/EtiquetaAnomalia").GetComponent<UnityEngine.UI.Text>().text);
+            Assert.AreEqual("COMBUSTIBLE", prefab.transform.Find("PanelSuperiorDerecho/EtiquetaCombustible").GetComponent<TMP_Text>().text);
+            Assert.AreEqual("ANOMALÍA", prefab.transform.Find("PanelSuperiorDerecho/EtiquetaAnomalia").GetComponent<TMP_Text>().text);
             Assert.IsNotNull(prefab.transform.Find("PanelAda/RetratoAda"), "Ada portrait slot");
             Assert.IsNotNull(prefab.transform.Find("Minimapa/Marco"), "minimap frame");
+        }
+
+        // ODD S5 / T8: every HUD text is TextMeshPro in the game fonts (Metamorphous for titles, Kenney Future for the rest).
+        [Test]
+        public void Hud_UsesGameFonts()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Integrante4/Prefabs/HUD.prefab");
+            Assert.IsNotNull(prefab);
+            Assert.AreEqual(0, prefab.GetComponentsInChildren<UnityEngine.UI.Text>(true).Length, "no legacy Text");
+            var texts = prefab.GetComponentsInChildren<TMP_Text>(true);
+            Assert.GreaterOrEqual(texts.Length, 14, "labels, score, fuel, glyphs, chip keys and labels, Ada");
+            foreach (var t in texts)
+                Assert.IsTrue(t.font != null && (t.font.name == "Metamorphous SDF" || t.font.name == "Kenney Future SDF"), t.name + " font");
+            foreach (string field in new[] { "scoreText", "fuelText" })
+                Assert.IsInstanceOf<TMP_Text>(prefab.GetComponent("HudView").GetType().GetField(field).GetValue(prefab.GetComponent("HudView")), field);
+            foreach (string field in new[] { "glyphText", "adaText" })
+                Assert.IsInstanceOf<TMP_Text>(prefab.GetComponent("HudExtrasView").GetType().GetField(field).GetValue(prefab.GetComponent("HudExtrasView")), field);
         }
     }
 }

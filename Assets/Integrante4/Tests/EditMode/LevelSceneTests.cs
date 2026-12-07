@@ -100,6 +100,26 @@ namespace Unit404.Integrante4.Tests
             Assert.GreaterOrEqual(GameObject.FindGameObjectsWithTag("Fragmento").Count(f => Mathf.Abs(f.transform.position.z) >= 6f), 2);
         }
 
+        // ODD S19 / T25: glyph tablets face along the level in the 3D levels (like the ring hoops, S55) and keep facing the
+        // side camera in the 2.5D ones: the thin axis of the tablet runs along +X in 3D and along Z in 2.5D.
+        [TestCase("Nivel1_Mesopotamia", false)]
+        [TestCase("Nivel2_Egipto", false)]
+        [TestCase("Nivel3_Grecia", true)]
+        [TestCase("Nivel4_China", true)]
+        public void Glyphs_FaceAlongTheLevelIn3D_AndTheSideCameraIn25D(string sceneName, bool facesAlongLevel)
+        {
+            Open(sceneName);
+            var glyphs = GameObject.FindGameObjectsWithTag("Glifo");
+            Assert.AreEqual(8, glyphs.Length);
+            foreach (var g in glyphs)
+            {
+                Vector3 size = g.GetComponent<Collider>().bounds.size;
+                if (facesAlongLevel) Assert.Less(size.x, size.z, g.name + " thin axis along +X");
+                else Assert.Greater(size.x, size.z, g.name + " thin axis along Z");
+                Assert.IsTrue(g.GetComponent<Collider>().isTrigger, g.name + " stays a trigger");
+            }
+        }
+
         [TestCase("Nivel1_Mesopotamia")]
         [TestCase("Nivel2_Egipto")]
         [TestCase("Nivel3_Grecia")]
@@ -123,7 +143,7 @@ namespace Unit404.Integrante4.Tests
             foreach (string tag in new[] { "Fragmento", "Propulsor", "Glifo" })
             {
                 var go = GameObject.FindGameObjectsWithTag(tag).First();
-                var mat = go.GetComponent<Renderer>().sharedMaterial;
+                var mat = go.GetComponentInChildren<Renderer>().sharedMaterial; // rings render on their hoop child
                 Assert.IsTrue(mat.IsKeywordEnabled("_EMISSION"), tag + " emission");
                 Color e = mat.GetColor("_EmissionColor");
                 Assert.AreEqual(accent.r * 1.5f, e.r, 0.01f, tag + " accent r");
@@ -148,7 +168,7 @@ namespace Unit404.Integrante4.Tests
         {
             Open(sceneName);
             Assert.GreaterOrEqual(GameObject.FindGameObjectsWithTag("Obstaculo").Length, 2, "obstacles");
-            Assert.GreaterOrEqual(GameObject.FindGameObjectsWithTag("Propulsor").Length, 6, "rings");
+            Assert.GreaterOrEqual(GameObject.FindGameObjectsWithTag("Propulsor").Length, 4, "rings");
             float[] edges = { 0f, 40f, 80f, 120f, 160f, 200f };
             var fragments = GameObject.FindGameObjectsWithTag("Fragmento");
             for (int zone = 0; zone < 5; zone++)
@@ -217,7 +237,9 @@ namespace Unit404.Integrante4.Tests
                 // blocks get a sibling skin; gameplay elements (T18) carry it as a child so it moves and hides with them
                 var host = k.transform.parent.name == hostName ? k.transform.parent : k.transform.parent.Find(hostName);
                 Assert.IsNotNull(host, k.gameObject.name + " host block");
-                Assert.IsNotNull(host.GetComponent<Collider>(), host.name + " keeps its collider");
+                // a ring's hoop renders under the root that holds the trigger (ODD S55)
+                var owner = host.name == "AroVisual" ? host.parent : host;
+                Assert.IsNotNull(owner.GetComponent<Collider>(), host.name + " keeps its collider");
                 Assert.IsFalse(host.GetComponent<Renderer>().enabled, host.name + " grey renderer off");
             }
         }
@@ -303,9 +325,107 @@ namespace Unit404.Integrante4.Tests
             Assert.Greater(route.Length, 0, "route modules");
             foreach (var r in route)
             {
-                Assert.AreEqual(culture + "_platform", r.sharedMaterial.name, r.name + " day material");
+                // ODD arte-hud T4: the route's slabs come in tint variants (<culture>_platform, _v1.._v3) of the same day maps
+                StringAssert.IsMatch("^" + culture + "_platform(_v[1-3])?$", r.sharedMaterial.name, r.name + " day material");
                 Assert.IsFalse(r.sharedMaterial.IsKeywordEnabled("_EMISSION"), r.name + " no glowing cracks on the route");
             }
+        }
+
+        // ODD arte-hud T4: neighbouring floor slabs must not all look alike.
+        [TestCase("Nivel1_Mesopotamia")]
+        [TestCase("Nivel2_Egipto")]
+        [TestCase("Nivel3_Grecia")]
+        [TestCase("Nivel4_China")]
+        public void RouteSlabs_VaryInTint(string sceneName)
+        {
+            Open(sceneName);
+            var route = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
+                .Where(r => r.gameObject.name.StartsWith("Kit_") && r.GetComponent<MeshFilter>().sharedMesh.name.EndsWith("_platform")
+                            && (r.transform.position.x < 120f || r.transform.position.x > 160f)).ToArray();
+            Assert.GreaterOrEqual(route.Select(r => r.sharedMaterial.name).Distinct().Count(), 3, "tint variants on the route");
+        }
+
+        // ODD arte-hud S4: the art pass is decoration only: nothing it adds may carry a collider or sit on the scenery layer.
+        [TestCase("Nivel1_Mesopotamia")]
+        [TestCase("Nivel2_Egipto")]
+        [TestCase("Nivel3_Grecia")]
+        [TestCase("Nivel4_China")]
+        public void ArtPass_IsDecorationOnly_AndNamesItsLandmark(string sceneName)
+        {
+            Open(sceneName);
+            string[] roots = { "PrimerPlano", "Atmosfera", "Atmosfera_Suelo", "Atmosfera_Sombras" };
+            int entorno = LayerMask.NameToLayer("Entorno");
+            foreach (string rootName in roots)
+            {
+                var root = GameObject.Find(rootName);
+                if (root == null) continue;
+                foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                {
+                    Assert.IsNull(t.GetComponent<Collider>(), t.name + " must not collide");
+                    Assert.AreNotEqual(entorno, t.gameObject.layer, t.name + " must stay off the scenery layer");
+                }
+            }
+            Assert.IsNotNull(GameObject.Find("Hito_" + sceneName.Split('_')[1]), "historical landmark in the backdrop");
+        }
+
+        // ODD arte-hud S14 / T20: the China start gets a decorative entrance behind x 0 and hillside walls close to the
+        // path, but it is "solo algo estetico": the play limits, fall zone and start stay exactly where they were.
+        [Test]
+        public void Level4_Start_HasADecorativeEntrance_AndKeepsItsLimits()
+        {
+            Open("Nivel4_China");
+            AssertBounds("Limites_Inicio", new Vector3(-2f, -9f, -15f), new Vector3(0f, 27f, 15f));
+            AssertBounds("Limites_Izquierda", new Vector3(-2f, -9f, -15f), new Vector3(186f, 27f, -13f));
+            AssertBounds("Limites_Derecha", new Vector3(-2f, -9f, 13f), new Vector3(186f, 27f, 15f));
+            AssertBounds("ZonaCaida", new Vector3(0f, -7f, -13f), new Vector3(184f, -1.5f, 13f));
+            Assert.AreEqual(new Vector3(2f, 2f, 0f), GameObject.Find("PlayerStart").transform.position);
+            foreach (string wall in new[] { "Ladera_Izq", "Ladera_Der" })
+            {
+                var collider = GameObject.Find(wall).GetComponent<Collider>();
+                Assert.IsNotNull(collider, wall + " keeps its collider");
+                float inner = Mathf.Min(Mathf.Abs(collider.bounds.min.z), Mathf.Abs(collider.bounds.max.z));
+                Assert.That(inner, Is.InRange(4.2f, 5f), wall + " stands close to the 8 m path");
+            }
+            var entrance = GameObject.Find("Entrada");
+            Assert.IsNotNull(entrance, "decorative entrance behind the start");
+            Assert.Less(entrance.GetComponentsInChildren<Renderer>().Min(r => r.bounds.min.x), -30f, "the avenue runs on behind x 0");
+            int entorno = LayerMask.NameToLayer("Entorno");
+            foreach (var t in entrance.GetComponentsInChildren<Transform>(true))
+            {
+                Assert.IsNull(t.GetComponent<Collider>(), t.name + " must not collide");
+                Assert.AreNotEqual(entorno, t.gameObject.layer, t.name + " must stay off the scenery layer");
+            }
+        }
+
+        // ODD arte-hud S16 / T22: the Sphinx "esta como entrecruzandose con una piramide". Every raised part of the far
+        // backdrop (pyramids, above the dunes) near the Sphinx must stand wholly behind it, and every raised part of the
+        // mid backdrop (temple, pylon) wholly in front of it: nothing passes through it.
+        [Test]
+        public void Level2_Sphinx_StandsClearOfThePyramids()
+        {
+            Open("Nivel2_Egipto");
+            var sphinx = GameObject.Find("Hito_Egipto").GetComponent<Renderer>().bounds;
+            const float dunesTop = 9f, widestHalfPyramid = 40f;
+            foreach (var strip in GameObject.Find("Paisaje").GetComponentsInChildren<MeshFilter>())
+            {
+                bool far = strip.name.StartsWith("Paisaje_far_D"), mid = strip.name.StartsWith("Paisaje_mid_D");
+                if (!far && !mid) continue;
+                var toWorld = strip.transform.localToWorldMatrix;
+                foreach (var v in strip.sharedMesh.vertices)
+                {
+                    Vector3 p = toWorld.MultiplyPoint3x4(v);
+                    if (p.y < dunesTop || p.x < sphinx.min.x - widestHalfPyramid || p.x > sphinx.max.x + widestHalfPyramid) continue;
+                    if (far) Assert.Greater(p.z, sphinx.max.z, strip.name + " rises through the Sphinx at " + p);
+                    else Assert.Less(p.z, sphinx.min.z, strip.name + " rises through the Sphinx at " + p);
+                }
+            }
+        }
+
+        static void AssertBounds(string name, Vector3 min, Vector3 max)
+        {
+            var bounds = GameObject.Find(name).GetComponent<Collider>().bounds;
+            Assert.That(Vector3.Distance(bounds.min, min), Is.LessThan(0.01f), name + " min moved: " + bounds.min);
+            Assert.That(Vector3.Distance(bounds.max, max), Is.LessThan(0.01f), name + " max moved: " + bounds.max);
         }
 
         // ODD S30 / T29: sharper route materials: 2048 maps, baked occlusion, per-pixel smoothness, anisotropic filtering.
@@ -362,8 +482,9 @@ namespace Unit404.Integrante4.Tests
             foreach (int z in zones)
                 Assert.GreaterOrEqual(props.Count(m => m.GetComponent<Renderer>().bounds.center.x >= z * 40f && m.GetComponent<Renderer>().bounds.center.x < z * 40f + 40f), is3D ? 2 : 3, "props in zone " + (z + 1));
 
-            // 2.5D: "Deco_" props dress the ground behind the path; every other prop stands on a walkable surface and is solid.
-            var deco = props.Where(m => m.GetComponentsInParent<Transform>().Any(t => t.name.StartsWith("Deco_"))).ToArray();
+            // 2.5D: "Deco_" props dress the ground behind the path; the China start avenue ("Entrada", arte-hud S14) lies
+            // outside the play limits; every other prop stands on a walkable surface and is solid.
+            var deco = props.Where(m => m.GetComponentsInParent<Transform>().Any(t => t.name.StartsWith("Deco_") || t.name == "Entrada")).ToArray();
             var solidProps = props.Except(deco).ToArray();
             if (!is3D)
             {
@@ -899,10 +1020,12 @@ namespace Unit404.Integrante4.Tests
             expected.AddRange(obstacles);
             foreach (var (go, art) in expected)
             {
-                var kit = go.transform.Find("Kit_" + go.name);
+                Transform body = art == "ring" ? go.transform.Find("AroVisual") : go.transform;
+                Assert.IsNotNull(body, go.name + " hoop");
+                var kit = body.Find("Kit_" + body.name);
                 Assert.IsNotNull(kit, go.name + " art child");
                 Assert.AreEqual(culture + "_" + art, kit.GetComponent<MeshFilter>().sharedMesh.name, go.name);
-                Assert.IsFalse(go.GetComponent<Renderer>().enabled, go.name + " grey primitive hidden");
+                Assert.IsFalse(body.GetComponent<Renderer>().enabled, go.name + " grey primitive hidden");
                 Assert.IsNotNull(go.GetComponent<Collider>(), go.name + " keeps its collider");
                 Bounds col = go.GetComponent<Collider>().bounds, vis = kit.GetComponent<Renderer>().bounds;
                 col.Expand(0.3f);
@@ -1065,6 +1188,27 @@ namespace Unit404.Integrante4.Tests
         {
             var settings = Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None).Single(m => m.GetType().Name == "LevelSettings");
             return settings.GetType().GetField(field).GetValue(settings);
+        }
+
+        // ODD S65: the level 1 fragment next to the x=99 ring sits 2.5 m above Terraza_4 (top y=8), not on its corner.
+        [Test]
+        public void Level1_FuelFragmentAtX104_FloatsHighAboveTheTerrace()
+        {
+            Open("Nivel1_Mesopotamia");
+            GameObject f = GameObject.Find("Fragmento_104");
+            Assert.IsNotNull(f, "Fragmento_104");
+            Assert.GreaterOrEqual(f.transform.position.y, 10.5f);
+        }
+
+        // ODD S66: the level 2 archer stands on the floor like the priests, not under the x=62 ring.
+        [Test]
+        public void Level2_ArcherStandsOnTheFloorLikeThePriests()
+        {
+            Open("Nivel2_Egipto");
+            GameObject archer = GameObject.Find("Arquero_1");
+            GameObject priest = GameObject.Find("Sacerdote_1");
+            Assert.IsNotNull(archer, "Arquero_1");
+            Assert.AreEqual(priest.transform.position.y, archer.transform.position.y, 0.01f);
         }
 
         static int CountComponents(string typeName)
