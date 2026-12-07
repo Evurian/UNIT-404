@@ -14271,8 +14271,9 @@ MonoBehaviour:
   glyphsCollected: 0
   summaryCard: {fileID: 240532200}
   summaryText: {fileID: 2142150649}
+  summary: {fileID: 0}
   toast: {fileID: 2135159518}
-  nextScene: Inicio
+  nextScene: Despedida
   transition: {fileID: 0}
 --- !u!4 &626923427
 Transform:
@@ -15611,6 +15612,10 @@ MonoBehaviour:
   offset2D: {x: 0, y: 2, z: -15}
   offset3D: {x: 0, y: 4, z: -10}
   smoothTime: 0.25
+  distanceScale2D: 0.65
+  distanceScale3D: 0.8
+  lookAhead2D: 0.5
+  maxLookAhead2D: 3
 --- !u!81 &682633042
 AudioListener:
   m_ObjectHideFlags: 0

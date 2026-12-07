@@ -17,6 +17,8 @@ namespace Unit404.Integrante4.Core
             CinematicScript.SceneName(2), "Nivel2_Egipto",
             CinematicScript.SceneName(3), "Nivel3_Grecia",
             CinematicScript.SceneName(4), "Nivel4_China",
+            // Levels 5-8 (Integrante 3) have no flight transition: the culture fade of the narrator plays between them.
+            "Nivel5_Mayas", "Nivel6_Aztecas", "Nivel7_Incas", "Nivel8_Archivo",
             "Despedida", "Creditos", "Cierre",
         };
 
@@ -30,7 +32,7 @@ namespace Unit404.Integrante4.Core
         }
 
         // "Continuar" (ODD integracion S5d): the scene of SaveSystem.NextLevel. A level that is not in the story
-        // yet (5-8 until Integrante 3 joins) goes on to whatever follows the last level there is.
+        // goes on to whatever follows the last level there is.
         public static string ContinueScene(int level)
         {
             string prefix = "Nivel" + level + "_";

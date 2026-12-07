@@ -27,7 +27,9 @@ namespace Unit404.Integrante4.Tests
         [TestCase(1, "#2EE6C8")]
         [TestCase(2, "#3DA5FF")]
         [TestCase(3, "#4BE38A")]
-        [TestCase(4, "#291C12")]
+        [TestCase(4, "#33D17A")]
+        [TestCase(7, "#9B7BFF")]
+        [TestCase(8, "#291C12")]
         public void TransitionHex_IsNextCultureAccentOrInkAfterLastLevel(int level, string expected)
             => Assert.AreEqual(expected, CulturePalette.TransitionHex(level));
     }

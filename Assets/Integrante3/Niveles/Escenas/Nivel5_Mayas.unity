@@ -21532,7 +21532,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
   SizeModule:
     enabled: 0
@@ -29791,7 +29791,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
   SizeModule:
     enabled: 0
@@ -51015,8 +51015,9 @@ MonoBehaviour:
   glyphsCollected: 0
   summaryCard: {fileID: 1013473985}
   summaryText: {fileID: 970844120}
+  summary: {fileID: 0}
   toast: {fileID: 1450634000}
-  nextScene: Inicio
+  nextScene: Nivel6_Aztecas
   transition: {fileID: 0}
 --- !u!4 &1318276772
 Transform:
@@ -75421,6 +75422,10 @@ MonoBehaviour:
   offset2D: {x: 0, y: 2, z: -15}
   offset3D: {x: 0, y: 4, z: -10}
   smoothTime: 0.25
+  distanceScale2D: 0.65
+  distanceScale3D: 0.8
+  lookAhead2D: 0.5
+  maxLookAhead2D: 3
 --- !u!81 &2063673849
 AudioListener:
   m_ObjectHideFlags: 0

@@ -14865,6 +14865,10 @@ MonoBehaviour:
   offset2D: {x: 0, y: 2, z: -15}
   offset3D: {x: 0, y: 4, z: -10}
   smoothTime: 0.25
+  distanceScale2D: 0.65
+  distanceScale3D: 0.8
+  lookAhead2D: 0.5
+  maxLookAhead2D: 3
 --- !u!81 &766703425
 AudioListener:
   m_ObjectHideFlags: 0
@@ -39334,8 +39338,9 @@ MonoBehaviour:
   glyphsCollected: 0
   summaryCard: {fileID: 1289887894}
   summaryText: {fileID: 192477610}
+  summary: {fileID: 0}
   toast: {fileID: 1030950184}
-  nextScene: Inicio
+  nextScene: Nivel8_Archivo
   transition: {fileID: 0}
 --- !u!4 &1825653744
 Transform:

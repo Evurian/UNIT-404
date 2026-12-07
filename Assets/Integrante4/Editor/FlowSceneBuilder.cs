@@ -35,11 +35,23 @@ public static class FlowSceneBuilder
     {
         var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>();
         foreach (string name in SceneFlow.BuildOrder)
-            scenes.Add(new EditorBuildSettingsScene(Folder + name + ".unity", true));
+            scenes.Add(new EditorBuildSettingsScene(ScenePath(name), true));
         foreach (var other in EditorBuildSettings.scenes)
-            if (!scenes.Exists(s => s.path == other.path))
+            if (System.IO.File.Exists(other.path) && !scenes.Exists(s => s.path == other.path))
                 scenes.Add(new EditorBuildSettingsScene(other.path, false));
         EditorBuildSettings.scenes = scenes.ToArray();
+    }
+
+    // My scenes live in Folder; levels 5-8 come from Integrante 3's folder, found by name.
+    public static string ScenePath(string name)
+    {
+        if (System.IO.File.Exists(Folder + name + ".unity")) return Folder + name + ".unity";
+        foreach (string guid in AssetDatabase.FindAssets(name + " t:Scene"))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (System.IO.Path.GetFileNameWithoutExtension(path) == name) return path;
+        }
+        return Folder + name + ".unity";
     }
 
     // ---- Flow screens (ODD S33, T35): level art behind a vignette, Metamorphous titles, parchment buttons ----

@@ -22,7 +22,11 @@ namespace Unit404.Integrante4.Tests
         [TestCase("Transicion3_Grecia", "Nivel3_Grecia")]
         [TestCase("Nivel3_Grecia", "Transicion4_China")]
         [TestCase("Transicion4_China", "Nivel4_China")]
-        [TestCase("Nivel4_China", "Despedida")]
+        [TestCase("Nivel4_China", "Nivel5_Mayas")]
+        [TestCase("Nivel5_Mayas", "Nivel6_Aztecas")]
+        [TestCase("Nivel6_Aztecas", "Nivel7_Incas")]
+        [TestCase("Nivel7_Incas", "Nivel8_Archivo")]
+        [TestCase("Nivel8_Archivo", "Despedida")]
         [TestCase("Despedida", "Creditos")]
         [TestCase("Creditos", "Cierre")]
         [TestCase("Cierre", "Inicio")]
@@ -48,6 +52,14 @@ namespace Unit404.Integrante4.Tests
                 Assert.IsTrue(File.Exists(s.path), s.path + " missing");
         }
 
+        // Levels 5-8 live in Integrante 3's folder: find the scene by name.
+        static string ScenePath(string name)
+        {
+            if (File.Exists(Folder + name + ".unity")) return Folder + name + ".unity";
+            return AssetDatabase.FindAssets(name + " t:Scene").Select(AssetDatabase.GUIDToAssetPath)
+                .First(p => Path.GetFileNameWithoutExtension(p) == name);
+        }
+
         [TestCase("Introduccion")]
         [TestCase("Despedida")]
         [TestCase("Creditos")]
@@ -56,9 +68,13 @@ namespace Unit404.Integrante4.Tests
         [TestCase("Nivel2_Egipto")]
         [TestCase("Nivel3_Grecia")]
         [TestCase("Nivel4_China")]
+        [TestCase("Nivel5_Mayas")]
+        [TestCase("Nivel6_Aztecas")]
+        [TestCase("Nivel7_Incas")]
+        [TestCase("Nivel8_Archivo")]
         public void Scene_NextSceneMatchesTheFlow(string sceneName)
         {
-            EditorSceneManager.OpenScene(Folder + sceneName + ".unity");
+            EditorSceneManager.OpenScene(ScenePath(sceneName));
             var owner = Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)
                 .First(m => m.GetType().Name == "StoryScene" || m.GetType().Name == "LevelNarrator");
             Assert.AreEqual(SceneFlow.Next(sceneName), owner.GetType().GetField("nextScene").GetValue(owner));
