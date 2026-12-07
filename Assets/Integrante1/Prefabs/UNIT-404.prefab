@@ -924,6 +924,7 @@ GameObject:
   - component: {fileID: 4604677112347456813}
   - component: {fileID: 4330888697525485546}
   - component: {fileID: 3165165290036703702}
+  - component: {fileID: 2289074424129988058}
   m_Layer: 6
   m_Name: UNIT-404
   m_TagString: Player
@@ -1379,3 +1380,15 @@ MonoBehaviour:
   screenHurt: {r: 1, g: 0.15, b: 0.1, a: 1}
   screenIntensity: 3
   hurtScreenSeconds: 1
+--- !u!114 &2289074424129988058
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9211179809855575367}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7a231e5a9908954abf80a6f2f3a9aaa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AchievementTracker
