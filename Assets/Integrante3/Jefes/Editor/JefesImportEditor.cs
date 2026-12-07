@@ -30,7 +30,7 @@ public class JefesImportEditor : AssetPostprocessor
     };
 
     // clips que se repiten (según las notas de cada jefe)
-    static readonly string[] Bucles = { "Reposo", "Vuelo_Idle", "Aturdido", "Recarga", "Correr", "Caminar", "Aleteo", "Planeo", "Giro_Izq", "Giro_Der" };
+    static readonly string[] Bucles = { "Reposo", "Vuelo_Idle", "Aturdido", "Recarga", "Correr", "Caminar", "Aleteo", "Planeo", "Giro_Izq", "Giro_Der", "Reptar" };
 
     static string JefeDe(string ruta)
     {

@@ -251,8 +251,10 @@ namespace Unit404.Integrante3.Herramientas
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(122f, 7f, 0f), new Vector3(1f, 4f, Fondo), true);
             var spy = Comportamiento<JefeSupay>(Jefe(r, "Supay", "Supay/Modelos/Supay.fbx", new Vector3(148f, 5f, 0f), 3.5f), "Supay/Animacion/AC_Supay.controller");
             spy.escalaFase3 = 1.5f;
+            spy.prefabAmaru = PrefabAmaru();
             // fuego: puntas del tridente, bolas de fuego, rocas ardientes, ráfaga y brasas del Uku Pacha
-            var fuego = spy.GetComponent<FuegoSupay>() ?? spy.gameObject.AddComponent<FuegoSupay>();
+            var fuego = spy.GetComponent<FuegoSupay>();
+            if (fuego == null) fuego = spy.gameObject.AddComponent<FuegoSupay>();
             var bocanada = TexturaBocanada(Jefes + "Supay/Texturas/T_Bocanada.png");
             fuego.materialFuego = MaterialParticulas(Jefes + "Supay/Materiales/M_Fuego.mat", bocanada, true);
             fuego.materialHumo = MaterialParticulas(Jefes + "Supay/Materiales/M_Humo_Supay.mat", bocanada, false);
@@ -1726,6 +1728,79 @@ namespace Unit404.Integrante3.Herramientas
             }
             if (!AssetDatabase.IsValidFolder(Jefes + "Camazotz/Prefabs")) AssetDatabase.CreateFolder(Jefes.TrimEnd('/') + "/Camazotz", "Prefabs");
             var prefab = PrefabUtility.SaveAsPrefabAsset(raiz, Jefes + "Camazotz/Prefabs/PF_Murcielago.prefab");
+            Object.DestroyImmediate(raiz);
+            return prefab;
+        }
+
+        // Amaru de Supay (Conceptos/Jefes/7_Supay/amaru): serpiente con cabeza de llama, cresta de oro y cola de pez. Prefab
+        // con el modelo (Reptar en bucle y Ataque), un trigger con tag Enemigo en la parte delantera y AmaruSupay; la piel
+        // con las texturas horneadas (escamas, vientre ocre, grietas de lava) y los ojos encendidos.
+        static GameObject PrefabAmaru()
+        {
+            string fbx = Jefes + "Supay/Modelos/Amaru.fbx";
+            if (AssetImporter.GetAtPath(fbx) == null) { Debug.LogWarning("Falta " + fbx + ": Supay invocará esferas"); return null; }
+            var clips = AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview")).ToArray();
+            string ruta = Jefes + "Supay/Animacion/AC_Amaru.controller";
+            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(ruta) != null) AssetDatabase.DeleteAsset(ruta);
+            var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ruta);
+            var sm = ctrl.layers[0].stateMachine;
+            foreach (var (estado, clip) in new[] { ("Reptar", "AMR_Reptar"), ("Ataque", "AMR_Ataque") })
+            {
+                var st = sm.AddState(estado);
+                st.motion = clips.First(c => c.name == clip);
+                if (estado == "Reptar") sm.defaultState = st;
+            }
+            AssetDatabase.SaveAssets();
+
+            var raiz = new GameObject("Amaru");
+            PonerTag(raiz, "Enemigo");
+            raiz.layer = Capa("Enemigo");
+            var cap = raiz.AddComponent<CapsuleCollider>();
+            cap.isTrigger = true; cap.direction = 2; cap.center = new Vector3(0f, 0.45f, -0.1f); cap.height = 1.9f; cap.radius = 0.4f;
+            raiz.AddComponent<Rigidbody>().isKinematic = true;
+            raiz.AddComponent<AmaruSupay>();
+            var modelo = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(fbx), raiz.transform);
+            modelo.name = "Modelo";
+            modelo.transform.localScale = Vector3.one * 0.8f;     // ~3,5 m de largo, cabeza a ~0,9 m
+            var anim = modelo.GetComponent<Animator>();
+            if (anim == null) anim = modelo.AddComponent<Animator>();   // (?? no ve el null de Unity)
+            anim.runtimeAnimatorController = ctrl;
+            anim.applyRootMotion = false;
+
+            string dir = Jefes + "Supay/Materiales/";
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            Material Mat(string nombre, Shader s)
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Material>(dir + nombre + ".mat");
+                if (m == null) { m = new Material(s); AssetDatabase.CreateAsset(m, dir + nombre + ".mat"); }
+                return m;
+            }
+            var piel = Mat("M_Amaru_Piel", lit);
+            piel.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "Supay/Texturas/T_AMR_Color.png"));
+            piel.SetColor("_BaseColor", Color.white);
+            piel.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "Supay/Texturas/T_AMR_Normal.png"));
+            piel.EnableKeyword("_NORMALMAP");
+            piel.SetTexture("_EmissionMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "Supay/Texturas/T_AMR_Emission.png"));
+            piel.SetColor("_EmissionColor", Color.white * 3f);
+            piel.EnableKeyword("_EMISSION");
+            piel.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            piel.SetFloat("_Smoothness", 0.3f);
+            var oro = Mat("M_Amaru_Oro", lit);
+            oro.SetColor("_BaseColor", new Color(0.62f, 0.46f, 0.17f)); oro.SetFloat("_Metallic", 0.8f); oro.SetFloat("_Smoothness", 0.45f);
+            oro.SetFloat("_Cull", 0f);
+            var colmillo = Mat("M_Amaru_Colmillo", lit);
+            colmillo.SetColor("_BaseColor", new Color(0.85f, 0.8f, 0.66f)); colmillo.SetFloat("_Smoothness", 0.5f);
+            var pupila = Mat("M_Amaru_Pupila", lit);
+            pupila.SetColor("_BaseColor", new Color(0.01f, 0.008f, 0.008f)); pupila.SetFloat("_Smoothness", 0.8f);
+            var ojos = Mat("M_Amaru_Ojos", Shader.Find("Universal Render Pipeline/Unlit"));
+            ojos.SetColor("_BaseColor", new Color(1f, 0.42f, 0.06f) * 2.2f);
+            foreach (var m in new[] { piel, oro, colmillo, pupila, ojos }) EditorUtility.SetDirty(m);
+            foreach (var rend in modelo.GetComponentsInChildren<Renderer>())
+                rend.sharedMaterials = rend.sharedMaterials.Select(m => m == null ? null : m.name.Contains("Piel") ? piel : m.name.Contains("Oro") ? oro
+                    : m.name.Contains("Ojos") ? ojos : m.name.Contains("Pupila") ? pupila : m.name.Contains("Colmillo") ? colmillo : m).ToArray();
+
+            if (!AssetDatabase.IsValidFolder(Jefes + "Supay/Prefabs")) AssetDatabase.CreateFolder(Jefes.TrimEnd('/') + "/Supay", "Prefabs");
+            var prefab = PrefabUtility.SaveAsPrefabAsset(raiz, Jefes + "Supay/Prefabs/PF_Amaru.prefab");
             Object.DestroyImmediate(raiz);
             return prefab;
         }

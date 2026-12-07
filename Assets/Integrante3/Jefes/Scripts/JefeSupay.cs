@@ -19,6 +19,8 @@ namespace Unit404.Integrante3.Jefes
         public float exposicion = 3f;
         [Tooltip("Renderer de la cabeza (el tocado brilla durante la ventana de castigo).")]
         public Renderer cabeza;
+        [Tooltip("Prefab del amaru (Amaru.fbx con AmaruSupay); lo pone el constructor de niveles. Sin él, esferas.")]
+        public GameObject prefabAmaru;
 
         static readonly Color Fuego = new Color(1f, 0.35f, 0.05f);
         static readonly Color Amaru = new Color(0.25f, 0.45f, 0.2f);
@@ -131,7 +133,16 @@ namespace Unit404.Integrante3.Jefes
             Animar("Llamarada");
             yield return Esperar(0.5f);
             int n = fase == 1 ? 1 : 3;
-            for (int i = 0; i < n; i++) Invocar(PuntoAlAzarEnArena(0.6f), Amaru, 3f + fase * 0.5f, 2f);
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 p = PuntoAlAzarEnArena(0.6f);
+                if (prefabAmaru == null) { Invocar(p, Amaru, 3f + fase * 0.5f, 2f); continue; }
+                p.y = suelo;                                         // emerge del suelo entre brasas, mirando al robot
+                if (fuego != null) fuego.Brasas(p, new Vector3(2.2f, 0.1f, 2.2f), 1.2f);
+                var amaru = Instantiate(prefabAmaru).GetComponent<AmaruSupay>();
+                amaru.velocidad = 2.6f + fase * 0.4f;
+                amaru.Emerger(p, PosJugador - p);
+            }
             Tocado(true);
             yield return VentanaDeCastigo(exposicion, "Reposo");    // el tocado brilla: expuesto
             Tocado(false);
@@ -169,8 +180,14 @@ namespace Unit404.Integrante3.Jefes
             if (creciendo != null) { StopCoroutine(creciendo); creciendo = null; }
             transform.localScale = escalaInicial;
             Tocado(false);
+            QuitarAmarus();
         }
 
-        protected override void AlMorir() => Tocado(false);
+        protected override void AlMorir() { Tocado(false); QuitarAmarus(); }
+
+        static void QuitarAmarus()
+        {
+            foreach (var a in AmaruSupay.Vivos.ToArray()) if (a != null) Destroy(a.gameObject);
+        }
     }
 }
