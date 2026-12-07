@@ -1,3 +1,4 @@
+using TMPro;
 using Unit404.Integrante4.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,11 +13,11 @@ public class HudView : MonoBehaviour
     public Color coreEmptyColor = new Color(0.16f, 0.16f, 0.16f);
 
     [Header("Puntaje")]
-    public Text scoreText;
+    public TMP_Text scoreText;
 
     [Header("Combustible")]
     public RectTransform fuelFill;
-    public Text fuelText;
+    public TMP_Text fuelText;
 
     [Header("Valores iniciales hasta recibir eventos")]
     public int initialLives = HudFormatter.MaxLives;

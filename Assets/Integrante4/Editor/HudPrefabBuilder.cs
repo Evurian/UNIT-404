@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -10,7 +11,7 @@ public static class HudPrefabBuilder
     [MenuItem("UNIT-404/Integrante 4/Crear prefab HUD")]
     public static void Build()
     {
-        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        TMP_FontAsset font = ScreenArtBuilder.BodyFont;
 
         var root = new GameObject("HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         var canvas = root.GetComponent<Canvas>();
@@ -52,8 +53,8 @@ public static class HudPrefabBuilder
         }
 
         // Puntaje
-        Label("EtiquetaPuntaje", panel, font, "PUNTAJE", new Vector2(1f, 1f), new Vector2(-24f, -16f), new Vector2(140f, 22f), TextAnchor.MiddleRight);
-        view.scoreText = CreateText("Puntaje", panel, font, 38, TextAnchor.MiddleRight);
+        Label("EtiquetaPuntaje", panel, font, "PUNTAJE", new Vector2(1f, 1f), new Vector2(-24f, -16f), new Vector2(140f, 22f), TextAlignmentOptions.MidlineRight);
+        view.scoreText = CreateText("Puntaje", panel, font, 38, TextAlignmentOptions.MidlineRight);
         view.scoreText.color = UiSkin.Parchment;
         RectTransform scoreRect = view.scoreText.rectTransform;
         SetAnchors(scoreRect, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f));
@@ -64,7 +65,7 @@ public static class HudPrefabBuilder
         // Combustible: barra (anchorMax.x = fraccion) y texto
         Label("EtiquetaCombustible", panel, font, "COMBUSTIBLE", new Vector2(0f, 0f), new Vector2(24f, 102f), new Vector2(220f, 22f));
         view.fuelFill = BarWithFill("BarraCombustible", panel, new Vector2(22f, 72f), new Vector2(300f, 26f), new Color(0.3f, 0.86f, 1f), 0.5f);
-        view.fuelText = CreateText("TextoCombustible", panel, font, 26, TextAnchor.MiddleRight);
+        view.fuelText = CreateText("TextoCombustible", panel, font, 26, TextAlignmentOptions.MidlineRight);
         view.fuelText.color = UiSkin.Parchment;
         RectTransform fuelRect = view.fuelText.rectTransform;
         SetAnchors(fuelRect, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f));
@@ -82,7 +83,7 @@ public static class HudPrefabBuilder
     }
 
     // Week 13: glyph progress, anomaly bar, chip slots, lock-on mark, minimap and Ada panel (parchment skin, ODD T22).
-    static void BuildExtras(GameObject root, RectTransform topRight, Font font)
+    static void BuildExtras(GameObject root, RectTransform topRight, TMP_FontAsset font)
     {
         var extras = root.AddComponent<HudExtrasView>();
 
@@ -92,7 +93,7 @@ public static class HudPrefabBuilder
         glyphs.anchoredPosition = new Vector2(32f, -32f);
         glyphs.sizeDelta = new Vector2(330f, 70f);
         AddSliced(glyphs.gameObject, UiSkin.Panel, Color.white);
-        extras.glyphText = CreateText("Texto", glyphs, font, 30, TextAnchor.MiddleCenter);
+        extras.glyphText = CreateText("Texto", glyphs, font, 30, TextAlignmentOptions.Midline);
         extras.glyphText.color = UiSkin.Parchment;
         Stretch(extras.glyphText.rectTransform);
 
@@ -120,11 +121,11 @@ public static class HudPrefabBuilder
             overlay.type = Image.Type.Filled;
             overlay.fillMethod = Image.FillMethod.Vertical;
             overlay.fillOrigin = (int)Image.OriginVertical.Top;
-            Text key = CreateText("Tecla", slot, font, 18, TextAnchor.UpperLeft);
+            TMP_Text key = CreateText("Tecla", slot, font, 18, TextAlignmentOptions.TopLeft);
             key.text = (i + 1).ToString();
             key.color = new Color(UiSkin.Parchment.r, UiSkin.Parchment.g, UiSkin.Parchment.b, 0.7f);
             Stretch(key.rectTransform, 10f);
-            Text label = CreateText("Texto", slot, font, 26, TextAnchor.MiddleCenter);
+            TMP_Text label = CreateText("Texto", slot, font, 26, TextAlignmentOptions.Midline);
             label.color = UiSkin.Parchment;
             Stretch(label.rectTransform);
             extras.chipSlots[i] = new HudExtrasView.ChipSlot { label = label, cooldownOverlay = overlay };
@@ -187,7 +188,8 @@ public static class HudPrefabBuilder
         map.routeFill = routeFill;
         map.routeMarker = marker;
 
-        Label("Titulo", minimap, font, "MAPA", new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(200f, 24f), TextAnchor.MiddleCenter);
+        TMP_Text mapTitle = Label("Titulo", minimap, font, "MAPA", new Vector2(0.5f, 1f), new Vector2(0f, -12f), new Vector2(200f, 24f), TextAlignmentOptions.Midline);
+        mapTitle.font = ScreenArtBuilder.TitleFont;
         extras.minimapPanel = minimap.gameObject;
 
         // Bottom right: Ada panel (mission and hints) on parchment, with her portrait slot
@@ -201,12 +203,14 @@ public static class HudPrefabBuilder
         portrait.anchoredPosition = new Vector2(20f, 0f);
         portrait.sizeDelta = new Vector2(130f, 130f);
         AddSliced(portrait.gameObject, UiSkin.Slot, Color.white);
-        Text name = CreateText("Nombre", portrait, font, 26, TextAnchor.LowerCenter);
+        TMP_Text name = CreateText("Nombre", portrait, font, 26, TextAlignmentOptions.Bottom);
+        name.font = ScreenArtBuilder.TitleFont;
         name.text = "ADA";
         name.color = UiSkin.Parchment;
         Stretch(name.rectTransform, 8f);
-        extras.adaText = CreateText("Mensaje", ada, font, 26, TextAnchor.UpperLeft);
+        extras.adaText = CreateText("Mensaje", ada, font, 26, TextAlignmentOptions.TopLeft);
         extras.adaText.color = UiSkin.Ink;
+        extras.adaText.textWrappingMode = TextWrappingModes.Normal;
         Stretch(extras.adaText.rectTransform, 20f);
         extras.adaText.rectTransform.offsetMin = new Vector2(166f, 20f);
 
@@ -220,9 +224,9 @@ public static class HudPrefabBuilder
     }
 
     // Small caps label in parchment.
-    static Text Label(string name, Transform parent, Font font, string text, Vector2 anchor, Vector2 pos, Vector2 size, TextAnchor align = TextAnchor.MiddleLeft)
+    static TMP_Text Label(string name, Transform parent, TMP_FontAsset font, string text, Vector2 anchor, Vector2 pos, Vector2 size, TextAlignmentOptions align = TextAlignmentOptions.MidlineLeft)
     {
-        Text t = CreateText(name, parent, font, 18, align);
+        TMP_Text t = CreateText(name, parent, font, 18, align);
         t.text = text;
         t.color = new Color(UiSkin.Parchment.r, UiSkin.Parchment.g, UiSkin.Parchment.b, 0.85f);
         SetAnchors(t.rectTransform, anchor, anchor, anchor);
@@ -285,14 +289,19 @@ public static class HudPrefabBuilder
         return image;
     }
 
-    static Text CreateText(string name, Transform parent, Font font, int size, TextAnchor anchor)
+    // TextMeshPro label in the game fonts; the legacy `Text` is gone from the HUD (ODD S5, T8).
+    static TMP_Text CreateText(string name, Transform parent, TMP_FontAsset font, int size, TextAlignmentOptions anchor)
     {
         RectTransform rect = CreateRect(name, parent);
-        var text = rect.gameObject.AddComponent<Text>();
+        var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
         text.font = font;
         text.fontSize = size;
         text.alignment = anchor;
         text.color = Color.white;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.enableAutoSizing = true;   // Kenney Future is wide: shrink to fit the box instead of clipping
+        text.fontSizeMax = size;
+        text.fontSizeMin = size * 0.5f;
         text.raycastTarget = false;
         return text;
     }

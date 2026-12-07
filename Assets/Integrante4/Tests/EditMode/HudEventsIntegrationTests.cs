@@ -1,6 +1,7 @@
 using System;
 using System.Reflection;
 using NUnit.Framework;
+using TMPro;
 using Unit404.Integrante4.Core;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -14,8 +15,8 @@ namespace Unit404.Integrante4.Tests
     public class HudEventsIntegrationTests
     {
         Component view;
-        Text glyphText;
-        Text[] labels;
+        TMP_Text glyphText;
+        TMP_Text[] labels;
         Image[] overlays;
         GameObject lockOn;
 
@@ -27,15 +28,15 @@ namespace Unit404.Integrante4.Tests
             Assert.IsNotNull(viewType, "HudExtrasView not found");
             view = new GameObject("HUD").AddComponent(viewType);
 
-            glyphText = new GameObject("Glifos").AddComponent<Text>();
+            glyphText = new GameObject("Glifos").AddComponent<TextMeshProUGUI>();
             lockOn = new GameObject("MarcaObjetivo");
             Type slotType = viewType.GetNestedType("ChipSlot");
             Array slots = Array.CreateInstance(slotType, 3);
-            labels = new Text[3];
+            labels = new TMP_Text[3];
             overlays = new Image[3];
             for (int i = 0; i < 3; i++)
             {
-                labels[i] = new GameObject("Chip" + i).AddComponent<Text>();
+                labels[i] = new GameObject("Chip" + i).AddComponent<TextMeshProUGUI>();
                 overlays[i] = new GameObject("Recarga" + i).AddComponent<Image>();
                 object slot = Activator.CreateInstance(slotType);
                 slotType.GetField("label").SetValue(slot, labels[i]);
@@ -98,7 +99,7 @@ namespace Unit404.Integrante4.Tests
         [Test]
         public void CheckpointActivated_NoLongerMakesAdaSpeak()
         {
-            var adaText = new GameObject("Mensaje").AddComponent<Text>();
+            var adaText = new GameObject("Mensaje").AddComponent<TextMeshProUGUI>();
             view.GetType().GetField("adaText").SetValue(view, adaText);
             Type narratorType = Type.GetType("LevelNarrator, Assembly-CSharp");
             var narrator = new GameObject("Narrador").AddComponent(narratorType);

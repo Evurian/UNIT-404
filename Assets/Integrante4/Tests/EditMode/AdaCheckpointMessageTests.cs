@@ -91,7 +91,7 @@ namespace Unit404.Integrante4.Tests
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Type viewType = Type.GetType("HudExtrasView, Assembly-CSharp");
             var view = new GameObject("HUD").AddComponent(viewType);
-            var adaText = new GameObject("Mensaje").AddComponent<Text>();
+            var adaText = new GameObject("Mensaje").AddComponent<TextMeshProUGUI>();
             viewType.GetField("adaText").SetValue(view, adaText);
             Type narratorType = Type.GetType("LevelNarrator, Assembly-CSharp");
             var narrator = new GameObject("Narrador").AddComponent(narratorType);

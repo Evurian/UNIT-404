@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using Unit404.Integrante4.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,16 +12,16 @@ public class HudExtrasView : MonoBehaviour
     [System.Serializable]
     public class ChipSlot
     {
-        public Text label;
+        public TMP_Text label;
         public Image cooldownOverlay;
     }
 
-    public Text glyphText;
+    public TMP_Text glyphText;
     public ChipSlot[] chipSlots = new ChipSlot[3];
     public RectTransform anomalyFill;
     public GameObject lockOnMarker;
     public GameObject minimapPanel;
-    public Text adaText;
+    public TMP_Text adaText;
 
     // Last state Integrante 1 sent per slot, so the cooldown can drain without losing the label.
     string[] slotNames;
