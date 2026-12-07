@@ -322,6 +322,44 @@ public static partial class LevelSceneBuilder
         }
     }
 
+    // Interface pieces of Integrante 4 that Integrante 3's builder does not add (ODD integracion T11): minimap picture,
+    // "Sistema caído" screen wired to the checkpoints and the arena door, boss life bar. Idempotent per scene.
+    [MenuItem("UNIT-404/Integrante 4/Completar interfaz de niveles 5-8")]
+    public static void CompleteInterfaceOfLevels5to8()
+    {
+        string[] names = { "Nivel5_Mayas", "Nivel6_Aztecas", "Nivel7_Incas", "Nivel8_Archivo" };
+        for (int level = 5; level <= 8; level++)
+        {
+            Scene scene = EditorSceneManager.OpenScene(FlowSceneBuilder.ScenePath(names[level - 5]), OpenSceneMode.Single);
+            MeasureLevel();
+            if (Object.FindFirstObjectByType<MinimapSource>() == null) BakeMinimap(level, true);
+            if (Object.FindFirstObjectByType<FallScreen>() == null)
+            {
+                var screen = FlowSceneBuilder.AddFallScreen(level);
+                screen.playerStart = GameObject.Find("PlayerStart").transform;
+                screen.checkpoints = GameObject.FindGameObjectsWithTag("Checkpoint").Select(c => c.transform).OrderBy(c => c.position.x).ToArray();
+                screen.arenaStartX = ArenaStartX;
+                screen.arenaEndX = ArenaEndX;
+                var door = new GameObject("PuertaArena").transform;
+                door.position = new Vector3(ArenaStartX + 2f, SurfaceTop(GameObject.Find("Nivel").transform, ArenaStartX + 2f) + 1f, 0f);
+                screen.arenaDoor = door;
+                var pause = Object.FindFirstObjectByType<PauseMenu>();
+                if (pause != null) pause.fallScreen = screen;
+            }
+            var hud = GameObject.Find("HUD");
+            CanvasGroup group = null;
+            if (hud != null)
+            {
+                group = hud.GetComponent<CanvasGroup>();
+                if (group == null) group = hud.AddComponent<CanvasGroup>();   // not `??`: Unity's fake null
+            }
+            var bar = Object.FindFirstObjectByType<BossBarView>();
+            if (bar == null) FlowSceneBuilder.AddBossBar(level, group);
+            else bar.interfaceGroup = group;
+            EditorSceneManager.SaveScene(scene);
+        }
+    }
+
     static void StripLevelOfIntegrante3()
     {
         foreach (string tag in new[] { "Player", "Fragmento", "Propulsor", "Glifo", "Checkpoint", "Observador", "Jefe", "Enemigo" })

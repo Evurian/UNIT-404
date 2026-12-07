@@ -527,6 +527,33 @@ public static class FlowSceneBuilder
         return menu;
     }
 
+    // Boss life bar at the top centre of a level of Integrante 3 (ODD integracion T11).
+    public static BossBarView AddBossBar(int level, CanvasGroup interfaceGroup)
+    {
+        ColorUtility.TryParseHtmlString(CulturePalette.AccentHex(level), out Color accent);
+        Canvas canvas = NewCanvas("JefeBarraCanvas", 5);
+        var view = canvas.gameObject.AddComponent<BossBarView>();
+        RectTransform root = Rect("JefeBarra", canvas.transform, new Vector2(0f, -70f), new Vector2(900f, 70f));
+        root.anchorMin = root.anchorMax = new Vector2(0.5f, 1f);
+        root.anchoredPosition = new Vector2(0f, -70f);
+        var back = root.gameObject.AddComponent<Image>();
+        back.sprite = UiSkin.Panel; back.type = Image.Type.Sliced; back.raycastTarget = false;
+        RectTransform bar = Rect("Vida", root, new Vector2(0f, -10f), new Vector2(860f, 18f));
+        var track = bar.gameObject.AddComponent<Image>();
+        track.color = new Color(0.05f, 0.04f, 0.03f, 0.9f); track.raycastTarget = false;
+        RectTransform fillRect = Rect("Relleno", bar, Vector2.zero, new Vector2(860f, 18f));
+        var fill = fillRect.gameObject.AddComponent<Image>();
+        fill.sprite = UiSkin.Core; fill.color = accent; fill.raycastTarget = false;
+        fill.type = Image.Type.Filled; fill.fillMethod = Image.FillMethod.Horizontal; fill.fillAmount = 1f;
+        view.title = Label(root, "Nombre", "", 26, new Vector2(-300f, 12f), new Vector2(400f, 36f), Parchment, body: true);
+        view.phase = Label(root, "Fase", "Fase 1", 22, new Vector2(340f, 12f), new Vector2(160f, 36f), new Color(Parchment.r, Parchment.g, Parchment.b, 0.7f), body: true);
+        view.root = root.gameObject;
+        view.fill = fill;
+        view.interfaceGroup = interfaceGroup;
+        root.gameObject.SetActive(false);
+        return view;
+    }
+
     // "Sistema caído" retry screen (ODD S25, T27; redesigned S34/S36, T36): a full screen in the culture's dark
     // shade with its accent, not an overlay. LevelSceneBuilder wires the respawn targets.
     public static FallScreen AddFallScreen(int level)
