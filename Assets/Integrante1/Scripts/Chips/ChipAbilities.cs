@@ -10,6 +10,9 @@ public class ChipAbilities : MonoBehaviour
     public float pulseDamage = 1f;
     public float tripleSpreadDeg = 15f;
 
+    [Header("Reparacion")]
+    public GameObject repairVisual;   // UNIT404_Reparacion.fbx, animado en Blender (lo asigna "Conectar modelo 3D")
+
     [Header("Embestida")]
     public float ramImpulse = 14f;
     public float ramDuration = 0.5f;
@@ -102,7 +105,7 @@ public class ChipAbilities : MonoBehaviour
         {
             case ChipId.Pulso:         Pulse(Aim()); break;
             case ChipId.PulsoTriple:   TriplePulse(); break;
-            case ChipId.Reparacion:    health.Heal(1); ChipFx.Sphere(Origin, 1f, new Color(0.3f, 1f, 0.4f), 0.3f, transform); break;
+            case ChipId.Reparacion:    health.Heal(1); RepairFx(); break;
             case ChipId.Embestida:     Ram(); break;
             case ChipId.EsquivaFase:   Dodge(); break;
             case ChipId.RalentiCronal: StartCoroutine(ChronoField()); break;
@@ -114,6 +117,13 @@ public class ChipAbilities : MonoBehaviour
             case ChipId.Vision:        GameEvents.RaiseVisionActivated(visionSeconds); break;
             case ChipId.Bateria:       fuel.AddFuel(batteryFuel); break;
         }
+    }
+
+    // Animacion de Blender; sin modelo queda la esfera verde provisional.
+    void RepairFx()
+    {
+        if (ChipFx.PlayModel(repairVisual, transform) == null)
+            ChipFx.Sphere(Origin, 1f, new Color(0.3f, 1f, 0.4f), 0.3f, transform);
     }
 
     // ---------- Disparos ----------

@@ -51,6 +51,14 @@ Semana 13 (los lanza el jugador, Integrante 1):
 | `OnPlayerRespawned` | Al reaparecer | Jefes: volver a la fase 1 con toda la vida |
 | `OnVisionActivated(float segundos)` | Chip Visión | Observadores: mostrar su campo de visión |
 
+Semana 14:
+
+| Evento | Cuándo | Quién lo lanza / escucha |
+|---|---|---|
+| `OnRitualCompleted` | El sacerdote termina la ceremonia y aparece la criatura | Lo lanza el Integrante 2; lo cuenta `AchievementTracker` (sello "sin ritual" y logro Fantasma) |
+| `OnRitualInterrupted` | Se derrota o interrumpe al sacerdote a tiempo | Lo lanza el Integrante 2; 5 acumulados dan el logro Interruptor |
+| `OnAchievementUnlocked(string)` | Se obtiene un logro nuevo | Lo lanza `AchievementTracker`; el toast del Integrante 4 puede escucharlo |
+
 Los eventos son estáticos y sobreviven al cambio de escena: todo suscriptor debe desuscribirse en `OnDisable`.
 
 ## 5.1 Contrato de combate (`Assets/Shared/Scripts/CombatInterfaces.cs`)
@@ -72,6 +80,11 @@ Los chips encuentran a sus objetivos por interfaz, en el objeto del collider o e
 - Se guarda al aterrizar en el portal de llegada (nivel completado, combustible sobrante, glifos, puntaje) y en cada terminal activada (chips y carpeta).
 - `SaveSystem.HasProgress` y `SaveSystem.NextLevel` para el botón "Continuar"; `SaveSystem.NewGame()` para "Nueva partida".
 
+## 5.3 Sellos y logros (`AchievementTracker`, `AchievementRules`)
+- Sellos por nivel (bits en `SaveSystem.BestSeals`): puntaje ≥ 80%, todos los glifos, ningún ritual completado.
+- Logros en PlayerPrefs (`SaveSystem.LoadAchievements`): Primer vuelo, Sin un rasguño, Coleccionista, Fantasma, Interruptor, Administrador, Cazador de dioses, Archivista completo, El siguiente capítulo.
+- Se evalúan al lanzarse `OnLevelCompleted`. El nivel 8 completo otorga "El siguiente capítulo".
+
 ## 6. Reglas de oro
 - Nadie toca `ProjectSettings/TagManager.asset` salvo el Integrante 1.
 - Cada quien trabaja solo en `Assets/IntegranteN` y en sus escenas.
@@ -79,7 +92,8 @@ Los chips encuentran a sus objetivos por interfaz, en el objeto del collider o e
 
 ## 7. Añadidos del Integrante 1 (no están en el GDD)
 - Invulnerabilidad de 0.5 s tras un golpe (evita varias vidas perdidas por frames seguidos).
-- A/D (y W/S en 3D) no actúan mientras el robot toca el suelo: es un propulsor y solo se controla en el aire. Espacio sí funciona en el suelo.
+- 2.5D: A/D no actúan mientras el robot toca el suelo (es un propulsor). Espacio sí funciona en el suelo.
+- 3D: W/S inclinan hasta 30° y el robot se endereza solo al soltar (solo en el aire); A/D giran sobre el eje vertical del mundo, también parado en el suelo. La cámara usa `PlayerController.Yaw3D`.
 - 2.5D: A/D fijan un ángulo de inclinación objetivo (máx. 35°) y al soltarlas el robot vuelve a la vertical, para que el impulso no lance de lado.
 - Un chip no puede gastar la última unidad de combustible (si no, usarlo apagaría el propulsor y contaría como golpe).
 - Pasar por una terminal ya la marca como punto de reaparición; E además guarda combustible y chips y abre la carpeta. Así, morir contra el jefe siempre devuelve a la puerta de la arena aunque no se haya pulsado E.

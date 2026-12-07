@@ -160,7 +160,7 @@ public class PlayerRespawn : MonoBehaviour
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
         Quaternion upright = controller != null && controller.Mode == FlightMode.Mode3D
-            ? Quaternion.Euler(0f, transform.eulerAngles.y, 0f)
+            ? controller.UprightRotation
             : Quaternion.identity;
         rb.position = respawnPosition;
         rb.rotation = upright;
