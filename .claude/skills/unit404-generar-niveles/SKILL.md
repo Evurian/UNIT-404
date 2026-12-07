@@ -60,13 +60,30 @@ Run one Blender at a time (headless bakes exhaust RAM). Pieces are base-centred,
 - Six invisible bounds plus a fall zone under every surface (`Level_HasSixInvisibleBoundsEnclosingThePlayArea`, `Level_HasFallZoneBelowEverySurfaceAndTheRetryScreen`).
 - Imported FBX must have transforms applied (`bake_space_transform=True`), or pieces float or lie on their side.
 
+## What every level also gets now (parent ODD phases 1-4 and the art ODD)
+Copy these with the builder; each has a test in `Assets/Integrante4/Tests/EditMode/`.
+- **Rings** (`Ring`, `PropulsorRing`, `RingMath`): 4 per level, each at least 1.5 m from any solid, guard or boss and 2.5 m from any fragment or glyph (`Rings_SitInClearSpots`); the push follows the player's travel direction (level +X when almost still) at about 60 % of Integrante 1's impulse; in 3D levels the hoop faces along the level, in 2.5D it keeps the front-facing look.
+- **Arrival zone** (`ArrivalZone`): a glowing circle and a trigger over the middle of the arrival temple raise `GameEvents.RaiseLevelCompleted` on entry, with no speed or tilt condition; `LevelNarrator` ignores the repeat if Integrante 1's landing also fires.
+- **Ada checkpoint card** (`AdaCard`, `LevelNarrator.OnCheckpoint` on `OnCheckpointActivated`): a small pulsing "Mensaje de Ada" card above the checkpoint that only announces her; `T` reveals the next-stretch hint, `E` stays Integrante 1's.
+- **Minimap** (`BakeMinimap`, `MinimapView`, `MinimapMath`): an orthographic picture of the finished level (side view in 2.5D, top view in 3D) baked at build time into `Art/Minimap/`, shown as a ~50 m window that scrolls with the robot, with icons and a route bar. It needs a GPU (no `-nographics`). Re-bake after ANY art change; decorative roots (`PrimerPlano`, `Atmosfera*`) are hidden during the bake.
+- **HUD** is built by `HudPrefabBuilder` with TextMeshPro (Kenney Future for body, Metamorphous for titles via `ScreenArtBuilder.BodyFont/TitleFont`); never use legacy `Text` (`Hud_UsesGameFonts`).
+
+## Art pass (`LevelSceneBuilder.Art.cs`, decoration only)
+`LevelSceneBuilder` is a `partial` class; `ArtPass` adds per level: a historical **landmark** backdrop (Ishtar Gate, Sphinx, Parthenon on its acropolis, Terracotta Army pit; no collider; named `Hito_<culture>`; tables `Landmark*`), `Foreground` scatter, `ContactShadows` under props, `SkyLife` (clouds, sun, birds via `AmbientDrift`), `Air` (dust, sand, petals), `KitVariant` (4 slab tints, rotated slabs), `Grade` (per-culture colour grading Volume) and `WaterSurface` (real shores and foam). Rules: decor roots have no colliders and sit off the `Entorno` layer (S4); gameplay, limits and minimap contract must not change (`ArtPass_IsDecorationOnly_AndNamesItsLandmark`).
+- Landmark placement: mid-layer hills hide anything lower than ~13 m at gap 60, so put low landmarks on a mound and turn long ones 3/4. The FBX front (Blender -Y) lands on Unity +Z, away from the camera, so landmarks need yaw 180 (plus the culture's own angle).
+- A landmark must never cross a backdrop mesh seen from the play camera (`Level2_Sphinx_StandsClearOfThePyramids`).
+- Level 4 has a decorative "Entrada" root (a 56 m avenue behind x 0, outside `Limites_*`) and `CorridorCameraGuard` (order 1000, clamps |z| to 3.9 inside the walled corridor so the walls never hide the robot; Integrante 1's `CameraFollow` is not edited). The `Ladera_*` walls sit at z +-5.5.
+
+## Flow screens
+`Inicio`, `Carga`, `Introduccion`, `Cierre`, `Creditos` and `Despedida` show baked `Assets/Integrante4/Art/Screens/Fondo_<Cultura>.png` (1920x1080). After changing level art run `ScreenArtBuilder.RenderAndRebuildScreens()` (needs a GPU; it renders the `Transicion*` flyovers and level 1). The PNG GUIDs do not change, so restore the churn of the rebuilt `.unity` files and commit only the PNGs. `Transicion1-4` are live flyovers of the level scenes and inherit the art by themselves.
+
 ## Build, test, verify
 1. Menu `UNIT-404/Integrante N/...` or batchmode:
    `Unity -batchmode -nographics -quit -projectPath <repo> -executeMethod <YourBuilder>.BuildAll -logFile build.log`
 2. Tests: `Unity -batchmode -nographics -projectPath <repo> -runTests -testPlatform EditMode -testResults results.xml -logFile tests.log`
    (copy the relevant cases from `LevelSceneTests.cs` into your own test assembly; an asmdef test assembly cannot reference Assembly-CSharp types such as `LevelNarrator`, so assert through object names, tags and Unity/TMP components).
 3. If the Unity Editor has the project open, batchmode refuses the lock: rsync `Assets Packages ProjectSettings Library` to a scratch folder, build and test there, then copy back only your rebuilt scenes.
-4. Play the level in the Editor: headless tests prove structure, not feel. Finish a level by landing on `PortalLlegada` (L is Integrante 1's chip slot 3, so the `HudEventSimulator` is no longer in the levels).
+4. Run the suite from an empty scene (an open level skews the scene-based tests). Play the level in the Editor: headless tests prove structure, not feel. Finish a level by landing on `PortalLlegada` (L is Integrante 1's chip slot 3, so the `HudEventSimulator` is no longer in the levels).
 
 ## Integration
 - Add your scenes, in story order with their transitions, to `SceneFlow.Story` (owned by Integrante 4; coordinate) and run `UNIT-404/Integrante 4/Conectar escenas (Build Settings)`.

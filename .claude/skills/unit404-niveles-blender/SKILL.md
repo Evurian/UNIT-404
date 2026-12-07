@@ -1,6 +1,6 @@
 ---
 name: unit404-niveles-blender
-description: Build UNIT-404 level art in Blender (modular per-culture kits for Mesopotamia, Egipto, Grecia, China) and export FBX to Unity. Use when asked to model, restyle or re-export level assets, platforms, columns, walls, towers or ships for UNIT-404, or to apply the level palette.
+description: Build UNIT-404 level art in Blender (modular per-culture kits, props, backdrops and historical landmarks for Mesopotamia, Egipto, Grecia, China) and export FBX to Unity. Use when asked to model, restyle or re-export level assets, platforms, columns, walls, towers or ships for UNIT-404, or to apply the level palette.
 ---
 
 # UNIT-404 level kits (Blender -> Unity)
@@ -32,6 +32,14 @@ Look (ODD S23): the route is a lit landscape of the culture (`DAY` materials in 
 - Backdrops (T19, `backdrops.py`): `<culture>_bg_near|mid|far`, 60 m strips with the front edge at the origin; `LevelSceneBuilder.Backdrop` tiles them outside `Limites_*` (2.5D behind the path, 3D on both sides). Albedo only.
 - Props (T30-T31, `props.py`): base-centred, facing -Y in Blender (= -Z in Unity, towards the 2.5D camera), sized by `NOMINAL` (mirror it in `LevelSceneBuilder.PropSizes`). 2.5D: `Dress25D` puts them on a decorative ground strip behind the path (`Deco_*`, no collider). 3D: `Prop(...)` / `Gate(...)` blocks (`Prop_<id>_<kind>`, `Puerta<N>_<I|D|Dintel>_<kind>`) keep the collider and `ApplyKit` skins them; leaves and fronds pivot at their base (`backdrops.frond`). Backdrops v2 (T32) add working figures (`backdrops.figure`, poses stand/bend/pull/carry/hoe) and landmarks per layer.
 - `LevelSceneBuilder.KitMaterial` builds a URP Lit material per map prefix (`Art/<Culture>/Materials/<prefix>.mat`) from the baked PNGs; a missing emission map turns emission off. Arena platforms reuse `<culture>_platform.fbx` with the `<culture>_arena_platform` maps. Silhouettes per culture live in `STYLE` in `kits.py`.
+
+## Art pass lessons (ODD arte-hud, phase 2)
+- **Wear and grime** (`kits._grime`, `kits.worn`): every day material gets rain streaks and dirt rising from the base, per-block tone on ashlar, lighter worn edges and a fine bump; props, backdrops and landmarks use `kits.worn` instead of flat colour. Water, foam, ripple, paddy and mist stay flat. A full re-bake of the four cultures (kits, props, backdrops, landmarks) takes about 20 min per culture for the kits: run ONE Blender at a time.
+- **Landmarks** (`landmarks.py`, `--culture <c>`): Ishtar Gate (glazed beasts in relief, rosettes, stepped merlons, arch), Sphinx (metaball lion body, eroded strata, face, nemes with queue, squared forelegs with toes, 20 m pit; albedo + normal + AO), Fluted Doric Parthenon (triglyphs, pediment, roof slopes), Terracotta Army (8 m soldiers, chariot, 12 m mound). Backdrop pieces only: no collider.
+- **Backdrops** (`backdrops.py`): rivers are carved into the terrain (`hills(river=...)`) with foam and ripple streaks (`waterline`); Greece has a `beach` into the sea; China uses stepped `terrace=`, slender ink karst peaks and rice rows with bunds. Far-layer figures are removed (`FIG_OK`: only near-layer workers, none in Greece). Pyramids are built by courses with a limestone casing cap seated on the last course and a gilded pyramidion (never an open or flat top). Temples in the mid and far layers use `temple(pediment=True)` (cornice and gabled roof); only fallen drums may read as ruins.
+- Backdrop layout: an object that must read from the play camera has to clear the mid-layer hills (~13 m) and any pyramid depth (keep pyramid fronts deep in the far strip, y >= 19, with dunes 46 deep).
+- FBX front is Blender -Y = Unity +Z (away from the camera): landmarks and anything meant to face the camera get yaw 180 in the builder.
+- Maps: kits, backdrops and landmarks also bake `_normal.png` and `_occlusion.png`; `LevelSceneBuilder.KitMaterial` loads them.
 
 ## Rules
 - Pieces are exported with their origin at the base centre and transforms applied (scale 1).
