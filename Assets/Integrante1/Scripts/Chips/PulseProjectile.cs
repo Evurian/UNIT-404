@@ -75,7 +75,9 @@ public class PulseProjectile : MonoBehaviour
             bool damaged = ChipDamage.Apply(hit.collider, damage);
             if (damaged || !hit.collider.isTrigger)
             {
-                ChipFx.Sphere(hit.point, 0.4f, new Color(0.3f, 1f, 1f), 0.1f);
+                Vector3 at = hit.point == Vector3.zero ? transform.position : hit.point;   // punto 0 si ya estaba dentro
+                ImpactBurst.Spawn(at, direction, new Color(0.3f, 1f, 1f));
+                if (damaged) HitReaction.Play(hit.collider, direction);
                 Destroy(gameObject);
                 return;
             }
