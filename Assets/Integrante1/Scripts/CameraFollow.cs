@@ -22,7 +22,9 @@ public class CameraFollow : MonoBehaviour
         else
         {
             // Solo el giro en Y (guinada): la camara no se voltea cuando el robot se inclina.
-            Quaternion yaw = Quaternion.Euler(0f, target.eulerAngles.y, 0f);
+            var pc = target.GetComponent<PlayerController>();
+            float yawDeg = pc != null ? pc.Yaw3D : target.eulerAngles.y;
+            Quaternion yaw = Quaternion.Euler(0f, yawDeg, 0f);
             Vector3 desired = target.position + yaw * offset3D;
             transform.position = Vector3.SmoothDamp(transform.position, desired, ref velocity, smoothTime);
             transform.LookAt(target);

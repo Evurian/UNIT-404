@@ -17,6 +17,12 @@ public class PlayerController : MonoBehaviour
     public float maxTilt2D = 35f;
     public float tiltStiffness = 80f;
 
+    // 3D: W/S inclinan hasta un angulo maximo y el robot se endereza solo al soltar;
+    // A/D giran sobre el eje vertical del mundo (tambien en el suelo).
+    public float maxTilt3D = 30f;
+    public float yawSpeed3D = 100f;       // grados/segundo
+    public float orientStiffness3D = 60f;
+
     // Lo apaga FuelSystem cuando no queda combustible.
     [HideInInspector] public bool thrustEnabled = true;
 
@@ -30,6 +36,13 @@ public class PlayerController : MonoBehaviour
     bool thrustInput;
     float inputH, inputV;
     float lastGroundedTime = -10f;
+    float yaw3D;    // guinada objetivo en 3D (grados)
+
+    // Guinada actual del robot en 3D; la camara la usa para no depender de los angulos de Euler.
+    public float Yaw3D => yaw3D;
+
+    // Orientacion vertical conservando la guinada (para reaparecer).
+    public Quaternion UprightRotation => Quaternion.Euler(0f, yaw3D, 0f);
 
     // A/D (y W/S) no funcionan en el suelo: es un sistema de propulsion.
     public bool IsGrounded => Time.fixedTime - lastGroundedTime <= Time.fixedDeltaTime * 2f;
@@ -67,6 +80,7 @@ public class PlayerController : MonoBehaviour
         rb.constraints = mode == FlightMode.Mode2_5D
             ? RigidbodyConstraints.FreezePositionZ | RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationY
             : RigidbodyConstraints.None;
+        yaw3D = transform.eulerAngles.y;
     }
 
     void Update()
@@ -105,6 +119,7 @@ public class PlayerController : MonoBehaviour
         added |= Ensure<PlayerRespawn>();
         added |= Ensure<PlayerProgress>();
         added |= Ensure<ChipFolderUI>();
+        added |= Ensure<AchievementTracker>();
         if (added) Debug.LogWarning("UNIT-404: faltaban componentes de la semana 13 en el prefab. Usa UNIT-404 > Actualizar prefab del jugador.");
     }
 
@@ -117,9 +132,10 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
+        // En 2.5D A/D no actuan en el suelo (es un propulsor); en 3D se puede girar parado.
         if (IsGrounded)
         {
-            inputH = 0f;
+            if (Mode == FlightMode.Mode2_5D) inputH = 0f;
             inputV = 0f;
         }
 
@@ -152,8 +168,16 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
-            rb.AddRelativeTorque(0f, inputH * torque, 0f);
-            rb.AddRelativeTorque(inputV * torque, 0f, 0f);
+            // Orientacion objetivo = guinada acumulada + inclinacion W/S; control PD critico.
+            yaw3D = Mathf.Repeat(yaw3D + inputH * yawSpeed3D * Time.fixedDeltaTime, 360f);
+            Quaternion targetRot = Quaternion.Euler(inputV * maxTilt3D, yaw3D, 0f);
+            Quaternion delta = targetRot * Quaternion.Inverse(rb.rotation);
+            delta.ToAngleAxis(out float angleDeg, out Vector3 axis);
+            if (angleDeg > 180f) angleDeg -= 360f;
+            if (float.IsNaN(axis.x)) axis = Vector3.zero;
+            float kd = 2f * Mathf.Sqrt(orientStiffness3D);
+            Vector3 acc = axis * (angleDeg * Mathf.Deg2Rad * orientStiffness3D) - rb.angularVelocity * kd;
+            rb.AddTorque(acc, ForceMode.Acceleration);
         }
     }
 }
