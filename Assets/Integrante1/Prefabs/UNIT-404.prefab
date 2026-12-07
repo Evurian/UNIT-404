@@ -1167,7 +1167,7 @@ MonoBehaviour:
   dano: {fileID: 8300000, guid: 995cd0241991e8f4fbc604c4179aae18, type: 3}
   victoria: {fileID: 8300000, guid: af8d88688317a9b4fbcafcbec5bb62b0, type: 3}
   chip: {fileID: 0}
-  glifo: {fileID: 0}
+  glifo: {fileID: 8300000, guid: b3a1c7e95d2f4a08a6e1d4c7f90b2e35, type: 3}
   guardado: {fileID: 0}
 --- !u!114 &8051910872006623069
 MonoBehaviour:

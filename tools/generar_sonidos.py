@@ -1,6 +1,7 @@
 import math
 import os
 import struct
+import sys
 import wave
 
 RATE = 44100
@@ -29,7 +30,14 @@ def write(name, notes):
 
 
 os.makedirs(OUT, exist_ok=True)
-write("recarga", [(600, 1200, 0.2)])
-write("impulso", [(150, 300, 0.15)])
-write("dano", [(300, 80, 0.3)])
-write("victoria", [(523, 523, 0.12), (659, 659, 0.12), (784, 784, 0.25)])
+SOUNDS = {
+    "recarga": [(600, 1200, 0.2)],
+    "impulso": [(150, 300, 0.15)],
+    "dano": [(300, 80, 0.3)],
+    "victoria": [(523, 523, 0.12), (659, 659, 0.12), (784, 784, 0.25)],
+    # Glifo: dos notas agudas y brillantes, mas largas que la recarga para que se distinga.
+    "glifo": [(1047, 1047, 0.10), (1568, 1568, 0.10), (2093, 2093, 0.22)],
+}
+# Sin argumentos genera todos; con nombres, solo esos (ej.: python generar_sonidos.py glifo).
+for name in (sys.argv[1:] or SOUNDS):
+    write(name, SOUNDS[name])
