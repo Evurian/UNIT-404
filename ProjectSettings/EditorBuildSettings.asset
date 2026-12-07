@@ -39,6 +39,30 @@ EditorBuildSettings:
     path: Assets/Integrante4/Scenes/Nivel4_China.unity
     guid: 7f9e0d87d3b3e89c99aed3972c031906
   - enabled: 1
+    path: Assets/Integrante4/Scenes/Transicion5_Mayas.unity
+    guid: cab7ea8b5fe92b97bb4aee4c2fd4c5cf
+  - enabled: 1
+    path: Assets/Integrante3/Niveles/Escenas/Nivel5_Mayas.unity
+    guid: 96c3cb4534cd6474ab203b4b5985c5f8
+  - enabled: 1
+    path: Assets/Integrante4/Scenes/Transicion6_Aztecas.unity
+    guid: bc187621781f00b96a2892205a9d48bf
+  - enabled: 1
+    path: Assets/Integrante3/Niveles/Escenas/Nivel6_Aztecas.unity
+    guid: 1e828f09fbdd4dc46b9bcef1b9aaa6cd
+  - enabled: 1
+    path: Assets/Integrante4/Scenes/Transicion7_Incas.unity
+    guid: f9c1fbbb01684571197eb1df0887c3e4
+  - enabled: 1
+    path: Assets/Integrante3/Niveles/Escenas/Nivel7_Incas.unity
+    guid: 2d5cab8435a847c428ab9782be168db1
+  - enabled: 1
+    path: Assets/Integrante4/Scenes/Transicion8_Archivo.unity
+    guid: 1391cf50605a30945adcb183ab49aa49
+  - enabled: 1
+    path: Assets/Integrante3/Niveles/Escenas/Nivel8_Archivo.unity
+    guid: c8bc9bd33e4e91647b761bc21b2d775e
+  - enabled: 1
     path: Assets/Integrante4/Scenes/Despedida.unity
     guid: 9246fc684e055602881c1901609bd55e
   - enabled: 1
