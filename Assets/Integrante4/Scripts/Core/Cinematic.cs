@@ -36,9 +36,33 @@ namespace Unit404.Integrante4.Core
                 "Ada: Recorre el adarve entre torres, carretas y estandartes.",
                 "Ada: Chiyou aguarda en el tramo ancho entre las torres.",
             },
+            new[]
+            {
+                "Ada: Mayas. Una caverna de caliza bajo la selva, con el jade como guía.",
+                "Ada: Los murciélagos custodian las grietas de las paredes. Mantente en el centro.",
+                "Ada: Camazotz domina la cámara final. Adelante, UNIT-404.",
+            },
+            new[]
+            {
+                "Ada: Aztecas. Tezontle rojo y turquesa sobre un lago de templos.",
+                "Ada: Las calzadas elevadas llevan hasta el recinto sagrado.",
+                "Ada: Tezcatlipoca te espera en la arena del espejo humeante.",
+            },
+            new[]
+            {
+                "Ada: Incas. Terrazas de andesita colgadas de la montaña.",
+                "Ada: Los puentes y las escalinatas cruzan el cañón. Mide cada salto.",
+                "Ada: Supay aguarda en las profundidades. Prepárate, UNIT-404.",
+            },
+            new[]
+            {
+                "Ada: El Archivo. Aquí termina la memoria, entre estantes y pergaminos.",
+                "Ada: Cada página recuerda lo que el tiempo quiso borrar.",
+                "Ada: El Olvido custodia el último libro. Esta es la última memoria, UNIT-404.",
+            },
         };
 
-        public static bool HasCinematic(int level) => level >= 1 && level <= 4;
+        public static bool HasCinematic(int level) => level >= 1 && level <= Lines.Length;
         public static string SceneName(int level) => "Transicion" + Check(level) + "_" + CulturePalette.CultureName(level);
         public static string Title(int level) => "Nivel " + Check(level) + " — " + CulturePalette.CultureName(level);
         public static string[] Subtitles(int level) => Lines[Check(level) - 1];
@@ -73,7 +97,7 @@ namespace Unit404.Integrante4.Core
 
         static int Check(int level)
         {
-            if (!HasCinematic(level)) throw new ArgumentOutOfRangeException(nameof(level), "cinematics exist for levels 1-4");
+            if (!HasCinematic(level)) throw new ArgumentOutOfRangeException(nameof(level), "cinematics exist for levels 1-8");
             return level;
         }
     }

@@ -299,6 +299,54 @@ public static partial class LevelSceneBuilder
         }
     }
 
+    // Transitions 5-8: Integrante 3's finished level scenes, copied without gameplay or interface, with the same
+    // camera flight (ODD integracion T10). The original scenes are not touched.
+    [MenuItem("UNIT-404/Integrante 4/Crear cinematicas de transicion (niveles 5-8)")]
+    public static void BuildCinematics5to8()
+    {
+        string[] sources = { "Nivel5_Mayas", "Nivel6_Aztecas", "Nivel7_Incas", "Nivel8_Archivo" };
+        for (int level = 5; level <= 8; level++)
+        {
+            string source = sources[level - 5];
+            string path = FlowSceneBuilder.ScenePath(source);
+            Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+            cinematicName = Unit404.Integrante4.Core.CinematicScript.SceneName(level);
+            try
+            {
+                StripLevelOfIntegrante3();
+                MeasureLevel();
+                AddCinematicFlight(level, true);
+                EditorSceneManager.SaveScene(scene, Folder + cinematicName + ".unity");
+            }
+            finally { cinematicName = null; }
+        }
+    }
+
+    static void StripLevelOfIntegrante3()
+    {
+        foreach (string tag in new[] { "Player", "Fragmento", "Propulsor", "Glifo", "Checkpoint", "Observador", "Jefe", "Enemigo" })
+            foreach (var go in GameObject.FindGameObjectsWithTag(tag)) Object.DestroyImmediate(go);
+        foreach (string name in new[] { "UNIT-404", "PlayerStart", "LevelSettings", "Limites", "HUD", "PausaCanvas", "PauseMenu",
+                                         "NarradorCanvas", "LevelNarrator", "AchievementToast", "PostProceso_Arena", "Brasas_Arena", "AmbienteArena" })
+        {
+            var go = GameObject.Find(name);
+            if (go != null) Object.DestroyImmediate(go);
+        }
+        foreach (var behaviour in Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+            if (behaviour != null && (behaviour.GetType().Name == "ZonaCaida" || behaviour.GetType().Name.StartsWith("Jefe")
+                || behaviour.GetType().Name == "FallScreen")) Object.DestroyImmediate(behaviour.gameObject);
+        foreach (var mono in Camera.main.GetComponents<MonoBehaviour>())
+            if (mono != null && mono.GetType().Name != "UniversalAdditionalCameraData") Object.DestroyImmediate(mono);
+    }
+
+    static void MeasureLevel()
+    {
+        Physics.SyncTransforms();
+        bool any = false;
+        foreach (var c in GameObject.Find("Nivel").GetComponentsInChildren<Collider>())
+            if (!any) { levelBounds = c.bounds; any = true; } else levelBounds.Encapsulate(c.bounds);
+    }
+
     static void StripGameplay()
     {
         foreach (string tag in new[] { "Player", "Fragmento", "Propulsor", "Glifo", "Checkpoint", "Observador", "Jefe" })

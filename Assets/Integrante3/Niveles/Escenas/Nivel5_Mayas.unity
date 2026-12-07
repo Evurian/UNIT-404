@@ -51017,7 +51017,7 @@ MonoBehaviour:
   summaryText: {fileID: 970844120}
   summary: {fileID: 0}
   toast: {fileID: 1450634000}
-  nextScene: Nivel6_Aztecas
+  nextScene: Transicion6_Aztecas
   transition: {fileID: 0}
 --- !u!4 &1318276772
 Transform:

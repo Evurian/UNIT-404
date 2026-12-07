@@ -39340,7 +39340,7 @@ MonoBehaviour:
   summaryText: {fileID: 192477610}
   summary: {fileID: 0}
   toast: {fileID: 1030950184}
-  nextScene: Nivel8_Archivo
+  nextScene: Transicion8_Archivo
   transition: {fileID: 0}
 --- !u!4 &1825653744
 Transform:

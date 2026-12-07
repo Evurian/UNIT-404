@@ -17,8 +17,10 @@ namespace Unit404.Integrante4.Core
             CinematicScript.SceneName(2), "Nivel2_Egipto",
             CinematicScript.SceneName(3), "Nivel3_Grecia",
             CinematicScript.SceneName(4), "Nivel4_China",
-            // Levels 5-8 (Integrante 3) have no flight transition: the culture fade of the narrator plays between them.
-            "Nivel5_Mayas", "Nivel6_Aztecas", "Nivel7_Incas", "Nivel8_Archivo",
+            CinematicScript.SceneName(5), "Nivel5_Mayas",
+            CinematicScript.SceneName(6), "Nivel6_Aztecas",
+            CinematicScript.SceneName(7), "Nivel7_Incas",
+            CinematicScript.SceneName(8), "Nivel8_Archivo",
             "Despedida", "Creditos", "Cierre",
         };
 

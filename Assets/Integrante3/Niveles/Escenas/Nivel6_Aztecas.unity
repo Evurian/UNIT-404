@@ -36291,7 +36291,7 @@ MonoBehaviour:
   summaryText: {fileID: 49097469}
   summary: {fileID: 0}
   toast: {fileID: 1247145462}
-  nextScene: Nivel7_Incas
+  nextScene: Transicion7_Incas
   transition: {fileID: 0}
 --- !u!4 &1700522889
 Transform:
