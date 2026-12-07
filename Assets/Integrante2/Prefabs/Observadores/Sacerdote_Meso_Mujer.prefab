@@ -1,0 +1,130 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1564651249786973462
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3973507213198651349}
+  - component: {fileID: 2354577074735185537}
+  m_Layer: 0
+  m_Name: Sacerdote_Meso_Mujer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3973507213198651349
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1564651249786973462}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6004194987879181923}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2354577074735185537
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1564651249786973462}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b6181014b68e884fb64beee61be8a91, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ObservadorVisual
+  animator: {fileID: 410675646638191641}
+  observador: {fileID: 0}
+  cuerpo: {fileID: 2648395142315854131}
+  ranuraOjos: 2
+  colorOjosAlerta: {r: 4, g: 1, b: 0.32, a: 4}
+  segundosAlerta: 2
+  velocidadOjos: 6
+--- !u!1001 &6114083973242374536
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 3973507213198651349}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 90f4cfaaf9809764498d93914aa813d2, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 90f4cfaaf9809764498d93914aa813d2, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 90f4cfaaf9809764498d93914aa813d2, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 90f4cfaaf9809764498d93914aa813d2, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 90f4cfaaf9809764498d93914aa813d2, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 90f4cfaaf9809764498d93914aa813d2, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 90f4cfaaf9809764498d93914aa813d2, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 90f4cfaaf9809764498d93914aa813d2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 90f4cfaaf9809764498d93914aa813d2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 90f4cfaaf9809764498d93914aa813d2, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 90f4cfaaf9809764498d93914aa813d2, type: 3}
+      propertyPath: m_Name
+      value: Modelo
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 90f4cfaaf9809764498d93914aa813d2, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: b204b5330b2259246a618fe8b846f3bf, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 90f4cfaaf9809764498d93914aa813d2, type: 3}
+--- !u!95 &410675646638191641 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: 90f4cfaaf9809764498d93914aa813d2, type: 3}
+  m_PrefabInstance: {fileID: 6114083973242374536}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &2648395142315854131 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -1145766280308064069, guid: 90f4cfaaf9809764498d93914aa813d2, type: 3}
+  m_PrefabInstance: {fileID: 6114083973242374536}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6004194987879181923 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 90f4cfaaf9809764498d93914aa813d2, type: 3}
+  m_PrefabInstance: {fileID: 6114083973242374536}
+  m_PrefabAsset: {fileID: 0}
