@@ -6,20 +6,16 @@ resuelto con la versión del Integrante 1.
 
 ## Integrante 1 (jugador, chips, logros)
 
-### El botón E del menú de chips no responde
-- **Qué pasa:** en la build integrada la tecla E no abre el menú de chips. Antes sí abría.
-- **Dónde:** `Assets/Integrante1/Scripts/ChipFolderUI.cs` (y su uso en `PlayerRespawn`, que también escucha E).
-- **Se da por resuelto cuando:** E abre y cierra el menú en los 8 niveles, incluido junto a un punto de control.
+Sin pendientes abiertos. Resuelto:
 
-### El menú de chips debe seguir el diseño del juego
-- **Qué pasa:** el menú no usa el estilo de la interfaz (pergamino, tipografía y colores del HUD), por eso desentona.
-- **Referencia:** `Assets/Integrante4/Editor/UiSkin.cs` (paneles, ranuras) y los textos TextMeshPro del HUD.
-- **Se da por resuelto cuando:** el menú usa los mismos paneles, fuentes y colores que el HUD y la pausa.
+- **Tecla E:** abre y cierra la carpeta de chips en cualquier momento del nivel (no en pausa, en "Sistema caído" ni
+  tras completar el nivel). Junto a un punto de control sigue activando la terminal, que guarda y abre la carpeta.
+  La recarga ahora es de cada chip: cambiarlo de ranura no la reinicia.
+- **Diseño del menú:** usa el panel, el pergamino, las ranuras, las fuentes y los colores del HUD
+  (`ChipFolderUI.cs`; los recursos se asignan con "UNIT-404 > Actualizar prefab del jugador").
+- **Prefab del jugador:** tiene los mismos componentes que agrega `PlayerController`; no faltaba ninguno.
 
-### Prefab del jugador sin `AchievementTracker`
-- **Qué pasaba:** `UNIT-404.prefab` no traía `AchievementTracker` y `PlayerController` lo agregaba en cada ejecución con un aviso
-  en la consola. Ya se agregó al prefab y a la herramienta "Actualizar prefab del jugador" (`ActualizarPrefabJugador.cs`),
-  ambos del Integrante 1. Queda por revisar que esa herramienta incluya todo componente nuevo que se sume al jugador.
+Pruebas: `Assets/Integrante1/Editor/Tests/CarpetaChipsTests.cs` (los 8 niveles).
 
 ## Integrante 2 (jefes 1-4, Observadores)
 

@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 
@@ -25,9 +26,31 @@ public static class ActualizarPrefabJugador
         added += Ensure<ChipFolderUI>(root);
         added += Ensure<AchievementTracker>(root);
 
-        if (added > 0) PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+        bool skinned = AssignFolderSkin(root.GetComponent<ChipFolderUI>());
+
+        if (added > 0 || skinned) PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
         PrefabUtility.UnloadPrefabContents(root);
         Debug.Log("[ActualizarPrefabJugador] Componentes agregados: " + added);
+    }
+
+    // La carpeta de chips usa los mismos sprites y fuentes que el HUD y la pausa (Integrante 4).
+    static bool AssignFolderSkin(ChipFolderUI folder)
+    {
+        const string art = "Assets/Integrante4/Art/";
+        var so = new SerializedObject(folder);
+        Assign<Sprite>(so, "panelSprite", art + "UI/ui_panel.png");
+        Assign<Sprite>(so, "sheetSprite", art + "UI/ui_parchment.png");
+        Assign<Sprite>(so, "slotSprite", art + "UI/ui_slot.png");
+        Assign<TMP_FontAsset>(so, "bodyFont", art + "Fonts/Kenney Future SDF.asset");
+        Assign<TMP_FontAsset>(so, "titleFont", art + "Fonts/Metamorphous SDF.asset");
+        return so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    static void Assign<T>(SerializedObject so, string field, string path) where T : Object
+    {
+        T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+        if (asset != null) so.FindProperty(field).objectReferenceValue = asset;
+        else Debug.LogWarning("[ActualizarPrefabJugador] No se encuentra " + path);
     }
 
     static int Ensure<T>(GameObject go) where T : Component

@@ -15,7 +15,8 @@ public class ChipLoadout : MonoBehaviour
 
     readonly List<ChipId> owned = new List<ChipId>();
     readonly ChipId[] equipped = new ChipId[Slots];
-    readonly float[] readyAt = new float[Slots];
+    // La recarga es del chip, no de la ranura: cambiarlo en la carpeta no la reinicia.
+    readonly Dictionary<ChipId, float> readyAt = new Dictionary<ChipId, float>();
 
     FuelSystem fuel;
     ChipAbilities abilities;
@@ -54,12 +55,13 @@ public class ChipLoadout : MonoBehaviour
 
     public ChipId GetSlot(int slot) => equipped[slot];
 
-    public float CooldownRemaining(int slot) => Mathf.Max(0f, readyAt[slot] - Time.time);
+    public float CooldownRemaining(int slot) =>
+        readyAt.TryGetValue(equipped[slot], out float at) ? Mathf.Max(0f, at - Time.time) : 0f;
 
     public bool TryUse(int slot)
     {
         ChipId id = equipped[slot];
-        if (id == ChipId.Ninguno || Time.time < readyAt[slot] || abilities == null) return false;
+        if (id == ChipId.Ninguno || CooldownRemaining(slot) > 0f || abilities == null) return false;
 
         ChipInfo info = ChipCatalog.Get(id);
         if (id == ChipId.Bateria && BatteryUsed) return false;
@@ -75,7 +77,7 @@ public class ChipLoadout : MonoBehaviour
 
         if (id == ChipId.Bateria) BatteryUsed = true;
         abilities.Activate(id);
-        readyAt[slot] = Time.time + info.recarga;
+        readyAt[id] = Time.time + info.recarga;
         GameEvents.RaiseChipUsed(slot, info.recarga);
         return true;
     }
@@ -103,11 +105,10 @@ public class ChipLoadout : MonoBehaviour
         if (other >= 0 && other != slot)
         {
             equipped[other] = equipped[slot];
-            readyAt[other] = 0f;
+            equipped[slot] = id;
             RaiseSlot(other);
         }
         equipped[slot] = id;
-        readyAt[slot] = 0f;
         RaiseSlot(slot);
     }
 
@@ -119,5 +120,6 @@ public class ChipLoadout : MonoBehaviour
     {
         ChipInfo info = ChipCatalog.Get(equipped[slot]);
         GameEvents.RaiseChipSlotChanged(slot, info.nombre, info.costo);
+        GameEvents.RaiseChipUsed(slot, CooldownRemaining(slot));   // el HUD muestra la recarga del chip que quedo
     }
 }

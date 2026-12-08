@@ -1351,6 +1351,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChipFolderUI
   openAtLevelStart: 1
   closeKey: 101
+  panelSprite: {fileID: 21300000, guid: 28dd37e655e39dae796b319fc6703da9, type: 3}
+  sheetSprite: {fileID: 21300000, guid: 2e85aefde257ddec695bf857e767e836, type: 3}
+  slotSprite: {fileID: 21300000, guid: efaff4c86f9e9d05885fcddd01f6cb5e, type: 3}
+  bodyFont: {fileID: 11400000, guid: 025d40d54fcea9557a7449bdc2bf3942, type: 2}
+  titleFont: {fileID: 11400000, guid: bc798293c362111c283be233ed5a5161, type: 2}
 --- !u!114 &3165165290036703702
 MonoBehaviour:
   m_ObjectHideFlags: 0
