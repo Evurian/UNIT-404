@@ -73,6 +73,14 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
     public float espera = 1.2f;
     public float velocidadFlecha = 12f;
 
+    [Header("Criatura invocada")]
+    [Tooltip("Siempre sabe donde esta el jugador (no necesita verlo): lo usan las criaturas del ritual.")]
+    public bool cazador = false;
+
+    // Avisos para el ritual (RitualSacerdote) y las criaturas invocadas (CriaturaInvocada).
+    public event System.Action<float> AlRecibirDano;
+    public event System.Action AlMorir;
+
     public Estado EstadoActual { get; private set; } = Estado.Patrulla;
     public float Vida { get; private set; }
     public bool Muerto => EstadoActual == Estado.Muerto;
@@ -167,6 +175,7 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
         if (Muerto || cantidad <= 0f) return;
         Vida -= cantidad;
         ultimaVezVisto = Time.time;                      // quien le pega lo encuentra
+        AlRecibirDano?.Invoke(cantidad);                 // el ritual: un golpe interrumpe la ceremonia
         if (Vida <= 0f) { Morir(); return; }
         if (visual != null) visual.Golpe();
         if (EstadoActual == Estado.Anuncio || EstadoActual == Estado.Ataca) Cambiar(Estado.Espera);   // el golpe interrumpe
@@ -189,6 +198,7 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
         if (cuerpo != null) cuerpo.enabled = false;
         gameObject.tag = "Untagged";                               // TargetLock deja de fijarlo
         Destroy(gameObject, tiempoCuerpo);
+        AlMorir?.Invoke();                                         // ritual cancelado, criatura suelta fragmentos
     }
 
     // ------------------------------------------------------------------ comportamiento
@@ -204,7 +214,7 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
         dtActual = dt;
         reloj += dt;
 
-        if (observador != null && observador.ViendoAlJugador) ultimaVezVisto = Time.time;
+        if (cazador || (observador != null && observador.ViendoAlJugador)) ultimaVezVisto = Time.time;
         bool hostil = jugador != null && jugador.gameObject.activeInHierarchy && Time.time - ultimaVezVisto < memoria;
         if (hostil && visual != null) visual.MantenerAlerta();
 

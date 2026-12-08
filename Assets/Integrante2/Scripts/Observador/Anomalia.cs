@@ -4,9 +4,9 @@ using UnityEngine.SceneManagement;
 
 // Barra de anomalia del nivel (GDD 5.4), de 0 a 100.
 // - Los Observadores la suben mientras ven a UNIT-404.
-// - Al llegar a 100 se lanza OnAnomaliaLlena: el ritual (semana 13) la escucha,
-//   y la barra queda congelada hasta que el ritual llame a Reiniciar().
-// - Mientras no exista ningun ritual en la escena, la barra se vacia sola al llenarse.
+// - Al llegar a 100 se lanza OnAnomaliaLlena: la escucha Ritual (Scripts/Ritual), que pone a cantar al
+//   sacerdote mas cercano; la barra queda congelada hasta que el ritual termine o se cancele (Reiniciar()).
+// - Mientras no haya ningun sacerdote del ritual en la escena, la barra se vacia sola al llenarse.
 // Se reinicia sola al cargar una escena nueva.
 //
 // Los eventos son estaticos: quien se suscriba debe desuscribirse en OnDisable.
@@ -32,7 +32,7 @@ public static class Anomalia
 
         if (OnAnomaliaLlena == null)
         {
-            Debug.Log("[Anomalia] Barra al 100%: aqui empezara el ritual (semana 13). Se vacia.");
+            Debug.Log("[Anomalia] Barra al 100% sin sacerdotes del ritual en la escena: se vacia.");
             Reiniciar();
         }
         else
