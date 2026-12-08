@@ -53,6 +53,12 @@ bd.FIGURE_COLOURS.update({
     "archivo": dict(skin="#B8A890", cloth="#3A3040", straw="#8A7A5A", clay="#6A4A3A", dark="#0E0A12", gold="#9B7BFF"),
 })
 NUEVAS = ("mayas", "aztecas", "incas", "archivo")
+# build() de la skill pide colores extra por cultura (espuma y ondas del agua): los mismos tonos en los niveles 5-8
+if hasattr(bd, "EXTRA_COLOURS"):
+    bd.EXTRA_COLOURS.update({
+        "mayas": dict(foam="#EAF2E6", ripple="#6FB5A8"), "aztecas": dict(foam="#F2F4F0", ripple="#7FB0C4"),
+        "incas": dict(foam="#F4F4F0", ripple="#9AB8B0"), "archivo": dict(foam="#3A3446", ripple="#2A2438"),
+    })
 
 
 # ======================= piezas comunes =======================
@@ -251,13 +257,69 @@ def templo_mayor(M, x, y, z, base, tiers, th):
     return parts
 
 
-def volcan(M, x, y, r, h, nieve=0.3, alargado=1.0, rnd=None):
-    v = cone(M["mountain"], r, r * 0.12, h, 16, x, y, -0.5)
-    v.scale = (alargado, 1, 1)
-    rocky(v, h * 0.04, 4)
-    cap = cone(M["snow"], r * 0.12 + r * nieve * 0.9, r * 0.1, h * nieve, 16, x, y, -0.5 + h * (1 - nieve) - 0.05)
-    cap.scale = (alargado, 1, 1)
-    return [v, cap]
+def montana_nevada(M, x, y, r, h, nieve=0.3, alargado=1.0, roca=0.16, semilla=0, aristas=36, anillos=22, crater=0.0):
+    """Montaña nevada de una sola malla de facetas (estilo low-poly de los fondos): ladera algo cóncava que acaba en punta,
+    crestas y quebradas que bajan de la cima y un relieve suave de ruido; la nieve va pintada en sus propias caras
+    (material 2) por encima de una línea de nieve irregular, con lenguas por las quebradas. Antes la nieve era un cono
+    aparte y la roca, con su relieve, asomaba gris a través de él cerca de la cima. Con `crater` (fracción del radio) la
+    cima queda truncada con un cráter hundido, como un volcán."""
+    import bmesh
+    from mathutils import noise, Vector
+    rnd = random.Random(semilla * 7919 + int(x * 13) + int(y * 7))
+    sem = Vector((rnd.uniform(0, 100), rnd.uniform(0, 100), rnd.uniform(0, 100)))
+    n_cr = rnd.randint(4, 6)
+    fase = rnd.uniform(0, 6.3)
+    me = bpy.data.meshes.new("montana")
+    bm = bmesh.new()
+    anillo = []
+    for i in range(anillos):
+        t = i / anillos
+        rad = r * ((1 - t) ** 1.15 * (1 - crater) + crater)
+        fila = []
+        for k in range(aristas):
+            a = 2 * math.pi * k / aristas
+            # crestas que bajan de la cima (más marcadas arriba) y ruido suave a escala de la montaña
+            cresta = 0.5 + 0.5 * math.cos(n_cr * a + fase + 0.6 * math.sin(3 * t))
+            q = Vector((math.cos(a) * 1.6, math.sin(a) * 1.6, t * 2.2)) + sem
+            d = 1 + roca * (0.9 * noise.noise(q) + 0.7 * (cresta - 0.5) * (0.4 + t))
+            fila.append(bm.verts.new((math.cos(a) * rad * d * alargado, math.sin(a) * rad * d, h * t * (1 + 0.03 * noise.noise(q * 2)))))
+        anillo.append(fila)
+    cima = bm.verts.new((0, 0, h - (r * crater * 0.8 if crater else 0)))   # el fondo del cráter, hundido
+    for i in range(anillos - 1):
+        for k in range(aristas):
+            k2 = (k + 1) % aristas
+            bm.faces.new((anillo[i][k], anillo[i][k2], anillo[i + 1][k2], anillo[i + 1][k]))
+    for k in range(aristas):
+        bm.faces.new((anillo[-1][k], anillo[-1][(k + 1) % aristas], cima))
+    bm.faces.new(list(reversed(anillo[0])))
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) == 4], quad_method="BEAUTY")
+    bm.normal_update()
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new("montana", me)
+    bpy.context.collection.objects.link(o)
+    o.location = (x, y, -1)
+    o.data.materials.append(M["mountain"])
+    o.data.materials.append(M["snow"])
+    # línea de nieve: ondulada alrededor del pico y con 3-5 quebradas por donde la nieve baja en lenguas
+    f1, f2 = rnd.uniform(0, 6.3), rnd.uniform(0, 6.3)
+    quebradas = [(rnd.uniform(0, 2 * math.pi), rnd.uniform(0.2, 0.45), rnd.uniform(0.07, 0.13)) for _ in range(rnd.randint(4, 6))]
+    base = h * (1 - nieve)
+    for pol in me.polygons:
+        c = pol.center
+        ang = math.atan2(c.y, c.x / alargado)
+        z = base + h * nieve * (0.16 * math.sin(3 * ang + f1) + 0.08 * math.sin(7 * ang + f2))
+        for qa, prof, ancho in quebradas:
+            dd = math.atan2(math.sin(ang - qa), math.cos(ang - qa))
+            z -= h * nieve * prof * math.exp(-(dd / ancho) ** 2)
+        pol.material_index = 1 if c.z > z else 0
+        if crater and anillos * aristas in pol.vertices:
+            pol.material_index = 0                                    # el interior del cráter, roca oscura sin nieve
+    return o
+
+
+def volcan(M, x, y, r, h, nieve=0.3, alargado=1.0, crater=0.0):
+    return [montana_nevada(M, x, y, r, h, nieve, alargado, semilla=int(h), crater=crater)]
 
 
 def aztecas(layer, M, rnd):
@@ -298,7 +360,7 @@ def aztecas(layer, M, rnd):
         P += templo_mayor(M, -4, 13, 0.5, 14, 4, 2.2)
         for i in range(10):
             P += casa_azteca(M, -20 + i * 3.6, 7 + (i % 3) * 1.5, 0.5, 3, 2.6, rnd.uniform(2, 3))
-        P += volcan(M, -18, 34, 11, 16, 0.32)                                                  # Popocatépetl
+        P += volcan(M, -18, 34, 11, 16, 0.32, crater=0.1)                                                # Popocatépetl
         P += volcan(M, 14, 36, 8, 10, 0.25, alargado=2.2)                                     # Iztaccíhuatl ("la mujer dormida")
         P.append(bd.hills(M["rock"], SEG, 10, 4.0, 22, 14, 32))                              # sierra al pie de los volcanes
     return P
@@ -411,10 +473,7 @@ def incas(layer, M, rnd):
         P += nubes(M, 6, -28, 28, 4, 16, 9, 15, 1.5, 3.0, rnd)
     else:  # far: cordillera nevada (Salkantay) y mar de nubes
         for x, y, r, h, nieve in ((-20, 20, 14, 34, 0.35), (-2, 26, 18, 44, 0.4), (18, 22, 13, 30, 0.3), (30, 28, 10, 24, 0.25)):
-            m = cone(M["mountain"], r, 1.2, h, 12, x, y, -1)
-            rocky(m, 1.4, 4)
-            cap = cone(M["snow"], r * nieve + 1.0, 1.0, h * nieve, 12, x, y, -1 + h * (1 - nieve) - 0.3)
-            P += [m, cap]
+            P.append(montana_nevada(M, x, y, r, h, nieve, semilla=int(h)))
         P.append(bd.hills(M["grass"], SEG, 14, 6.0, 0, 22, 32))
         P += nubes(M, 10, -30, 30, 2, 22, 5, 12, 2.0, 3.6, rnd)
     return P
