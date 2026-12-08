@@ -1356,6 +1356,22 @@ MonoBehaviour:
   slotSprite: {fileID: 21300000, guid: efaff4c86f9e9d05885fcddd01f6cb5e, type: 3}
   bodyFont: {fileID: 11400000, guid: 025d40d54fcea9557a7449bdc2bf3942, type: 2}
   titleFont: {fileID: 11400000, guid: bc798293c362111c283be233ed5a5161, type: 2}
+  icons:
+  - {fileID: 21300000, guid: a02460ef4b4c53045b9dbdb570349a21, type: 3}
+  - {fileID: 21300000, guid: 02a8acbd4e664dc4d9c88bca7350b688, type: 3}
+  - {fileID: 21300000, guid: 62459e08ac6ab724fa9484cc2b4e9d84, type: 3}
+  - {fileID: 21300000, guid: 477b725d4ada57d4ab7bdc1b2a140a5d, type: 3}
+  - {fileID: 21300000, guid: adcb7247f4a748c428f3a908b4640f6d, type: 3}
+  - {fileID: 21300000, guid: bb2357c4f1e960d49989f5f909fe0058, type: 3}
+  - {fileID: 21300000, guid: d4bccc352bb38964799bd63225e2dd66, type: 3}
+  - {fileID: 21300000, guid: 1f48290bf66d94f47a08d5cdeeee135b, type: 3}
+  - {fileID: 21300000, guid: fede2f898ab2cbc4495c871607c7e623, type: 3}
+  - {fileID: 21300000, guid: 33103a4d6b7c62d45948303e1da72380, type: 3}
+  - {fileID: 21300000, guid: e5f2325219cfd794ea84ce42ef9b39da, type: 3}
+  - {fileID: 21300000, guid: 8f17f2870018ea447b29afae1952f1ef, type: 3}
+  - {fileID: 21300000, guid: 83bde0555e8d8f3429f44907d3369da5, type: 3}
+  - {fileID: 21300000, guid: f2574e6e624556c459c3944282d21ae7, type: 3}
+  - {fileID: 21300000, guid: 6ea985a42f4390645af4a5dff42d7303, type: 3}
 --- !u!114 &3165165290036703702
 MonoBehaviour:
   m_ObjectHideFlags: 0

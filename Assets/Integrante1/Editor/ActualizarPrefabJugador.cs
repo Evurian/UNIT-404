@@ -43,7 +43,29 @@ public static class ActualizarPrefabJugador
         Assign<Sprite>(so, "slotSprite", art + "UI/ui_slot.png");
         Assign<TMP_FontAsset>(so, "bodyFont", art + "Fonts/Kenney Future SDF.asset");
         Assign<TMP_FontAsset>(so, "titleFont", art + "Fonts/Metamorphous SDF.asset");
+        AssignIcons(so.FindProperty("icons"));
         return so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // Medallones dibujados con tools/generar_iconos_chips.py.
+    static void AssignIcons(SerializedProperty list)
+    {
+        string[] guids = AssetDatabase.FindAssets("chip_ t:Texture2D", new[] { "Assets/Integrante1/Art/Chips" });
+        list.arraySize = guids.Length;
+        for (int i = 0; i < guids.Length; i++)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer.textureType != TextureImporterType.Sprite || importer.mipmapEnabled)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                importer.SaveAndReimport();
+            }
+            list.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
     }
 
     static void Assign<T>(SerializedObject so, string field, string path) where T : Object

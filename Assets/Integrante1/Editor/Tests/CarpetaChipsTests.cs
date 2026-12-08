@@ -32,6 +32,10 @@ public class CarpetaChipsTests
         Assert.IsNotNull(carpeta.slotSprite, "ranura");
         Assert.IsNotNull(carpeta.bodyFont, "fuente de texto");
         Assert.IsNotNull(carpeta.titleFont, "fuente de titulo");
+        var nombres = System.Array.ConvertAll(carpeta.icons, i => i != null ? i.name : "");
+        foreach (ChipId id in System.Enum.GetValues(typeof(ChipId)))
+            CollectionAssert.Contains(nombres, "chip_" + (id == ChipId.Ninguno ? "Vacio" : id.ToString()));
+        CollectionAssert.Contains(nombres, "chip_Aro");
 
         carpeta.Close();
         Time.timeScale = 1f;
