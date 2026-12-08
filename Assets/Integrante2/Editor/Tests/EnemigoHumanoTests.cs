@@ -20,6 +20,7 @@ public class EnemigoHumanoTests
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         yield return new EnterPlayMode();
+        TiempoDePrueba.Fijar();                 // mismo paso de juego con o sin foco en la ventana
         golpes = 0;
         GameEvents.OnPlayerHit += ContarGolpe;
 
@@ -44,6 +45,7 @@ public class EnemigoHumanoTests
         foreach (var o in Object.FindObjectsByType<Observador>(FindObjectsSortMode.None)) Object.Destroy(o.gameObject);
         foreach (var o in new[] { suelo, jugador, capsula, ajustes }) if (o != null) Object.Destroy(o);
         yield return null;
+        TiempoDePrueba.Soltar();
         yield return new ExitPlayMode();
     }
 

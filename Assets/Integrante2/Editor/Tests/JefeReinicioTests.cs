@@ -28,6 +28,7 @@ public class JefeReinicioTests
         // Escena vacia: si otra prueba dejo abierto un nivel, entraria en Play con su jugador y su jefe.
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
         yield return new EnterPlayMode();
+        TiempoDePrueba.Fijar();                 // mismo paso de juego con o sin foco en la ventana
         jugador = new GameObject("JugadorPrueba") { tag = Tags.Player };
 
         objetoJefe = new GameObject("JefePrueba");
@@ -53,6 +54,7 @@ public class JefeReinicioTests
         Object.Destroy(jugador);
         foreach (ProyectilJefe p in Object.FindObjectsByType<ProyectilJefe>(FindObjectsSortMode.None))
             Object.Destroy(p.gameObject);
+        TiempoDePrueba.Soltar();
         yield return new ExitPlayMode();
     }
 

@@ -112,6 +112,7 @@ public class ChiyouAnimacionesTests
         if (!TestContext.CurrentContext.Test.Name.StartsWith("EnJuego_")) yield break;
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
         yield return new EnterPlayMode();
+        TiempoDePrueba.Fijar();                 // mismo paso de juego con o sin foco en la ventana
     }
 
     [UnityTearDown]
@@ -121,13 +122,14 @@ public class ChiyouAnimacionesTests
         if (jefeObj != null) Object.Destroy(jefeObj);
         if (jugador != null) Object.Destroy(jugador);
         yield return null;
+        TiempoDePrueba.Soltar();
         yield return new ExitPlayMode();
     }
 
     static IEnumerator Esperar(System.Func<bool> condicion, float segundos)
     {
-        float limite = Time.realtimeSinceStartup + segundos;
-        while (!condicion() && Time.realtimeSinceStartup < limite) yield return null;
+        float limite = Time.time + segundos;                 // tiempo de juego (TiempoDePrueba)
+        while (!condicion() && Time.time < limite) yield return null;
     }
 
     [UnityTest]
