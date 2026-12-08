@@ -1,8 +1,8 @@
 using UnityEngine;
 
 // Criatura invocada por un ritual completado (GDD 4 y 5.4): "variante de los enemigos base" (GDD 15).
-// Es una copia de un enemigo del nivel (un lancero si hay; si no, el propio sacerdote) mas grande, oscura,
-// con aura y luz moradas, el doble de vida y mas rapida, que sabe siempre donde esta el jugador (cazador).
+// Es una copia de un enemigo del nivel (un lancero si hay; si no, el propio sacerdote) mas grande, oscura y
+// morada, envuelta en un aura morada translucida que late (hijo "Aura") y con luz morada, el doble de vida y mas rapida, que sabe siempre donde esta el jugador (cazador).
 // Mas debil que el jefe. Al morir siempre suelta 2 fragmentos de combustible y, a veces, un chip de apoyo
 // (ChipPickup.Spawn, del Integrante 1).
 [RequireComponent(typeof(EnemigoHumano))]
@@ -11,18 +11,54 @@ public class CriaturaInvocada : MonoBehaviour
     public const int Fragmentos = 2;
     public const string Nombre = "CriaturaInvocada";
     public const float Escala = 1.25f;
+    public const string NombreAura = "Aura";
+    static readonly Color Tinte = new Color(0.45f, 0.3f, 0.62f);
     public static readonly ChipId[] ChipsDeApoyo = { ChipId.PulsoTriple, ChipId.Iman, ChipId.Vision, ChipId.Bateria };
     static readonly Color Aura = new Color(0.6f, 0.2f, 0.9f);
 
     [Range(0f, 1f)] public float probabilidadChip = 0.35f;
 
     public bool Solto { get; private set; }
+    public Renderer RendererAura => aura;
     EnemigoHumano enemigo;
+    Renderer aura;
+    Light luz;
 
     void Awake()
     {
         enemigo = GetComponent<EnemigoHumano>();
         enemigo.AlMorir += Soltar;
+        CrearAura();
+        luz = GetComponentInChildren<Light>();
+    }
+
+    // El aura late (y la luz con ella) para que se distinga de un enemigo normal tambien en 2.5D.
+    void Update()
+    {
+        if (aura == null) return;
+        if (enemigo.Muerto) { aura.enabled = false; if (luz != null) luz.enabled = false; return; }
+        float l = 0.5f + 0.5f * Mathf.Sin(Time.time * 4f);
+        Color c = Aura; c.a = Mathf.Lerp(0.12f, 0.3f, l);
+        aura.sharedMaterial.color = c;
+        if (luz != null) luz.intensity = Mathf.Lerp(2f, 4f, l);
+    }
+
+    // Capsula translucida algo mayor que su collider, sin collider propio (no tapa ni recibe golpes).
+    void CrearAura()
+    {
+        var cap = GetComponent<CapsuleCollider>();
+        if (cap == null) return;
+        GameObject g = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        g.name = NombreAura;
+        DestroyImmediate(g.GetComponent<Collider>());
+        g.layer = gameObject.layer;
+        g.transform.SetParent(transform, false);
+        g.transform.localPosition = cap.center;
+        float d = cap.radius * 2f * 1.25f;
+        g.transform.localScale = new Vector3(d, cap.height * 0.5f * 1.06f, d);   // la capsula primitiva mide 1 x 2 x 1
+        aura = g.GetComponent<Renderer>();
+        aura.sharedMaterial = MaterialPrueba.Transparente(new Color(Aura.r, Aura.g, Aura.b, 0.2f));
+        aura.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
     void OnDestroy()
@@ -160,8 +196,8 @@ public class CriaturaInvocada : MonoBehaviour
             Material[] ms = r.materials;                      // copias propias: no cambia el modelo original
             foreach (Material m in ms)
             {
-                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", m.GetColor("_BaseColor") * new Color(0.55f, 0.4f, 0.7f));
-                else if (m.HasProperty("_Color")) m.color *= new Color(0.55f, 0.4f, 0.7f);
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", m.GetColor("_BaseColor") * Tinte);
+                else if (m.HasProperty("_Color")) m.color *= Tinte;
             }
             r.materials = ms;
         }

@@ -32,6 +32,8 @@ public class BarraVidaJefe : MonoBehaviour
     public Color colorVulnerable = new Color(0.45f, 0.95f, 1f);
     public Color colorPostura = new Color(1f, 0.78f, 0.25f);
     public Color colorQuebrado = new Color(1f, 0.95f, 0.75f);
+    [Tooltip("Postura casi llena (a punto de quebrarse): se tine de este color. Distinto del marco crema para que se note.")]
+    public Color colorAvisoPostura = new Color(1f, 0.32f, 0.08f);
 
     [Header("Tiempos")]
     [Tooltip("Segundos que la franja clara espera antes de bajar hasta la vida real.")]
@@ -119,11 +121,7 @@ public class BarraVidaJefe : MonoBehaviour
         if (rellenoPostura != null)
         {
             PonerFraccion(rellenoPostura, Jefe.PosturaNormalizada);
-            // Quebrado parpadea; casi llena se aclara para avisar.
-            float casi = Mathf.InverseLerp(0.7f, 1f, Jefe.PosturaNormalizada);
-            imagenPostura.color = quebrado
-                ? Color.Lerp(colorPostura, colorQuebrado, Mathf.PingPong(Time.unscaledTime * 4f, 1f))
-                : Color.Lerp(colorPostura, colorQuebrado, casi * 0.6f);
+            imagenPostura.color = ColorPostura(quebrado);
         }
 
         if (Jefe.FaseActual != faseMostrada)
@@ -177,7 +175,7 @@ public class BarraVidaJefe : MonoBehaviour
         var ancho = vista.fill != null ? ((RectTransform)vista.fill.transform.parent).sizeDelta.x : 860f;
         RectTransform pista = Rect(NombreLineaPostura, vista.root.transform);
         Anclar(pista, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
-        pista.anchoredPosition = new Vector2(0f, -27f);       // bajo la vida (y -10, 18 de alto) y dentro del marco (70)
+        pista.anchoredPosition = new Vector2(0f, -25.5f);     // bajo la vida (y -10, 18 de alto), separada del borde del marco (70)
         pista.sizeDelta = new Vector2(ancho, 6f);
         Imagen(pista.gameObject, null, new Color(0.05f, 0.04f, 0.03f, 0.9f));
 
@@ -188,6 +186,14 @@ public class BarraVidaJefe : MonoBehaviour
         lineaPostura.type = Image.Type.Filled;
         lineaPostura.fillMethod = Image.FillMethod.Horizontal;
         lineaPostura.fillAmount = 0f;
+    }
+
+    // Dorada; casi llena pasa a naranja rojizo (aviso: esta por quebrarse). Quebrado parpadea entre ese color y
+    // el dorado. Antes se aclaraba hacia el crema y, pegada al marco del mismo color, casi no se veia.
+    public Color ColorPostura(bool quebrado)
+    {
+        if (quebrado) return Color.Lerp(colorAvisoPostura, colorPostura, Mathf.PingPong(Time.unscaledTime * 4f, 1f));
+        return Color.Lerp(colorPostura, colorAvisoPostura, Mathf.InverseLerp(0.7f, 1f, Jefe.PosturaNormalizada));
     }
 
     void ActualizarVista(bool enPelea)
@@ -202,11 +208,7 @@ public class BarraVidaJefe : MonoBehaviour
         {
             bool quebrado = Jefe.Estado == EstadoJefe.Quebrado;
             lineaPostura.fillAmount = Jefe.PosturaNormalizada;
-            // Quebrado parpadea; casi llena se aclara para avisar.
-            float casi = Mathf.InverseLerp(0.7f, 1f, Jefe.PosturaNormalizada);
-            lineaPostura.color = quebrado
-                ? Color.Lerp(colorPostura, colorQuebrado, Mathf.PingPong(Time.unscaledTime * 4f, 1f))
-                : Color.Lerp(colorPostura, colorQuebrado, casi * 0.6f);
+            lineaPostura.color = ColorPostura(quebrado);
         }
     }
 

@@ -120,6 +120,11 @@ public class RitualTests
         yield return null;
         Assert.IsTrue(c.cazador, "la criatura va a por el jugador");
         Assert.IsNotNull(c.GetComponent<CriaturaInvocada>());
+        Renderer aura = c.GetComponent<CriaturaInvocada>().RendererAura;
+        Assert.IsNotNull(aura, "lleva un aura que la distingue de un enemigo normal");
+        Assert.IsTrue(aura.enabled);
+        Assert.IsNull(aura.GetComponent<Collider>(), "el aura no tapa ni recibe golpes");
+        Assert.Greater(aura.bounds.size.x, c.GetComponent<Collider>().bounds.size.x, "y envuelve el cuerpo");
         Assert.IsNull(c.GetComponent<RitualSacerdote>(), "la criatura no es otro sacerdote");
         Assert.IsNull(c.transform.Find(RitualSacerdote.NombreVisual), "ni lleva su simbolo");
         Assert.AreEqual(Tags.Enemigo, c.tag, "choca y se puede fijar como enemigo");

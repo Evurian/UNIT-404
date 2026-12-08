@@ -213,6 +213,15 @@ public class BarraVidaJefeTests
         yield return Cuadros(2);
         Assert.AreEqual(barra.Jefe.PosturaNormalizada, barra.FraccionPostura, 0.02f, "la linea sigue a la postura");
         Assert.Greater(barra.FraccionPostura, 0.3f);
+        Color dorada = linea.color;
+
+        // Casi llena: se tine de naranja rojizo, que no se confunde con el marco crema (antes se aclaraba y no se veia).
+        barra.Jefe.TakeDamage(barra.Jefe.posturaMaxima * 0.42f);
+        yield return Cuadros(2);
+        Assert.AreNotEqual(EstadoJefe.Quebrado, barra.Jefe.Estado, "preparacion: casi llena, sin quebrarse");
+        Assert.Greater(barra.FraccionPostura, 0.85f);
+        Assert.Less(linea.color.g, dorada.g - 0.2f, "casi llena pasa a naranja rojizo");
+        Assert.Less(linea.color.b, 0.3f, "no al crema del marco");
     }
 }
 
