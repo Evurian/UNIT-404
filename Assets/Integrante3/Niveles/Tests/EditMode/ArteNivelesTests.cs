@@ -108,6 +108,30 @@ namespace Unit404.Integrante3.Tests
                 Assert.IsTrue(r.bounds.min.z > borde || r.bounds.max.z < -borde, r.name + " invade el camino");
         }
 
+        // ---- Ambientación como la del Integrante 4: detalles en el suelo, sombras de contacto, nubes y sol ----
+
+        [TestCaseSource(nameof(Niveles))]
+        public void Ambientacion_DetallesFueraDelCaminoSinCollidersYCieloQueSeApagaDeNoche(string nivel)
+        {
+            EditorSceneManager.OpenScene(Carpeta + nivel + ".unity");
+            var suelo = GameObject.Find("Atmosfera_Suelo");
+            Assert.IsNotNull(suelo, "faltan los detalles del suelo");
+            var detalles = suelo.GetComponentsInChildren<Renderer>();
+            Assert.Greater(detalles.Length, 60, "muy pocos detalles");
+            Assert.IsEmpty(suelo.GetComponentsInChildren<Collider>(), "los detalles no deben chocar");
+            foreach (var r in detalles)
+                Assert.Greater(Mathf.Abs(r.bounds.center.z), 4f, r.name + " está en el camino");
+            Assert.IsNotNull(GameObject.Find("Atmosfera_Sombras"), "faltan las sombras de contacto");
+            var arena = Object.FindFirstObjectByType(System.Type.GetType("Unit404.Integrante3.AmbienteArena, Assembly-CSharp"));
+            var cielo = (SpriteRenderer[])arena.GetType().GetField("cielo").GetValue(arena);
+            if (nivel == "Nivel8_Archivo") Assert.IsEmpty(cielo, "el Archivo no tiene cielo");
+            else
+            {
+                Assert.GreaterOrEqual(cielo.Length, 18, "nubes a los dos lados y el sol");
+                Assert.IsTrue(cielo.All(s => s != null), "sprite del cielo sin asignar");
+            }
+        }
+
         // ---- Props de cultura (props_integrante3.py) y noche de la arena ----
 
         [TestCaseSource(nameof(Niveles))]

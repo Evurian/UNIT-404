@@ -411,6 +411,8 @@ namespace Unit404.Integrante3.Herramientas
             Elementos(nombre.Substring(nombre.IndexOf('_') + 1));
             Paisaje(nombre.Substring(nombre.IndexOf('_') + 1));
             VidaAmbiente(nombre.Substring(nombre.IndexOf('_') + 1));
+            DetallesSuelo(nombre.Substring(nombre.IndexOf('_') + 1));
+            SombrasContacto();
             Interfaz(nivel, nombre);
 
             System.IO.Directory.CreateDirectory(Carpeta);
@@ -542,6 +544,222 @@ namespace Unit404.Integrante3.Herramientas
             aire.GetComponent<ParticleSystemRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Integrante4/Art/Generado/Aire.mat");
             var deriva = aire.AddComponent<AmbientDrift>();
             deriva.followFactor = 1f; deriva.drift = 0f; deriva.wrapHalfWidth = 0f;
+
+            if (cultura != "Archivo") Cielo(raiz, cultura, borde, cx, rnd);
+        }
+
+        // Nubes en dos bandas a los dos lados y el sol bajo sobre el horizonte, como el SkyLife del Integrante 4 (sus sprites
+        // Nube y Sol, sin regenerarlos), teñidas hacia la bruma de la cultura para que se fundan con el fondo. Detrás de las
+        // montañas del paisaje lejano. La noche de la arena las desvanece (AmbienteArena.cielo).
+        static void Cielo(Transform raiz, string cultura, float borde, float cx, System.Random rnd)
+        {
+            const string gen = "Assets/Integrante4/Art/Generado/";
+            var nube = AssetDatabase.LoadAssetAtPath<Sprite>(gen + "Nube.png");
+            var solSprite = AssetDatabase.LoadAssetAtPath<Sprite>(gen + "Sol.png");
+            if (nube == null || !Ambientes.TryGetValue(cultura, out Ambiente amb)) return;
+            var sprites = new System.Collections.Generic.List<SpriteRenderer>();
+            float base0 = cultura == "Incas" ? 70f : 48f;        // en los Andes el cielo empieza por encima de la cordillera
+            foreach (int lado in new[] { 1, -1 })
+                for (int i = 0; i < 9; i++)
+                {
+                    var go = new GameObject("Nube_" + (lado > 0 ? "D" : "I") + "_" + i, typeof(SpriteRenderer), typeof(AmbientDrift));
+                    go.transform.SetParent(raiz, false);
+                    float w = 70f + (float)rnd.NextDouble() * 70f, banda = i % 2;
+                    go.transform.position = new Vector3(cx - 110f + i * (220f / 9f) + (float)rnd.NextDouble() * 12f, base0 + banda * 26f + (float)rnd.NextDouble() * 20f,
+                                                        lado * (borde + 320f + (float)rnd.NextDouble() * 80f));
+                    go.transform.localScale = new Vector3(w, w * 0.34f, 1f);
+                    go.transform.rotation = lado > 0 ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f);
+                    var sr = go.GetComponent<SpriteRenderer>();
+                    sr.sprite = nube; sr.sortingOrder = -20;
+                    sr.color = Color.Lerp(Color.white, amb.bruma, 0.3f + 0.2f * banda);
+                    sprites.Add(sr);
+                    var d = go.GetComponent<AmbientDrift>();
+                    d.followFactor = 0.93f; d.drift = 0.35f + (float)rnd.NextDouble() * 0.5f; d.wrapHalfWidth = 130f; d.faceCamera = true;
+                }
+            if (solSprite != null)
+            {
+                var sol = new GameObject("Sol_Decorado", typeof(SpriteRenderer), typeof(AmbientDrift));
+                sol.transform.SetParent(raiz, false);
+                sol.transform.position = new Vector3(cx + 55f, base0 + 22f, borde + 420f);
+                sol.transform.localScale = Vector3.one * 150f;
+                var ssr = sol.GetComponent<SpriteRenderer>();
+                ssr.sprite = solSprite; ssr.sortingOrder = -30;
+                ssr.color = new Color(1f, 0.96f, 0.85f);
+                sprites.Add(ssr);
+                var sd = sol.GetComponent<AmbientDrift>();
+                sd.followFactor = 0.985f; sd.drift = 0f; sd.wrapHalfWidth = 0f; sd.faceCamera = true;
+            }
+            var noche = Object.FindFirstObjectByType<AmbienteArena>();
+            if (noche != null) noche.cielo = sprites.ToArray();
+        }
+
+        // Detalles en el suelo visible fuera del camino, como el primer plano 3D del Integrante 4 (rocas, matojos con su malla
+        // Matojo y arbustos), pero propios de cada cultura: suelo de selva, lirios y tules sobre el lago, ichu dorado y rocas en
+        // el valle del Urubamba, pilas de libros y páginas sueltas en el Archivo. Sin colliders; nunca bajo una pieza del nivel
+        // ni delante de la primera capa del paisaje.
+        static void DetallesSuelo(string cultura)
+        {
+            if (!Ambientes.TryGetValue(cultura, out Ambiente amb)) return;
+            var limite = GameObject.Find("Limites_Derecha");
+            if (limite == null) return;
+            float borde = limite.GetComponent<Collider>().bounds.min.z;
+            var ini = GameObject.Find("Limites_Inicio").GetComponent<Collider>().bounds;
+            var fin = GameObject.Find("Limites_Fin").GetComponent<Collider>().bounds;
+            var raiz = new GameObject("Atmosfera_Suelo").transform;
+            var rnd = new System.Random(cultura.Length * 4421 + cultura[0]);
+            var matojo = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Integrante4/Art/Generado/Matojo.asset");
+            Physics.SyncTransforms();
+
+            Material Plano(string hex, bool dosCaras = false)
+            {
+                ColorUtility.TryParseHtmlString(hex, out Color c);
+                var m = Mat(c);
+                m.SetFloat("_Smoothness", cultura == "Archivo" ? 0.25f : 0f);
+                if (dosCaras) m.SetFloat("_Cull", 0f);
+                return m;
+            }
+            GameObject Pieza(string nombre, PrimitiveType tipo, Vector3 pos, Vector3 escala, Material m, float giro)
+            {
+                var go = GameObject.CreatePrimitive(tipo);
+                go.name = nombre;
+                Object.DestroyImmediate(go.GetComponent<Collider>());
+                go.transform.SetParent(raiz, false);
+                go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, giro, 0f));
+                go.transform.localScale = escala;
+                go.GetComponent<MeshRenderer>().sharedMaterial = m;
+                return go;
+            }
+            void Matojo(Vector3 pos, Material m, float s)
+            {
+                if (matojo == null) return;
+                var go = new GameObject("Det_Matojo", typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(raiz, false);
+                go.GetComponent<MeshFilter>().sharedMesh = matojo;
+                var mr = go.GetComponent<MeshRenderer>();
+                mr.sharedMaterial = m; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, rnd.Next(360), 0f));
+                go.transform.localScale = new Vector3(s, s * (0.8f + (float)rnd.NextDouble() * 0.6f), s);
+            }
+            void Rocas(Vector3 pos, Material[] ms, float s)
+            {
+                int n = rnd.NextDouble() < 0.3 ? 3 : 1;
+                for (int i = 0; i < n; i++)
+                {
+                    float r = s * (0.35f + (float)rnd.NextDouble() * 0.45f) * (i == 0 ? 1f : 0.55f);
+                    // planas y ladeadas, medio hundidas: piedras asentadas, no huevos sobre la hierba
+                    var roca = Pieza("Det_Roca", PrimitiveType.Sphere, pos + new Vector3(i * r * 0.9f, r * 0.05f, (float)rnd.NextDouble() * r),
+                          new Vector3(r * (1.2f + (float)rnd.NextDouble() * 0.5f), r * (0.4f + (float)rnd.NextDouble() * 0.2f), r), ms[rnd.Next(ms.Length)], rnd.Next(360));
+                    roca.transform.rotation *= Quaternion.Euler(rnd.Next(-14, 14), 0f, rnd.Next(-14, 14));
+                }
+            }
+
+            bool conMeseta = amb.meseta > amb.suelo;
+            float y = amb.suelo, z0 = Fondo / 2f + 0.6f, z1 = borde + CapaHueco[0] - 0.5f, paso = 2f;
+            if (conMeseta) { z0 = borde + 1f; z1 = borde + 36f; paso = 2.6f; }   // en los Andes, el valle de abajo
+            // ¿alguna pieza del nivel en esa vertical? Encima (senderos laterales, puestos, muros) o debajo del suelo (el cenote
+            // y otros pozos, donde no hay terreno): ahí no se pone nada. Los límites invisibles no cuentan.
+            var limites = GameObject.Find("Limites");
+            bool Libre(Vector3 p) => !Physics.RaycastAll(p + Vector3.up * 80f, Vector3.down, 200f, ~0, QueryTriggerInteraction.Ignore)
+                .Any(h => limites == null || !h.transform.IsChildOf(limites.transform));
+
+            Material[] rocas, hierbas; Material arbusto, extra = null, extra2 = null;
+            switch (cultura)
+            {
+                case "Mayas":
+                    rocas = new[] { Plano("#5C604A"), Plano("#4E5A40"), Plano("#6A6A54") };   // caliza con musgo
+                    hierbas = new[] { Plano("#3F7A34", true), Plano("#4E8A3A", true), Plano("#2F6A30", true) };
+                    arbusto = Plano("#2E5E2C"); extra = Plano("#C9A030"); break;                         // flores amarillas
+                case "Aztecas":
+                    rocas = new[] { Plano("#6E5A50") };
+                    hierbas = new[] { Plano("#8A9A48", true), Plano("#7A8A3C", true) };                    // tules
+                    arbusto = Plano("#4F7F3A"); extra = Plano("#E8A0B8"); extra2 = Plano("#F2EEE6"); break;   // lirios y flores
+                case "Incas":
+                    rocas = new[] { Plano("#7E7A70"), Plano("#6A665C"), Plano("#8E8A80") };
+                    hierbas = new[] { Plano("#B8A860", true), Plano("#A89850", true), Plano("#C8B870", true) };   // ichu de la puna
+                    arbusto = Plano("#5E7D40"); break;
+                default:
+                    rocas = new[] { Plano("#6B2A24"), Plano("#2F4A36"), Plano("#263552"), Plano("#5A3A22"), Plano("#8A6A34") };   // lomos
+                    hierbas = new[] { Plano("#E2D6B8", true) };                                                                   // páginas
+                    arbusto = Plano("#3B2A1D"); extra = Plano("#E8E0C8"); break;                                                   // velas
+            }
+
+            int n = 0;
+            for (float x = ini.min.x - 6f; x < fin.max.x + 6f; x += paso)
+                foreach (int lado in new[] { 1, -1 })
+                    for (int k = 0; k < 2; k++)
+                    {
+                        var p = new Vector3(x + (float)rnd.NextDouble() * paso, y, lado * (z0 + (float)rnd.NextDouble() * (z1 - z0)));
+                        if (p.x > ArenaInicioX && p.x < ArenaFinX && rnd.NextDouble() < 0.5) continue;   // la arena queda más austera
+                        if (!Libre(p)) continue;
+                        double tirada = rnd.NextDouble();
+                        float s = (0.7f + (float)rnd.NextDouble() * 0.9f) * (conMeseta ? 1.7f : 1f);
+                        n++;
+                        if (cultura == "Aztecas")
+                        {
+                            p.y = amb.suelo + 0.02f;
+                            if (tirada < 0.55)                                                            // hojas de lirio
+                            {
+                                Pieza("Det_Lirio", PrimitiveType.Cylinder, p, new Vector3(0.9f * s, 0.01f, 0.9f * s), arbusto, rnd.Next(360));
+                                if (rnd.NextDouble() < 0.35) Pieza("Det_Flor", PrimitiveType.Sphere, p + Vector3.up * 0.08f, Vector3.one * 0.22f * s, rnd.NextDouble() < 0.6 ? extra : extra2, 0f);
+                            }
+                            else Matojo(p, hierbas[rnd.Next(hierbas.Length)], s * 1.3f);                  // tules a ras de agua
+                        }
+                        else if (cultura == "Archivo")
+                        {
+                            if (tirada < 0.45)                                                            // pila de libros
+                            {
+                                float alto = 0f; int libros = 2 + rnd.Next(4); float giro = rnd.Next(360);
+                                for (int i = 0; i < libros; i++)
+                                {
+                                    float h = 0.1f + (float)rnd.NextDouble() * 0.06f;
+                                    Pieza("Det_Libro", PrimitiveType.Cube, p + Vector3.up * (alto + h / 2f), new Vector3(0.5f + (float)rnd.NextDouble() * 0.3f, h, 0.35f + (float)rnd.NextDouble() * 0.2f),
+                                          rocas[rnd.Next(rocas.Length)], giro + rnd.Next(-20, 20));
+                                    alto += h;
+                                }
+                            }
+                            else if (tirada < 0.85)                                                       // página suelta
+                                Pieza("Det_Pagina", PrimitiveType.Cube, p + Vector3.up * 0.01f, new Vector3(0.3f, 0.005f, 0.42f), hierbas[0], rnd.Next(360));
+                            else                                                                          // vela apagada en su plato
+                            {
+                                Pieza("Det_Plato", PrimitiveType.Cylinder, p + Vector3.up * 0.01f, new Vector3(0.3f, 0.01f, 0.3f), arbusto, 0f);
+                                Pieza("Det_Vela", PrimitiveType.Cylinder, p + Vector3.up * 0.14f, new Vector3(0.08f, 0.13f, 0.08f), extra, 0f);
+                            }
+                        }
+                        else if (tirada < 0.5) Matojo(p, hierbas[rnd.Next(hierbas.Length)], s);
+                        else if (tirada < 0.88) Rocas(p, rocas, s);
+                        else
+                        {
+                            Pieza("Det_Arbusto", PrimitiveType.Sphere, p + Vector3.up * 0.25f * s, new Vector3(1.3f * s, 0.8f * s, 1.1f * s), arbusto, 0f);
+                            if (extra != null && rnd.NextDouble() < 0.5)
+                                for (int f = 0; f < 3; f++)
+                                    Pieza("Det_Flor", PrimitiveType.Sphere, p + new Vector3(((float)rnd.NextDouble() - 0.5f) * s, 0.55f * s, ((float)rnd.NextDouble() - 0.5f) * s), Vector3.one * 0.15f, extra, 0f);
+                        }
+                    }
+            foreach (var r in raiz.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Debug.Log("Integrante 3: " + n + " detalles en el suelo de " + cultura);
+        }
+
+        // Sombra suave bajo cada prop y puerta de cultura (como ContactShadows del Integrante 4, con su sprite Sombra), para
+        // que se asienten en el suelo en vez de parecer flotar.
+        static void SombrasContacto()
+        {
+            var sombra = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Integrante4/Art/Generado/Sombra.png");
+            var nivel = GameObject.Find("Nivel");
+            if (sombra == null || nivel == null) return;
+            var raiz = new GameObject("Atmosfera_Sombras").transform;
+            foreach (Transform t in nivel.transform)
+            {
+                if (!t.name.StartsWith("Kit_Prop_") && !t.name.StartsWith("Kit_Puerta")) continue;
+                var rs = t.GetComponentsInChildren<Renderer>();
+                if (rs.Length == 0) continue;
+                Bounds b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                var go = new GameObject("Sombra_" + t.name);
+                go.transform.SetParent(raiz, false);
+                go.transform.SetPositionAndRotation(new Vector3(b.center.x, b.min.y + 0.04f, b.center.z), Quaternion.Euler(90f, 0f, 0f));
+                go.transform.localScale = new Vector3(Mathf.Max(0.8f, b.size.x * 1.3f), Mathf.Max(0.8f, b.size.z * 1.3f), 1f);
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = sombra; sr.sortingOrder = -5;
+            }
         }
 
         // Minimapa del Integrante 4 (vista desde arriba en los niveles 3D): usa la imagen que ya horneó él

@@ -71,6 +71,16 @@ blender -b --factory-startup --python Assets/Integrante3/Art/Herramientas~/fondo
 
 El constructor (`Paisaje`, como `Backdrop`/`Terrain`/`CultureDayLook` del Integrante 4) repite las capas a los dos lados del camino, pone terreno fuera del camino y entre el camino y los límites (con la boca del cenote abierta), y da a cada cultura su cielo degradado y su bruma (tabla `Ambientes`). En el nivel 7 el camino va sobre una meseta de roca y el valle queda 30 m abajo, abierto bajo el puente. Test: `ArteNivelesTests.Paisaje_QuedaFueraDelCaminoYNoChoca`.
 
+Las montañas nevadas (cordillera inca y volcanes aztecas) son una sola malla de facetas (`montana_nevada`): la nieve va pintada en sus propias caras sobre una línea de nieve irregular, con lenguas por las quebradas, y el Popocatépetl tiene cráter. Antes la nieve era un cono aparte y la roca asomaba gris a través de ella cerca de la cima.
+
+### Ambientación (como la del Integrante 4)
+
+- `VidaAmbiente`: aves y motas de cada cultura, y en los niveles 5-7 nubes y sol (`AmbientDrift`, sprites `Nube`, `Sol` y `Ave` del Integrante 4 sin regenerarlos). La noche de la arena desvanece nubes y sol (`AmbienteArena.cielo`).
+- `DetallesSuelo` (`Atmosfera_Suelo`): rocas con musgo, matojos, arbustos y flores en la selva; lirios, flores y tules en el lago; ichu dorado y rocas en el valle inca; pilas de libros, páginas y velas en el Archivo. Sin colliders, fuera del camino, nunca bajo una pieza del nivel ni sobre un pozo.
+- `SombrasContacto` (`Atmosfera_Sombras`): sombra suave bajo cada prop y puerta de cultura.
+
+Test: `ArteNivelesTests.Ambientacion_DetallesFueraDelCaminoSinCollidersYCieloQueSeApagaDeNoche`.
+
 ### Props de cultura y puertas
 
 `Art/Herramientas~/props_integrante3.py` usa `props.py` de la skill (sin editarla), con su misma comprobación de tamaño.

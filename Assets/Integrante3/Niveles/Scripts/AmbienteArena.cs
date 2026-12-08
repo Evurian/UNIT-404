@@ -26,6 +26,9 @@ namespace Unit404.Integrante3
         [Tooltip("Luces propias de la arena (antorchas de la caverna): las apaga la oscuridad que pide un jefe.")]
         public Light[] lucesArena = new Light[0];
         float[] intensidadLuces;
+        [Tooltip("Nubes y sol decorados del cielo de día: se desvanecen con la noche de la arena.")]
+        public SpriteRenderer[] cielo = new SpriteRenderer[0];
+        float[] alfaCielo;
 
         [Header("Recorrido: día de la cultura")]
         public Color solDia = Color.white;
@@ -72,6 +75,7 @@ namespace Unit404.Integrante3
         void Start()
         {
             intensidadLuces = System.Array.ConvertAll(lucesArena, l => l != null ? l.intensity : 0f);
+            alfaCielo = System.Array.ConvertAll(cielo, s => s != null ? s.color.a : 0f);
             Aplicar(Noche = 0f);
         }
 
@@ -115,6 +119,9 @@ namespace Unit404.Integrante3
             if (volumenDia != null) volumenDia.weight = 1f - t;
             if (volumenNoche != null) volumenNoche.weight = t;
             if (brasas != null && brasas.activeSelf != t > 0.05f) brasas.SetActive(t > 0.05f);
+            if (alfaCielo != null)
+                for (int i = 0; i < cielo.Length; i++)
+                    if (cielo[i] != null) { var c = cielo[i].color; c.a = alfaCielo[i] * (1f - t); cielo[i].color = c; }
             if (intensidadLuces != null)
                 for (int i = 0; i < lucesArena.Length; i++)
                     if (lucesArena[i] != null) lucesArena[i].intensity = intensidadLuces[i] * (1f - oscuridad * 0.9f);
