@@ -23,24 +23,28 @@ resuelto con la versión del Integrante 1.
 
 ## Integrante 2 (jefes 1-4, Observadores)
 
-### Barra de vida de los jefes unificada
-- **Qué pasa:** los jefes 1-4 usan `BarraVidaJefe`; los jefes 5-8 usan la barra del Integrante 4 (`BossBarView`).
-  Se vio mejor la segunda y se quiere una sola.
-- **Qué hay que decidir:** si la postura de Chiyou (que hoy muestra `BarraVidaJefe`) se muestra también en la barra nueva.
-- **Se da por resuelto cuando:** los 8 jefes muestran la misma barra.
+Los cuatro puntos quedaron resueltos en la rama `integrante-2`. Detalle en `docs/INTEGRACION-INTEGRANTE2.md`.
 
-### Rituales
-- **Qué pasa:** `Anomalia.OnAnomaliaLlena` no tiene oyente; los sacerdotes no lanzan `GameEvents.RaiseRitualCompleted`
-  ni `RaiseRitualInterrupted`, así que los logros de ritual no se pueden desbloquear.
+### Barra de vida de los jefes unificada — resuelto (5d22c89)
+- Los 8 jefes usan `BossBarView`. En los niveles 1-4, `InsertarJefes` la pone con `FlowSceneBuilder.AddBossBar` y
+  `BarraVidaJefe` la llena. La postura de Chiyou se muestra como una línea fina dorada bajo la vida.
 
-### Documento de integración
-- Falta `docs/INTEGRACION-INTEGRANTE2.md` (los otros tres integrantes ya tienen el suyo).
+### Rituales — resuelto (bf44854)
+- `Ritual` escucha `Anomalia.OnAnomaliaLlena`: el sacerdote más cercano canta 5 s; un golpe, su derrota o la Onda de
+  eco lo interrumpen (`RaiseRitualInterrupted`); si termina, aparece una criatura que suelta 2 fragmentos
+  (`RaiseRitualCompleted`).
 
-### Tests que dependen del tiempo real
-- Fallaron una vez y pasaron al repetirse: `EnemigoHumanoTests.Arquero_DisparaFlechasQueGolpean`,
-  `JefeReinicioTests` (2), `TiamatTests.Barrido_GolpeaAlJugadorEnElSuelo` y
-  `ChiyouAnimacionesTests.EnJuego_CadaGolpeDeLaCombinacionReproduceSuAnimacion`. Dependen de que la ventana de Unity
-  tenga foco; conviene hacerlos independientes del tiempo real.
+### Documento de integración — resuelto
+- `docs/INTEGRACION-INTEGRANTE2.md`.
+
+### Tests que dependen del tiempo real — resuelto (90d025e)
+- Las pruebas en Play usan un paso de tiempo fijo (`TiempoDePrueba`, `Time.captureDeltaTime = 1/60`). Con el editor
+  simulado lento fallaban 7 de 10 (también 5 de `JefeReinicioTests`); ahora pasan todas.
+
+### Pedido al Integrante 4
+- Que `LevelSceneBuilder.BuildAll()` llame a `RegenerarNiveles.Insertar()` después de `InsertarJugador.Run()`; si no,
+  al regenerar los niveles 1-4 se pierden jefes, Observadores y la barra común (mientras tanto: menú
+  **UNIT-404 → Integrante 2 → Regenerar niveles (con jefes y Observadores)**).
 
 ## Integrante 3 (niveles 5-8, jefes 5-8)
 

@@ -1,0 +1,134 @@
+# Integración del trabajo del Integrante 2
+
+Jefes 1 a 4 (Tiamat, Apofis, Cronos, Chiyou), Observadores y enemigos de los niveles 1 a 4, barra de anomalía, ritual de invocación y barra de vida común de los jefes. Todo está en `Assets/Integrante2/` y en la rama `integrante-2`.
+
+## 1. Qué hay en la rama
+
+| Sistema | Archivos (`Assets/Integrante2/`) | GDD |
+|---|---|---|
+| Máquina de estados común de los jefes, fases, castigo, reinicio, postura | `Scripts/Jefes/JefeBase.cs` | 5.5, 8 |
+| Jefes | `Scripts/Jefes/Tiamat.cs`, `Apofis.cs`, `Cronos.cs`, `Chiyou.cs` | 8.1 a 8.4 |
+| Biblioteca de ataques y proyectiles | `Scripts/Ataques/` (`AtaqueBase`, `AtaqueCarga`, `AtaqueProyectil`, `AtaqueArea`, `AtaqueBarrido`, `AtaqueMordida`, `AtaqueZonaLenta`, `AtaqueCombinacion`, `ProyectilJefe`...) | 8 |
+| Animación de los jefes y persecución en 3D | `Scripts/Jefes/AnimacionJefe.cs`, `PersecucionJefe.cs` | 8 |
+| Puerta de la arena (activa el jefe y fija el punto de reaparición) | `Scripts/Jefes/PuertaArena.cs` | 5.6, 5.8 |
+| Barra de vida de los jefes | `Scripts/Jefes/BarraVidaJefe.cs` | 10 |
+| Observadores (campo de visión) y barra de anomalía | `Scripts/Observador/Observador.cs`, `ObservadorVisual.cs`, `Anomalia.cs` | 5.4 |
+| Enemigos humanos (lanceros, arqueros, sacerdotes) | `Scripts/Enemigos/EnemigoHumano.cs` | 5.5, 7.2 |
+| Ritual de invocación y criaturas | `Scripts/Ritual/Ritual.cs`, `RitualSacerdote.cs`, `CriaturaInvocada.cs` | 4, 5.4 |
+| Escena de prueba y HUD de prueba | `Scenes/Test_Integrante2.unity`, `Scripts/Prueba/HudPruebaIntegrante2.cs` | — |
+
+Prefabs en `Prefabs/` (`Tiamat`, `Apofis`, `Cronos`, `Chiyou`, proyectiles, olas, columnas, antorcha) y `Prefabs/Observadores/` (un personaje por tipo, en versión hombre y mujer). Modelos en `Modelos/<Jefe>/` y `Modelos/Observadores/`.
+
+## 2. Jefes
+
+| Nivel | Jefe | Vista | Fase 1 | Fase 2 (desde la mitad de la vida) | Castigo |
+|---|---|---|---|---|---|
+| 1 Mesopotamia | Tiamat | 2.5D | Chorros de agua en línea y coletazo (levanta la cola antes) | Esferas de agua en abanico desde 4 puntos del borde | Apoya la cabeza en el borde 2 s tras el chorro |
+| 2 Egipto | Apofis | 2.5D | Olas de arena por el suelo, mordida deslizándose y veneno en arco | Apaga las antorchas (solo se ven sus ojos) y cae arena del techo | Encender las antorchas con disparos: la luz lo aturde 2 s |
+| 3 Grecia | Cronos | 3D | Coz de arena (media luna que hay que saltar) y columnas con tres pisotones | Zonas de tiempo lento y eco de sus ataques | Jadea 2 s con el reloj del pecho expuesto: daño doble |
+| 4 China | Chiyou | 3D | Combinaciones de tres hachazos; el hacha brilla de un color por golpe | Ataca desde una niebla espesa: solo se ve el hacha | Clava el hacha 2 s; postura llena: queda quebrado ~4,3 s con daño doble |
+
+- `JefeBase` sigue el ciclo Inactivo → Esperando → Atacando → Castigo → … → Derrotado. Cada ataque se anuncia (brillo, sonido o pose) antes de golpear.
+- En los niveles 3D (Cronos, Chiyou) el jefe camina hacia el jugador entre ataques (`PersecucionJefe`).
+- Si un jefe tiene `fases` vacío al empezar, se configura solo con los valores del GDD. En los prefabs ya viene configurado y se ajusta en el Inspector.
+
+## 3. Observadores y enemigos (niveles 1-4)
+
+- **Observador:** campo de visión en un hijo `Vision` (cono de 7 m y 70°, visible en los niveles 1 y 2 y con el chip Visión). Mientras ve a UNIT-404 sin nada en medio, sube la anomalía. Ser visto no quita vida.
+- **Enemigos humanos** (`EnemigoHumano`, en las cápsulas con tag `Observador` del Integrante 4):
+  - **Lanceros** (guardias, hoplitas, alabarderos): se acercan y dan una estocada.
+  - **Arqueros y ballesteros:** disparan flechas desde su puesto.
+  - **Sacerdotes:** lanzan una esfera de luz lenta.
+  - Patrullan de muro a muro sin caerse. Cada ataque se anuncia con una pose y los ojos encendidos. Al morir caen.
+  - En la escena guardada su tag es `Observador`; en juego pasa a ser `Enemigo`.
+- **Personajes:** cuerpos de hombre y mujer con el vestuario de cada cultura (guardia y sacerdote mesopotámicos, sacerdote y arquero egipcios, hoplita, ballestero y alabardero Han). Se alternan hombre y mujer. Cada nivel tiene 5 puestos más, repartidos por el recorrido y nunca dentro de la arena (x ≥ 120).
+
+## 4. Anomalía y ritual de invocación (GDD 5.4)
+
+1. Los Observadores llenan la barra de anomalía (0-100). El HUD del Integrante 4 la recibe por `GameEvents.OnAnomalyChanged`.
+2. Al llegar al 100 %, `Ritual` elige al sacerdote vivo más cercano al jugador (a 30 m como mucho). El sacerdote se queda quieto y canta 5 s, con un símbolo brillante sobre la cabeza, luz, un aro a sus pies y sonido.
+3. **Se cancela** si recibe un golpe, si muere o si lo alcanza la Onda de eco (`IRitual.Interrupt`). Entonces se lanza `GameEvents.RaiseRitualInterrupted()`.
+4. **Si no se cancela**, aparece una **criatura invocada** y se lanza `GameEvents.RaiseRitualCompleted()`.
+   - La criatura es una variante de un enemigo del nivel: más grande y oscura, con aura morada, el doble de vida y siempre persigue al jugador.
+   - Al morir suelta siempre 2 fragmentos (tag `Fragmento`) y, con un 35 % de probabilidad, un chip de apoyo (`ChipPickup.Spawn`).
+5. En los dos casos la barra vuelve a 0. Si no hay ningún sacerdote vivo cerca, la barra se vacía sola.
+
+**Quién dirige el ritual:** se decide al cargar el nivel, sin cambiar las escenas.
+- En los niveles 1 y 2, los sacerdotes.
+- En los niveles 3 y 4 no hay sacerdotes, así que dirigen los lanceros: hoplitas ("ofrenda en el altar y canto del coro") y alabarderos ("ofrenda de tambores").
+- Una escena puede elegir a mano poniendo `RitualSacerdote` en los enemigos que quiera. En los niveles sin enemigos humanos (5-8) no hay ritual.
+
+## 5. Barra de vida de los jefes (una sola para los 8)
+
+- Los 8 jefes usan la barra del Integrante 4 (`BossBarView`), arriba al centro y del color de la cultura.
+  - En los niveles 1-4, `InsertarJefes` agrega el lienzo `JefeBarraCanvas` con su mismo constructor (`FlowSceneBuilder.AddBossBar`).
+  - En juego, `BarraVidaJefe` (que va en el prefab de cada jefe) la llena con nombre, "Fase N" y vida.
+- **Chiyou:** tiene una línea dorada fina bajo la vida con su postura. Se aclara cuando está casi llena y parpadea mientras está quebrado.
+- `BossBarView` solo lee a los jefes del Integrante 3. En los niveles 1-4 deja la barra oculta y es `BarraVidaJefe` quien la muestra durante la pelea.
+- En escenas sin `BossBarView` (las de prueba), `BarraVidaJefe` crea su propia barra.
+
+## 6. Menú UNIT-404 → Integrante 2 (editor)
+
+| Opción | Para qué |
+|---|---|
+| Regenerar niveles (con jefes y Observadores) | Corre `LevelSceneBuilder.BuildAll()` del Integrante 4 y después pone jefes, Observadores y barra común. Usar esta opción en vez de BuildAll solo. |
+| Insertar jefes en niveles | Cambia el marcador `Tiamat`/`Apofis`/`Cronos`/`Chiyou` (tag `Jefe`) por el prefab, lo apoya en el suelo de la arena, pone el `ActivadorJefe` (franja de 4 m desde la puerta) y la barra común. |
+| Crear Observadores / Insertar Observadores en niveles | Configura los FBX de los personajes y sus prefabs; en cada nivel viste las cápsulas `Observador`, les pone visión y `EnemigoHumano` y coloca los puestos extra. |
+| Crear prefabs de jefes | Arma los prefabs de los jefes en `Prefabs/` con su barra de vida (`CrearPrefabsJefes.CrearTodos`). |
+| Configurar modelo / Tiamat, Apofis, Cronos, Chiyou | Importa el FBX del jefe con sus clips y su `AnimatorController`. Usar si se reexporta el modelo. |
+| Crear proyectiles / Crear olas / Crear columnas de Cronos / Crear antorcha de Apofis | Prefabs de los ataques. |
+| Crear escena de prueba | `Test_Integrante2.unity` en 2.5D: el jugador, un Observador con su cono y una arena con un jefe de prueba de 2 fases. |
+| Probar jefe / Tiamat, Apofis, Cronos, Chiyou | Pone ese jefe en la escena de prueba y conecta la puerta. No guarda: al cerrar, elegir "No guardar". |
+
+Todo se puede correr en batchmode, por ejemplo: `Unity.exe -batchmode -quit -projectPath <proyecto> -executeMethod RegenerarNiveles.Todo`.
+
+## 7. Contrato con los otros integrantes (`docs/ACUERDOS.md` §5)
+
+| Lo que hace el Integrante 2 | Quién lo usa |
+|---|---|
+| `JefeBase` lanza `GameEvents.RaiseBossDefeated()` al vencer al jefe | Integrante 1: entrega el chip del guardián y marca el jefe vencido |
+| `JefeBase` escucha `OnPlayerRespawned`: vuelve a la fase 1 con toda la vida y borra solo sus proyectiles | Integrante 1 (`PlayerRespawn`), Integrante 4 ("Sistema caído") |
+| Jefes y enemigos implementan `IDamageable` e `IStunnable`; los proyectiles, `IReflectable` (Escudo espejo); el sacerdote, `IRitual` (Onda de eco) | Chips del Integrante 1 |
+| Todo se mueve con `LocalTime.Delta(...)` | Ralentí cronal del Integrante 1 |
+| Los Observadores escuchan `OnVisionActivated` | Chip Visión del Integrante 1 |
+| `Anomalia` lanza `OnAnomalyChanged(0-100)` | HUD del Integrante 4 (`HudExtrasView`) |
+| `RaiseRitualCompleted` / `RaiseRitualInterrupted` | `AchievementTracker` del Integrante 1 (sello "sin ritual", logros Fantasma e Interruptor) |
+| `BarraVidaJefe` llena la `BossBarView` | HUD del Integrante 4 |
+
+Golpes al jugador: los proyectiles y las estocadas usan triggers con tag `Enemigo` o `Jefe`; `DanoJugador` encuentra al jugador por su collider.
+
+## 8. Cómo integrar o regenerar los niveles 1-4
+
+1. Unir `integrante-2` en la rama de integración (`main`).
+2. Si se regeneran los niveles 1-4, usar **UNIT-404 → Integrante 2 → Regenerar niveles (con jefes y Observadores)**. Si solo se corre `LevelSceneBuilder.BuildAll`, los niveles se quedan sin jefes, Observadores ni barra común.
+3. Probar cada nivel:
+   - Que los Observadores llenen la anomalía y que se pueda interrumpir el ritual.
+   - Entrar en la arena, vencer al jefe y aterrizar en el portal.
+
+## 9. Pruebas
+
+Test Runner → EditMode: unos 250 casos en `Assets/Integrante2/Editor/Tests/` (30 archivos), entre ellos:
+- `JefeReinicioTests`, `TiamatTests`, `ChiyouTests`, `CronosAnimacionesTests`, `EnemigoHumanoTests`, `RitualTests`, `BarraVidaJefeTests`, `InsertarJefesTests` y `RegenerarNivelesTests`.
+- `RitualNivelesTests` y `BarraJefeNivelesTests`, que revisan las escenas de los niveles 1-4.
+
+Las pruebas que entran en Play fijan el paso de tiempo a 1/60 s (`TiempoDePrueba.Fijar()`, con `Time.captureDeltaTime`). Así dan el mismo resultado aunque la ventana de Unity no tenga el foco.
+
+## 10. Origen de los modelos
+
+| Modelo | Origen |
+|---|---|
+| Apofis | Modelado por código en Blender (procedural) |
+| Tiamat | Procedural, con partes de un modelo de mujer descargado gratis (licencia por confirmar) |
+| Cronos | Base generada con IA y barda de hoplita procedural |
+| Chiyou | Cabeza, manos y pies generados con IA (Tripo); cuerpo de una escultura descargada (licencia por confirmar); hacha "Fantasy Axe" de TurboSquid (gratis) |
+| Observadores y enemigos | Cuerpos de TurboSquid 1425443 "FreeM&F" (Royalty Free, permite juegos; falta confirmar que no sea de uso "Editorial") con vestuario procedural por cultura |
+
+Los archivos de Blender y los scripts que generan los modelos están fuera del repositorio, en la carpeta de trabajo del Integrante 2.
+
+## 11. Lo que queda
+
+- **Integrante 4:** que `LevelSceneBuilder.BuildAll()` llame a `RegenerarNiveles.Insertar()` después de `InsertarJugador.Run()`, para que regenerar los niveles no borre jefes, Observadores ni barra común.
+- **Integrante 3:** los niveles 5-8 no tienen enemigos de nivel. Se pueden reutilizar `EnemigoHumano`, `Observador` y `CrearObservadores.Vestir`; con enemigos humanos, el ritual funcionará allí sin más cambios.
+- **Integrante 2:**
+  - Sonidos finales del canto del ritual (hoy es un zumbido generado; se pone en `RitualSacerdote.canto`).
+  - Confirmar las licencias de la tabla anterior.
