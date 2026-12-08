@@ -1,15 +1,19 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 // Barra de vida del jefe (BarraVidaJefe): aparece al activarse, baja con el dano, anuncia el cambio
 // de fase y se oculta al reiniciarse o al vencerlo.
 // Ejecutar: Window > General > Test Runner > EditMode > BarraVidaJefeTests.
 public class BarraVidaJefeTests
 {
-    GameObject jugador, jefeObj;
+    GameObject jugador, jefeObj, lienzoComun;
 
     [UnitySetUp]
     public IEnumerator Preparar()
@@ -28,6 +32,7 @@ public class BarraVidaJefeTests
     {
         Object.Destroy(jefeObj);
         Object.Destroy(jugador);
+        if (lienzoComun != null) Object.Destroy(lienzoComun);
         foreach (ProyectilJefe p in Object.FindObjectsByType<ProyectilJefe>(FindObjectsSortMode.None))
             Object.Destroy(p.gameObject);
         yield return null;
@@ -139,5 +144,94 @@ public class BarraVidaJefeTests
         yield return Cuadros(2);
         Assert.AreEqual(EstadoJefe.Derrotado, barra.Jefe.Estado);
         Assert.IsFalse(barra.Visible, "vencido: sin barra");
+    }
+
+    // ---------------------------------------------------------------- barra comun (BossBarView del Integrante 4)
+
+    // La barra de los niveles 5-8, hecha con el mismo constructor del Integrante 4.
+    BossBarView PonerBarraComun()
+    {
+        BossBarView v = FlowSceneBuilder.AddBossBar(1, null);
+        lienzoComun = v.gameObject;
+        return v;
+    }
+
+    [UnityTest]
+    public IEnumerator ConBarraComun_LaLlenaEnVezDeCrearOtra()
+    {
+        BossBarView vista = PonerBarraComun();
+        BarraVidaJefe barra = Crear("Tiamat");
+        yield return Cuadros(2);
+        Assert.IsTrue(barra.Integrada, "usa la barra del Integrante 4");
+        Assert.AreSame(vista, barra.Vista);
+        Assert.IsNull(GameObject.Find("BarraVidaJefe_" + barra.Jefe.name), "no crea su barra propia");
+        Assert.IsFalse(barra.Visible, "oculta hasta que el jefe se activa");
+        Assert.IsFalse(barra.PosturaVisible, "Tiamat no tiene postura");
+
+        barra.Jefe.Activar();
+        yield return Esperar(() => barra.Jefe.Estado != EstadoJefe.Inactivo, 2f);
+        yield return Cuadros(2);
+        Assert.IsTrue(barra.Visible);
+        Assert.IsTrue(vista.root.activeSelf);
+        Assert.AreEqual("Tiamat", barra.TextoNombre, "nombre como en los niveles 5-8");
+        Assert.AreEqual("Fase 1", barra.TextoFase, "fase como en los niveles 5-8");
+        Assert.AreEqual(1f, vista.fill.fillAmount, 0.001f);
+
+        barra.Jefe.TakeDamage(6f);                      // 6 de 60
+        yield return Cuadros(2);
+        Assert.AreEqual(0.9f, vista.fill.fillAmount, 0.001f, "la vida baja en la barra comun");
+
+        barra.Jefe.Reiniciar();
+        yield return Cuadros(2);
+        Assert.IsFalse(vista.root.activeSelf, "al reiniciarse la pelea se oculta");
+    }
+
+    [UnityTest]
+    public IEnumerator ConBarraComun_ChiyouMuestraLaPosturaEnUnaLineaFinaDebajo()
+    {
+        BossBarView vista = PonerBarraComun();
+        BarraVidaJefe barra = Crear("Chiyou");
+        Assert.IsTrue(barra.Jefe.usaPostura);
+        yield return Cuadros(2);
+        Assert.IsTrue(barra.Integrada);
+        Image linea = barra.LineaPostura;
+        Assert.IsNotNull(linea, "Chiyou lleva la linea de postura");
+        Assert.IsTrue(linea.transform.IsChildOf(vista.root.transform), "dentro de la barra comun");
+
+        var vida = (RectTransform)vista.fill.transform.parent;
+        var pista = (RectTransform)linea.transform.parent;
+        Assert.Less(pista.anchoredPosition.y, vida.anchoredPosition.y, "debajo de la vida");
+        Assert.Less(pista.sizeDelta.y, vida.sizeDelta.y * 0.5f, "y mas fina");
+        Assert.AreEqual(vida.sizeDelta.x, pista.sizeDelta.x, 0.5f, "del mismo largo");
+
+        barra.Jefe.Activar();
+        yield return Esperar(() => barra.Jefe.Estado != EstadoJefe.Inactivo, 3f);
+        yield return Cuadros(2);
+        Assert.IsTrue(barra.PosturaVisible);
+        Assert.AreEqual(0f, barra.FraccionPostura, 0.01f);
+        barra.Jefe.TakeDamage(barra.Jefe.posturaMaxima * 0.5f);
+        yield return Cuadros(2);
+        Assert.AreEqual(barra.Jefe.PosturaNormalizada, barra.FraccionPostura, 0.02f, "la linea sigue a la postura");
+        Assert.Greater(barra.FraccionPostura, 0.3f);
+    }
+}
+
+// Los niveles 1-4 guardados llevan la barra comun (InsertarJefes.PonerBarraComun), como los 5-8.
+public class BarraJefeNivelesTests
+{
+    [Test]
+    public void Niveles1a4_TienenLaBarraComunDeLosJefes([Values(1, 2, 3, 4)] int nivel)
+    {
+        string ruta = UnityEditor.EditorBuildSettings.scenes.Select(e => e.path)
+                          .FirstOrDefault(p => System.IO.Path.GetFileNameWithoutExtension(p).StartsWith("Nivel" + nivel + "_"));
+        Assert.IsNotNull(ruta);
+        Scene escena = EditorSceneManager.OpenScene(ruta, OpenSceneMode.Single);
+        var vistas = escena.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<BossBarView>(true)).ToArray();
+        Assert.AreEqual(1, vistas.Length, ruta + ": una sola barra de jefe");
+        Assert.IsNotNull(vistas[0].root);
+        Assert.IsNotNull(vistas[0].fill);
+        Assert.IsFalse(vistas[0].root.activeSelf, "oculta hasta la pelea");
+        var jefe = escena.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<BarraVidaJefe>(true)).ToArray();
+        Assert.AreEqual(1, jefe.Length, "el jefe del nivel la llena");
     }
 }

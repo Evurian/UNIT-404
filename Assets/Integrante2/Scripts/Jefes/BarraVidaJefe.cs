@@ -1,7 +1,14 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Barra de vida del jefe (Integrante 2), arriba al centro de la pantalla: el hueco que deja libre el
+// Barra de vida del jefe (Integrante 2).
+// Barra unica de los 8 jefes (docs/PENDIENTES.md): si la escena tiene la barra del Integrante 4 (BossBarView,
+// la de los niveles 5-8; InsertarJefes la pone tambien en los niveles 1-4), esta la llena con los datos de su
+// JefeBase: nombre, "Fase N", vida, y para los jefes con postura (Chiyou) una linea fina dorada debajo.
+// BossBarView solo lee a los jefes del Integrante 3, asi que en estos niveles deja su barra oculta y quieta.
+// Sin BossBarView (escenas de prueba) se crea la barra propia de antes, descrita a continuacion.
+//
+// Barra propia, arriba al centro de la pantalla: el hueco que deja libre el
 // HUD del Integrante 4 (glifos arriba a la izquierda, panel de vidas arriba a la derecha, chips,
 // minimapa y Ada abajo). Usa sus mismos marcos de pergamino (Assets/Integrante4/Art/UI) y su fuente.
 //   - Aparece cuando el jefe se activa y se oculta si se reinicia (el jugador reaparece) o al vencerlo.
@@ -35,17 +42,25 @@ public class BarraVidaJefe : MonoBehaviour
     public float duracionAviso = 2.5f;
 
     public JefeBase Jefe { get; private set; }
-    public bool Visible => panel != null && panel.activeSelf;
-    public float FraccionMostrada => rellenoVida != null ? rellenoVida.anchorMax.x : 0f;
+    public bool Visible => Integrada ? vista.root != null && vista.root.activeSelf : panel != null && panel.activeSelf;
+    public float FraccionMostrada => Integrada ? (vista.fill != null ? vista.fill.fillAmount : 0f)
+                                             : rellenoVida != null ? rellenoVida.anchorMax.x : 0f;
     public float FraccionRastro => rellenoRastro != null ? rellenoRastro.anchorMax.x : 0f;
-    public string TextoNombre => textoNombre != null ? textoNombre.text : "";
-    public string TextoFase => textoFase != null ? textoFase.text : "";
+    public string TextoNombre => Integrada ? (vista.title != null ? vista.title.text : "") : textoNombre != null ? textoNombre.text : "";
+    public string TextoFase => Integrada ? (vista.phase != null ? vista.phase.text : "") : textoFase != null ? textoFase.text : "";
     public bool AvisoVisible => aviso != null && aviso.activeSelf;
     public string TextoAviso => textoAviso != null ? textoAviso.text : "";
     public bool MarcaVulnerable => textoVulnerable != null && textoVulnerable.gameObject.activeSelf;
     public string TextoVulnerable => textoVulnerable != null ? textoVulnerable.text : "";
-    public bool PosturaVisible => rellenoPostura != null;
-    public float FraccionPostura => rellenoPostura != null ? rellenoPostura.anchorMax.x : 0f;
+    public bool PosturaVisible => Integrada ? lineaPostura != null && lineaPostura.gameObject.activeInHierarchy : rellenoPostura != null;
+    public float FraccionPostura => Integrada ? (lineaPostura != null ? lineaPostura.fillAmount : 0f)
+                                            : rellenoPostura != null ? rellenoPostura.anchorMax.x : 0f;
+    // Usa la barra comun del Integrante 4 (BossBarView) en vez de la propia.
+    public bool Integrada => vista != null;
+    public BossBarView Vista => vista;
+    public Image LineaPostura => lineaPostura;
+
+    public const string NombreLineaPostura = "PosturaJefe";
 
     GameObject lienzo, panel, aviso;
     RectTransform rellenoVida, rellenoRastro, rellenoPostura;
@@ -54,10 +69,14 @@ public class BarraVidaJefe : MonoBehaviour
     CanvasGroup grupoAviso;
     float rastro = 1f, rastroQuietoHasta, avisoHasta;
     int faseMostrada = -1;
+    BossBarView vista;
+    Image lineaPostura;
 
     void Awake()
     {
         Jefe = GetComponent<JefeBase>();
+        vista = FindFirstObjectByType<BossBarView>(FindObjectsInactive.Include);
+        if (vista != null) { ConectarVista(); return; }
         Construir();
         panel.SetActive(false);
         aviso.SetActive(false);
@@ -66,11 +85,13 @@ public class BarraVidaJefe : MonoBehaviour
     void OnDestroy()
     {
         if (lienzo != null) Destroy(lienzo);
+        if (lineaPostura != null) Destroy(lineaPostura.transform.parent.gameObject);
     }
 
     void Update()
     {
         bool enPelea = Jefe.Estado != EstadoJefe.Inactivo && Jefe.Estado != EstadoJefe.Derrotado;
+        if (Integrada) { ActualizarVista(enPelea); return; }
         if (panel.activeSelf != enPelea)
         {
             panel.SetActive(enPelea);
@@ -143,7 +164,53 @@ public class BarraVidaJefe : MonoBehaviour
         r.anchorMax = new Vector2(Mathf.Clamp01(f), 1f);
     }
 
-    // ---------------------------------------------------------------- interfaz
+    // ---------------------------------------------------------------- barra comun (BossBarView)
+
+    // Linea fina de postura bajo la vida (solo Chiyou), con el mismo relleno que la vida.
+    void ConectarVista()
+    {
+        if (vista.root == null) return;
+        Transform vieja = vista.root.transform.Find(NombreLineaPostura);
+        if (vieja != null) Destroy(vieja.gameObject);
+        if (!Jefe.usaPostura) return;
+
+        var ancho = vista.fill != null ? ((RectTransform)vista.fill.transform.parent).sizeDelta.x : 860f;
+        RectTransform pista = Rect(NombreLineaPostura, vista.root.transform);
+        Anclar(pista, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+        pista.anchoredPosition = new Vector2(0f, -27f);       // bajo la vida (y -10, 18 de alto) y dentro del marco (70)
+        pista.sizeDelta = new Vector2(ancho, 6f);
+        Imagen(pista.gameObject, null, new Color(0.05f, 0.04f, 0.03f, 0.9f));
+
+        RectTransform r = Rect("Relleno", pista);
+        Anclar(r, Vector2.zero, Vector2.one, new Vector2(0f, 0.5f));
+        r.offsetMin = r.offsetMax = Vector2.zero;
+        lineaPostura = Imagen(r.gameObject, vista.fill != null ? vista.fill.sprite : null, colorPostura);
+        lineaPostura.type = Image.Type.Filled;
+        lineaPostura.fillMethod = Image.FillMethod.Horizontal;
+        lineaPostura.fillAmount = 0f;
+    }
+
+    void ActualizarVista(bool enPelea)
+    {
+        if (vista.root == null) return;
+        if (vista.root.activeSelf != enPelea) vista.root.SetActive(enPelea);
+        if (!enPelea) return;
+        if (vista.fill != null) vista.fill.fillAmount = Jefe.VidaNormalizada;
+        if (vista.title != null) vista.title.text = Jefe.nombreJefe;
+        if (vista.phase != null) vista.phase.text = "Fase " + (Jefe.FaseActual + 1);
+        if (lineaPostura != null)
+        {
+            bool quebrado = Jefe.Estado == EstadoJefe.Quebrado;
+            lineaPostura.fillAmount = Jefe.PosturaNormalizada;
+            // Quebrado parpadea; casi llena se aclara para avisar.
+            float casi = Mathf.InverseLerp(0.7f, 1f, Jefe.PosturaNormalizada);
+            lineaPostura.color = quebrado
+                ? Color.Lerp(colorPostura, colorQuebrado, Mathf.PingPong(Time.unscaledTime * 4f, 1f))
+                : Color.Lerp(colorPostura, colorQuebrado, casi * 0.6f);
+        }
+    }
+
+    // ---------------------------------------------------------------- interfaz propia
 
     void Construir()
     {
