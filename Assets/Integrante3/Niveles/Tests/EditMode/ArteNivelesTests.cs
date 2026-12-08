@@ -67,6 +67,8 @@ namespace Unit404.Integrante3.Tests
             {
                 var primitiva = el.parent;
                 var col = primitiva.GetComponent<Collider>();
+                // el aro del anillo no tiene collider: el trigger esférico de PropulsorRing está en su raíz
+                if (col == null && primitiva.name.StartsWith("AroVisual_")) col = primitiva.parent.GetComponent<SphereCollider>();
                 Assert.IsNotNull(col, el.name + " no cuelga de una primitiva con collider");
                 Assert.IsFalse(primitiva.GetComponent<MeshRenderer>().enabled, primitiva.name + " sigue visible bajo su elemento");
                 Assert.IsNull(el.GetComponentInChildren<Collider>(), el.name + " no debe traer collider propio");
@@ -83,7 +85,8 @@ namespace Unit404.Integrante3.Tests
             Elementos(nivel);
             foreach (string tag in new[] { "Fragmento", "Glifo", "Propulsor", "Checkpoint" })
                 foreach (var go in GameObject.FindGameObjectsWithTag(tag))
-                    Assert.IsTrue(go.transform.Cast<Transform>().Any(t => t.name.StartsWith("Kit_")), go.name + " (" + tag + ") sigue siendo una primitiva de color");
+                    // el anillo lleva el arte en su aro (AroVisual), que no gira con el empuje de PropulsorRing
+                    Assert.IsTrue(go.GetComponentsInChildren<Transform>().Any(t => t.name.StartsWith("Kit_")), go.name + " (" + tag + ") sigue siendo una primitiva de color");
             Assert.IsNotNull(GameObject.Find("PortalArco"), "falta el arco del portal");
         }
 

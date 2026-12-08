@@ -18,7 +18,7 @@ Están en `Assets/Integrante3/Niveles/Escenas/`. Siguen la receta de los niveles
 Las escenas se generan por código; no se editan a mano.
 
 1. **UNIT-404 → Integrante 3 → Crear niveles 5 a 8 (bloques grises)** (`Unit404.Integrante3.Herramientas.ConstructorNiveles.ConstruirTodo`). Funciona en batchmode con `-nographics`.
-2. Tests: Test Runner → EditMode → `Unit404.Integrante3.Tests.EditMode` (32 casos, 8 reglas por nivel).
+2. Tests: Test Runner → EditMode → `Unit404.Integrante3.Tests.EditMode` (incluye `Nivel_TieneLaIntegracionDeLosNiveles1a4`), y los de interfaz del Integrante 4 (`Levels5to8InterfaceTests`).
 
 ## 2.1 Arte de los niveles
 
@@ -135,7 +135,8 @@ En el editor (y en builds de desarrollo, nunca en la final) cualquier escena con
 ## 4. Contrato con los otros integrantes
 
 - **Integrante 1 (jugador):** el constructor pone en cada nivel su prefab `UNIT-404` en `PlayerStart`, `LevelSettings` (modo 3D y número de nivel) y `CameraFollow` en la `Main Camera`, igual que `InsertarJugador`. `ZonaCaida` usa su `PlayerRespawn.RespawnNow(true)` al caer al vacío (vidas, combustible y `OnPlayerRespawned`).
-- **Integrante 4 (flujo):** cada nivel lleva su `HUD.prefab`, su menú de pausa y su tarjeta de fin de nivel (`FlowSceneBuilder`). Su `CultureTransition` y su pantalla "Sistema caído" solo admiten los niveles 1-4 (`CulturePalette`): por eso los niveles 5-8 no llevan transición de cultura y usan `ZonaCaida`. Si amplía `CulturePalette` a los niveles 5-8, se pueden activar las dos. Para que el juego llegue a estos niveles hay que agregarlos a `SceneFlow.Story` (con sus transiciones) y correr **Conectar escenas (Build Settings)**; mientras tanto, al terminar un nivel 5-8 se vuelve a `Inicio`.
+- **Integrante 4 (flujo):** el constructor deja cada escena con la misma interfaz que los niveles 1-4, sin pasarle herramientas después: `HUD.prefab`, menú de pausa, narradora Ada (`FlowSceneBuilder.AddNarrator`: hoja de resumen, logros, transición de cultura y `AdaCheckpointMessage` en los dos puntos de control), pantalla "Sistema caído" (`AddFallScreen`, con `PlayerStart`, los puntos de control y `PuertaArena`; `ZonaCaida` la abre al caer), barra de vida del jefe (`AddBossBar`, con el grupo del HUD que borra El Olvido) y minimapa (`MinimapSource` con su imagen ya horneada `Integrante4/Art/Minimap/Minimapa_NivelN.png`, vista desde arriba). También sus piezas de nivel: anillos con `PropulsorRing` (raíz con trigger esférico y aro `AroVisual` que lleva el arte), glifos de cara al recorrido, `ZonaLlegada` con `ArrivalZone` y `CirculoLlegada` sobre el portal, y vida ambiental con `AmbientDrift` (aves y motas de cada cultura, con su sprite `Ave` y su material `Aire`). La cadena de escenas (`SceneFlow.Story` y Build Settings) la mantiene el Integrante 4.
+- **Pendiente:** los enemigos del recorrido (guardias y Observadores como los del Integrante 2 en los niveles 1-4) aún no están en los niveles 5-8: necesitan personajes de sus culturas.
 - **Contrato de combate (Integrante 1):** los jefes implementan `IDamageable` e `IStunnable`; Camazotz además `IRevealable`; los proyectiles, `IReflectable` (capa `Proyectil`, tag `Enemigo`). Todo se mueve con `LocalTime`. `CombatInterfaces.cs` y `LocalTime.cs` se trajeron sin cambios de la rama `integrante-1` (mismo contenido y GUID), así que se juntan sin conflicto.
 - **Reinicio del jefe:** escuchan `GameEvents.OnPlayerRespawned` (Integrante 1) y vuelven a la fase 1 con toda la vida.
 - **Al vencerlo:** `GameEvents.RaiseBossDefeated()`.

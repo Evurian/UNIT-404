@@ -410,6 +410,7 @@ namespace Unit404.Integrante3.Herramientas
             Vestir(nombre.Substring(nombre.IndexOf('_') + 1));
             Elementos(nombre.Substring(nombre.IndexOf('_') + 1));
             Paisaje(nombre.Substring(nombre.IndexOf('_') + 1));
+            VidaAmbiente(nombre.Substring(nombre.IndexOf('_') + 1));
             Interfaz(nivel, nombre);
 
             System.IO.Directory.CreateDirectory(Carpeta);
@@ -437,20 +438,130 @@ namespace Unit404.Integrante3.Herramientas
                 if (oido.gameObject != cam.gameObject) Object.DestroyImmediate(oido);
         }
 
-        // HUD y menú de pausa del Integrante 4 y su tarjeta de fin de nivel. La transición de cultura se quita
-        // porque CulturePalette solo conoce los niveles 1-4: sin ella el narrador pasa directo a la escena siguiente.
+        // Interfaz del Integrante 4, la misma que en los niveles 1-4 y que su "Completar interfaz de niveles 5-8": HUD,
+        // pausa, narradora Ada (hoja de resumen, mensajes de Ada en los puntos de control, logros y transición de cultura),
+        // pantalla "Sistema caído" con sus puntos de reaparición, barra de vida del jefe y minimapa. Así cada escena sale
+        // completa del constructor y no hay que pasarle herramientas después.
         static void Interfaz(int nivel, string nombre)
         {
             var hud = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabHud);
-            if (hud != null) PrefabUtility.InstantiatePrefab(hud);
-            FlowSceneBuilder.AddPauseMenu();
+            GameObject hudGo = hud != null ? (GameObject)PrefabUtility.InstantiatePrefab(hud) : null;
+            var pausa = FlowSceneBuilder.AddPauseMenu();
             FlowSceneBuilder.AddNarrator(nivel, Unit404.Integrante4.Core.SceneFlow.Next(nombre));
-            var narrador = Object.FindFirstObjectByType<LevelNarrator>();
-            if (narrador != null && narrador.transition != null)
+
+            var caida = FlowSceneBuilder.AddFallScreen(nivel);
+            caida.playerStart = GameObject.Find("PlayerStart").transform;
+            caida.checkpoints = GameObject.FindGameObjectsWithTag("Checkpoint").Select(c => c.transform).OrderBy(c => c.position.x).ToArray();
+            caida.arenaStartX = ArenaInicioX;
+            caida.arenaEndX = ArenaFinX;
+            var puerta = new GameObject("PuertaArena").transform;   // donde reaparece si cae dentro de la arena
+            Physics.SyncTransforms();
+            float yPuerta = Physics.Raycast(new Vector3(ArenaInicioX + 2f, 60f, 0f), Vector3.down, out RaycastHit h, 120f, LayerMask.GetMask("Entorno"), QueryTriggerInteraction.Ignore) ? h.point.y : 0f;
+            puerta.position = new Vector3(ArenaInicioX + 2f, yPuerta + 1f, 0f);
+            caida.arenaDoor = puerta;
+            pausa.fallScreen = caida;
+
+            CanvasGroup grupo = null;
+            if (hudGo != null)
             {
-                Object.DestroyImmediate(narrador.transition.gameObject);
-                narrador.transition = null;
+                grupo = hudGo.GetComponent<CanvasGroup>();
+                if (grupo == null) grupo = hudGo.AddComponent<CanvasGroup>();   // la barra lo borra en la pelea final
             }
+            FlowSceneBuilder.AddBossBar(nivel, grupo);
+            Minimapa(nivel);
+
+            var circulo = GameObject.Find("CirculoLlegada");                    // color de la cultura, como ApplyPalette
+            if (circulo != null && ColorUtility.TryParseHtmlString(Unit404.Integrante4.Core.CulturePalette.AccentHex(nivel), out Color acento))
+            {
+                var m = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "M_Circulo_Llegada" };
+                m.SetColor("_BaseColor", acento * 1.6f);
+                circulo.GetComponent<Renderer>().sharedMaterial = m;
+            }
+        }
+
+        // Vida ambiental como la de los niveles 1-4 (AmbientDrift del Integrante 4, que acompaña a la cámara y nunca toca el
+        // juego): aves cruzando a media distancia y motas en el aire, propias de cada cultura. Usa su sprite de ave y su
+        // material de motas ya generados (Integrante4/Art/Generado), sin volver a crearlos.
+        static void VidaAmbiente(string cultura)
+        {
+            var raiz = new GameObject("VidaAmbiente").transform;
+            var limite = GameObject.Find("Limites_Derecha");
+            float borde = limite != null ? limite.GetComponent<Collider>().bounds.min.z : 12f;
+            float cx = 95f;
+            var rnd = new System.Random(cultura.GetHashCode() & 0xFFFF);
+
+            // aves: guacamayas en la selva, garzas sobre el lago, cóndores sobre el valle; en el Archivo no hay cielo
+            var ave = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Integrante4/Art/Generado/Ave.png");
+            int aves = 0; Color color = Color.white; float tam = 2.4f, alto = 20f, aleteo = 0.45f, ritmo = 7f, vel = 3f;
+            switch (cultura)
+            {
+                case "Mayas": aves = 6; color = new Color(0.85f, 0.2f, 0.12f); tam = 1.8f; alto = 16f; ritmo = 9f; break;
+                case "Aztecas": aves = 5; color = new Color(0.95f, 0.95f, 0.92f); tam = 2.4f; alto = 14f; break;
+                case "Incas": aves = 3; color = new Color(0.12f, 0.11f, 0.12f); tam = 5f; alto = 26f; aleteo = 0.12f; ritmo = 2f; vel = 1.6f; break;
+            }
+            for (int i = 0; ave != null && i < aves; i++)
+            {
+                var go = new GameObject("Ave_" + (i + 1), typeof(SpriteRenderer), typeof(AmbientDrift));
+                go.transform.SetParent(raiz, false);
+                float lado = i % 2 == 0 ? 1f : -1f;
+                go.transform.position = new Vector3(cx - 60f + i * (120f / Mathf.Max(1, aves - 1)), alto + (float)rnd.NextDouble() * 10f, lado * (borde + 50f + (float)rnd.NextDouble() * 50f));
+                go.transform.localScale = new Vector3(tam, tam * 0.66f, 1f);
+                var sr = go.GetComponent<SpriteRenderer>();
+                sr.sprite = ave; sr.color = color; sr.sortingOrder = -10;
+                var d = go.GetComponent<AmbientDrift>();
+                d.followFactor = 0.9f; d.drift = vel + (float)rnd.NextDouble() * vel * 0.7f; d.wrapHalfWidth = 90f;
+                d.flapAmount = aleteo; d.flapSpeed = ritmo + (float)rnd.NextDouble() * 3f; d.faceCamera = true;
+            }
+
+            // motas: polen y luciérnagas en la selva, bruma del lago, polvo de la cresta y ceniza de páginas en el Archivo
+            Color mota; float t0, t1, caer, viento; int ritmoMotas;
+            switch (cultura)
+            {
+                case "Mayas": mota = new Color(0.85f, 1f, 0.55f, 0.7f); t0 = 0.04f; t1 = 0.1f; caer = 0f; viento = 0.3f; ritmoMotas = 35; break;
+                case "Aztecas": mota = new Color(0.9f, 0.95f, 1f, 0.45f); t0 = 0.05f; t1 = 0.12f; caer = 0f; viento = 0.9f; ritmoMotas = 30; break;
+                case "Incas": mota = new Color(0.92f, 0.85f, 0.7f, 0.5f); t0 = 0.03f; t1 = 0.08f; caer = 0f; viento = 2f; ritmoMotas = 55; break;
+                default: mota = new Color(0.7f, 0.6f, 0.95f, 0.6f); t0 = 0.04f; t1 = 0.11f; caer = 0.04f; viento = 0.15f; ritmoMotas = 40; break;
+            }
+            var aire = new GameObject("Aire");
+            aire.transform.SetParent(raiz, false);
+            aire.transform.position = new Vector3(cx, 5f, 0f);
+            var ps = aire.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.startLifetime = 14f; main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(t0, t1);
+            main.startColor = mota; main.maxParticles = 600; main.prewarm = true;
+            main.gravityModifier = caer; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emision = ps.emission; emision.rateOverTime = ritmoMotas;
+            var forma = ps.shape; forma.shapeType = ParticleSystemShapeType.Box; forma.scale = new Vector3(80f, 12f, 26f);
+            var v = ps.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World;
+            v.x = new ParticleSystem.MinMaxCurve(viento * 0.5f, viento * 1.4f);
+            v.y = new ParticleSystem.MinMaxCurve(-0.05f, 0.2f);
+            v.z = new ParticleSystem.MinMaxCurve(-0.1f, 0.1f);
+            var ruido = ps.noise; ruido.enabled = true; ruido.strength = 0.35f; ruido.frequency = 0.25f;
+            aire.GetComponent<ParticleSystemRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Integrante4/Art/Generado/Aire.mat");
+            var deriva = aire.AddComponent<AmbientDrift>();
+            deriva.followFactor = 1f; deriva.drift = 0f; deriva.wrapHalfWidth = 0f;
+        }
+
+        // Minimapa del Integrante 4 (vista desde arriba en los niveles 3D): usa la imagen que ya horneó él
+        // (Integrante4/Art/Minimap/Minimapa_NivelN.png) con el mismo rectángulo que su BakeMinimap: del inicio - 12 m al
+        // portal + 12 m, ±32 m de fondo, a 10 px por metro. No se vuelve a hornear para no tocar su carpeta.
+        static void Minimapa(int nivel)
+        {
+            var mapa = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Integrante4/Art/Minimap/Minimapa_Nivel" + nivel + ".png");
+            if (mapa == null) { Debug.LogWarning("Integrante 3: falta la imagen del minimapa del nivel " + nivel + " (Integrante 4)"); return; }
+            const float margen = 12f, pxPorMetro = 10f, medioFondo = 32f;
+            float x0 = GameObject.Find("PlayerStart").transform.position.x - margen, x1 = GameObject.Find("PortalLlegada").transform.position.x + margen;
+            float v0 = -medioFondo, v1 = medioFondo;
+            x1 = x0 + Mathf.RoundToInt((x1 - x0) * pxPorMetro) / pxPorMetro;
+            v1 = v0 + Mathf.RoundToInt((v1 - v0) * pxPorMetro) / pxPorMetro;
+            var fuente = new GameObject("MinimapaFuente").AddComponent<MinimapSource>();
+            fuente.map = mapa;
+            fuente.worldMin = new Vector2(x0, v0);
+            fuente.worldMax = new Vector2(x1, v1);
+            fuente.topView = true;
+            fuente.level = nivel;
         }
 
         // Seis cajas sólidas invisibles alrededor de todo el nivel y una zona de caída bajo la superficie más baja.
@@ -629,6 +740,7 @@ namespace Unit404.Integrante3.Herramientas
                 case "Checkpoint": return "checkpoint";
             }
             string n = go.name;
+            if (n.StartsWith("AroVisual_")) return "ring";
             if (n.StartsWith("Pelota_")) return "ball";
             if (n.StartsWith("Estalactita_") || n.StartsWith("Estalagmita_")) return "stalactite";
             if (n.StartsWith("Liana_")) return "vine";
@@ -1276,10 +1388,20 @@ namespace Unit404.Integrante3.Herramientas
         // Anillo Propulsor de cara al recorrido (+X), para atravesarlo volando.
         static void Anillo(Transform p, float x, float y, float z = 0f)
         {
-            var go = Hacer(p, "AnilloPropulsor_" + x.ToString("0"), PrimitiveType.Cylinder, new Vector3(x, y, z), new Vector3(2.5f, 0.15f, 2.5f), new Color(1f, 0.6f, 0.1f), "Coleccionable");
-            go.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+            // Como Ring() del Integrante 4 (niveles 1-4): raíz con trigger esférico y PropulsorRing, que empuja hacia donde va
+            // el robot y suaviza el impulso; el aro de hijo no gira (el arte de la cultura se pone sobre el aro).
+            var go = new GameObject("AnilloPropulsor_" + x.ToString("0"));
+            go.transform.SetParent(p, false);
+            go.transform.position = new Vector3(x, y, z);
+            go.transform.up = Vector3.right;
+            go.layer = Capa("Coleccionable");
             PonerTag(go, "Propulsor");
-            go.GetComponent<Collider>().isTrigger = true;
+            var esfera = go.AddComponent<SphereCollider>();
+            esfera.radius = 1.25f; esfera.isTrigger = true;
+            var aro = Hacer(go.transform, "AroVisual_" + x.ToString("0"), PrimitiveType.Cylinder, go.transform.position, new Vector3(2.5f, 0.15f, 2.5f), new Color(1f, 0.6f, 0.1f), "Coleccionable");
+            Object.DestroyImmediate(aro.GetComponent<Collider>());
+            aro.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+            go.AddComponent<PropulsorRing>().visual = aro.transform;
         }
 
         static void Glifos(Transform p, Vector3[] pos)
@@ -1289,6 +1411,7 @@ namespace Unit404.Integrante3.Herramientas
                 var go = Hacer(p, "Glifo_" + (i + 1), PrimitiveType.Cube, pos[i], new Vector3(0.7f, 1f, 0.2f), new Color(0.95f, 0.9f, 0.6f), "Coleccionable");
                 PonerTag(go, "Glifo");
                 go.GetComponent<Collider>().isTrigger = true;
+                go.transform.rotation = Quaternion.Euler(0f, 90f, 0f);   // de cara al recorrido, como los aros (Integrante 4, T17)
             }
         }
 
@@ -1519,6 +1642,8 @@ namespace Unit404.Integrante3.Herramientas
             m.SetTexture("_EmissionMap", tex);
             m.SetColor("_EmissionColor", new Color(0.55f, 0.48f, 0.38f));
             m.EnableKeyword("_EMISSION");
+            // sin esto el editor de URP, al validar el material, lo da por "sin emisión" y le quita _EMISSION
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             m.SetFloat("_Smoothness", 0.1f);
             m.SetFloat("_Cull", 2f);                                  // la malla ya trae las dos caras
             EditorUtility.SetDirty(m);
@@ -1981,6 +2106,17 @@ namespace Unit404.Integrante3.Herramientas
             Etiquetado(p, "PortalLlegada", "Plataforma", PrimitiveType.Cube, new Vector3(x, sueloY - 0.18f, 0f), new Vector3(6f, 0.4f, 6f), false);
             var faro = Hacer(p, "PortalFaro", PrimitiveType.Cube, new Vector3(x, sueloY + 3.2f, 0f), new Vector3(0.4f, 5.6f, 0.4f), Color.white, "Default");
             Object.DestroyImmediate(faro.GetComponent<Collider>());
+            // Zona de llegada como en los niveles 1-4 (ArrivalZone del Integrante 4): entrar al centro completa el nivel, sin
+            // condición de velocidad; un círculo brillante (sin collider, color de la cultura en Interfaz) marca el sitio.
+            var zona = new GameObject("ZonaLlegada");
+            zona.transform.SetParent(p, false);
+            zona.transform.position = new Vector3(x, sueloY + 2.5f, 0f);
+            zona.layer = Capa("Entorno");
+            var caja = zona.AddComponent<BoxCollider>();
+            caja.isTrigger = true; caja.size = new Vector3(6f, 5f, 6f);
+            zona.AddComponent<ArrivalZone>();
+            var circulo = Hacer(p, "CirculoLlegada", PrimitiveType.Cylinder, new Vector3(x, sueloY + 0.05f, 0f), new Vector3(5f, 0.02f, 5f), Color.white, "Default");
+            Object.DestroyImmediate(circulo.GetComponent<Collider>());
         }
 
         // Jefe en su arena: objeto con tag Jefe y capa Jefe, collider de cápsula y el modelo real como hijo.
