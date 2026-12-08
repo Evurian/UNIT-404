@@ -1,0 +1,696 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &811983729885175748
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1778444773913671568}
+  - component: {fileID: 4957179237664138750}
+  - component: {fileID: 5441981472968951690}
+  - component: {fileID: 233490127971845154}
+  - component: {fileID: 3267422263271394058}
+  - component: {fileID: 1729244640609522414}
+  - component: {fileID: 5376264874092640910}
+  - component: {fileID: 8844663620534627381}
+  - component: {fileID: 242712980762060548}
+  - component: {fileID: 465889153150572424}
+  - component: {fileID: 1711726808284797261}
+  - component: {fileID: 3981658585059701524}
+  - component: {fileID: 3904958425364679429}
+  - component: {fileID: 2663803450708191750}
+  - component: {fileID: 4716001008919887142}
+  - component: {fileID: 7204265612604286718}
+  m_Layer: 8
+  m_Name: Chiyou
+  m_TagString: Jefe
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1778444773913671568
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811983729885175748}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 3, y: 3.5, z: 3}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8979141172835574514}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &4957179237664138750
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811983729885175748}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.5
+  m_Height: 2
+  m_Direction: 1
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!54 &5441981472968951690
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811983729885175748}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!82 &233490127971845154
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811983729885175748}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &3267422263271394058
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811983729885175748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 998ba0d9ae0023348a24bdc1c59c61cc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Chiyou
+  nombreJefe: Chiyou
+  vidaMaxima: 90
+  fases:
+  - nombre: 'Fase 1: el hacha'
+    empiezaConVida: 1
+    ataques:
+    - {fileID: 465889153150572424}
+    - {fileID: 1711726808284797261}
+    - {fileID: 3981658585059701524}
+    pausaEntreAtaques: 1.2
+    ordenAleatorio: 0
+  - nombre: 'Fase 2: desde la niebla'
+    empiezaConVida: 0.5
+    ataques:
+    - {fileID: 3904958425364679429}
+    - {fileID: 2663803450708191750}
+    - {fileID: 4716001008919887142}
+    pausaEntreAtaques: 1
+    ordenAleatorio: 1
+  empezarAlIniciar: 0
+  soloRecibeDanoEnCastigo: 0
+  pausaAlActivarse: 1.5
+  tiempoCambioDeFase: 2
+  aturdible: 1
+  inmunidadTrasAturdir: 3
+  colorAturdido: {r: 0.6, g: 0.3, b: 1, a: 1}
+  usaPostura: 1
+  posturaMaxima: 20
+  tiempoQuebrado: 4.2916665
+  danoQuebrado: 2
+  esperaRecuperarPostura: 3
+  recuperacionPostura: 3
+  cuerpo: {fileID: 8770085800219867550}
+  colorExpuesto: {r: 1, g: 0.6, b: 0.3, a: 1}
+  colorDano: {r: 1, g: 1, b: 1, a: 1}
+  sonidoGolpeRecibido: {fileID: 0}
+  sonidoDerrota: {fileID: 0}
+  tiempoOcultarAlMorir: 3.4583333
+  hacha: {fileID: 7001741176266798345}
+  ondaTajo: {fileID: 466526977059772752, guid: db282fb4e7aaa9d4393d54ae40c54821, type: 3}
+  faseNiebla: 1
+  radioNiebla: 16
+  colorNiebla: {r: 0.75, g: 0.78, b: 0.8, a: 0.55}
+--- !u!114 &1729244640609522414
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811983729885175748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4aacc46f7a49fac46b3ba3845ca353d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PersecucionJefe
+  velocidad: 2.43
+  aceleracion: 8
+  distanciaDeGolpe: 8
+  anguloParaCaminar: 40
+  tiempoMaximo: 4
+  limitesX: {x: -28, y: 8}
+  limitesZ: {x: -2, y: 2}
+--- !u!114 &5376264874092640910
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811983729885175748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3533eab551e1654b9eb4e43e48c5e19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AtaqueCarga
+  nombre: Embestida
+  tiempoAnuncio: 0.7
+  colorAnuncio: {r: 0.4, g: 0.9, b: 1, a: 1}
+  sonidoAnuncio: {fileID: 0}
+  arma: {fileID: 7001741176266798345}
+  ventanaCastigo: 2
+  repeticiones: 0
+  retrasoRepeticion: 1
+  colorRepeticion: {r: 0.7, g: 0.5, b: 1, a: 1}
+  velocidad: 14
+  distanciaMaxima: 10
+  radioGolpe: 2.5
+  soloHorizontal: 1
+  capasQueDetienen:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  amplitudOnda: 0
+  longitudOnda: 6
+  volverAlOrigen: 1
+  velocidadRegreso: 10
+--- !u!114 &8844663620534627381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811983729885175748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7bd646ac7e8a8264889b2b941e6c4317, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AtaqueArea
+  nombre: Hachazo
+  tiempoAnuncio: 0.8
+  colorAnuncio: {r: 1, g: 0.55, b: 0.15, a: 1}
+  sonidoAnuncio: {fileID: 0}
+  arma: {fileID: 7001741176266798345}
+  ventanaCastigo: 2
+  repeticiones: 0
+  retrasoRepeticion: 1
+  colorRepeticion: {r: 0.7, g: 0.5, b: 1, a: 1}
+  donde: 1
+  radio: 5
+  cantidad: 1
+  separacion: 5
+  tiempoAviso: 0.4
+  duracionActiva: 0.3
+  colorAviso: {r: 1, g: 0.85, b: 0.2, a: 0.35}
+  colorActivo: {r: 1, g: 0.15, b: 0.1, a: 0.6}
+--- !u!114 &242712980762060548
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811983729885175748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b542b6e9b1686a04b91ed126fef844ae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AtaqueBarrido
+  nombre: Tajo
+  tiempoAnuncio: 0.6
+  colorAnuncio: {r: 1, g: 0.25, b: 0.25, a: 1}
+  sonidoAnuncio: {fileID: 0}
+  arma: {fileID: 7001741176266798345}
+  ventanaCastigo: 2
+  repeticiones: 0
+  retrasoRepeticion: 1
+  colorRepeticion: {r: 0.7, g: 0.5, b: 1, a: 1}
+  alcance: 14
+  velocidad: 16
+  alto: 2.5
+  alturaSobreLaBase: 0
+  grosor: 2
+  fondo: 10
+  margen: 0.5
+  colorBarrido: {r: 0.2, g: 0.6, b: 1, a: 0.45}
+  prefabOla: {fileID: 466526977059772752, guid: db282fb4e7aaa9d4393d54ae40c54821, type: 3}
+  apuntarAlJugador: 1
+  anguloMaximo: 60
+  obstaculos:
+  - Mastil
+--- !u!114 &465889153150572424
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811983729885175748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aab97f526f7c91c4cac6204c59d965fb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AtaqueCombinacion
+  nombre: Embestida y tajo
+  tiempoAnuncio: 0.3
+  colorAnuncio: {r: 0.9, g: 0.75, b: 0.4, a: 1}
+  sonidoAnuncio: {fileID: 0}
+  arma: {fileID: 0}
+  ventanaCastigo: 2
+  repeticiones: 0
+  retrasoRepeticion: 1
+  colorRepeticion: {r: 0.7, g: 0.5, b: 1, a: 1}
+  golpes:
+  - {fileID: 5376264874092640910}
+  - {fileID: 242712980762060548}
+  escalaAnuncioGolpes: 1
+  pausaEntreGolpes: 0.25
+--- !u!114 &1711726808284797261
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811983729885175748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aab97f526f7c91c4cac6204c59d965fb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AtaqueCombinacion
+  nombre: Hachazo y embestida
+  tiempoAnuncio: 0.3
+  colorAnuncio: {r: 0.9, g: 0.75, b: 0.4, a: 1}
+  sonidoAnuncio: {fileID: 0}
+  arma: {fileID: 0}
+  ventanaCastigo: 2
+  repeticiones: 0
+  retrasoRepeticion: 1
+  colorRepeticion: {r: 0.7, g: 0.5, b: 1, a: 1}
+  golpes:
+  - {fileID: 8844663620534627381}
+  - {fileID: 5376264874092640910}
+  escalaAnuncioGolpes: 1
+  pausaEntreGolpes: 0.25
+--- !u!114 &3981658585059701524
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811983729885175748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aab97f526f7c91c4cac6204c59d965fb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AtaqueCombinacion
+  nombre: Tajo, hachazo y embestida
+  tiempoAnuncio: 0.3
+  colorAnuncio: {r: 0.9, g: 0.75, b: 0.4, a: 1}
+  sonidoAnuncio: {fileID: 0}
+  arma: {fileID: 0}
+  ventanaCastigo: 2
+  repeticiones: 0
+  retrasoRepeticion: 1
+  colorRepeticion: {r: 0.7, g: 0.5, b: 1, a: 1}
+  golpes:
+  - {fileID: 242712980762060548}
+  - {fileID: 8844663620534627381}
+  - {fileID: 5376264874092640910}
+  escalaAnuncioGolpes: 1
+  pausaEntreGolpes: 0.25
+--- !u!114 &3904958425364679429
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811983729885175748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aab97f526f7c91c4cac6204c59d965fb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AtaqueCombinacion
+  nombre: Embestida y tajo (niebla)
+  tiempoAnuncio: 0.3
+  colorAnuncio: {r: 0.9, g: 0.75, b: 0.4, a: 1}
+  sonidoAnuncio: {fileID: 0}
+  arma: {fileID: 0}
+  ventanaCastigo: 2
+  repeticiones: 0
+  retrasoRepeticion: 1
+  colorRepeticion: {r: 0.7, g: 0.5, b: 1, a: 1}
+  golpes:
+  - {fileID: 5376264874092640910}
+  - {fileID: 242712980762060548}
+  escalaAnuncioGolpes: 1
+  pausaEntreGolpes: 0.25
+--- !u!114 &2663803450708191750
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811983729885175748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aab97f526f7c91c4cac6204c59d965fb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AtaqueCombinacion
+  nombre: Hachazo y embestida (niebla)
+  tiempoAnuncio: 0.3
+  colorAnuncio: {r: 0.9, g: 0.75, b: 0.4, a: 1}
+  sonidoAnuncio: {fileID: 0}
+  arma: {fileID: 0}
+  ventanaCastigo: 2
+  repeticiones: 0
+  retrasoRepeticion: 1
+  colorRepeticion: {r: 0.7, g: 0.5, b: 1, a: 1}
+  golpes:
+  - {fileID: 8844663620534627381}
+  - {fileID: 5376264874092640910}
+  escalaAnuncioGolpes: 1
+  pausaEntreGolpes: 0.25
+--- !u!114 &4716001008919887142
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811983729885175748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aab97f526f7c91c4cac6204c59d965fb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AtaqueCombinacion
+  nombre: Tajo, hachazo y embestida (niebla)
+  tiempoAnuncio: 0.3
+  colorAnuncio: {r: 0.9, g: 0.75, b: 0.4, a: 1}
+  sonidoAnuncio: {fileID: 0}
+  arma: {fileID: 0}
+  ventanaCastigo: 2
+  repeticiones: 0
+  retrasoRepeticion: 1
+  colorRepeticion: {r: 0.7, g: 0.5, b: 1, a: 1}
+  golpes:
+  - {fileID: 242712980762060548}
+  - {fileID: 8844663620534627381}
+  - {fileID: 5376264874092640910}
+  escalaAnuncioGolpes: 1
+  pausaEntreGolpes: 0.25
+--- !u!114 &7204265612604286718
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 811983729885175748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d42b6cd2db3768d46a0b891b6f6f51fc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BarraVidaJefe
+  marco: {fileID: 21300000, guid: 28dd37e655e39dae796b319fc6703da9, type: 3}
+  fondoBarra: {fileID: 21300000, guid: 0ac4460a7d619a571a263ba2b10a4098, type: 3}
+  relleno: {fileID: 21300000, guid: 3396d5ec9ad4b44319b373c2d7363cb1, type: 3}
+  colorVida: {r: 0.85, g: 0.18, b: 0.12, a: 1}
+  colorRastro: {r: 1, g: 0.92, b: 0.7, a: 1}
+  colorTexto: {r: 0.85882354, g: 0.77254903, b: 0.5803922, a: 1}
+  colorVulnerable: {r: 0.45, g: 0.95, b: 1, a: 1}
+  colorPostura: {r: 1, g: 0.78, b: 0.25, a: 1}
+  colorQuebrado: {r: 1, g: 0.95, b: 0.75, a: 1}
+  esperaRastro: 0.4
+  velocidadRastro: 0.6
+  duracionAviso: 2.5
+--- !u!1001 &8869531808007423257
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1778444773913671568}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.18885466
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.16187541
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.18885466
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.2004044
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.9921782
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.0072582713
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.71711296
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.69695693
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -4220624938969124572, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.10443622
+      objectReference: {fileID: 0}
+    - target: {fileID: -4220624938969124572, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.009294937
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_Name
+      value: Modelo
+      objectReference: {fileID: 0}
+    - target: {fileID: 3871055233736807832, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.02087301
+      objectReference: {fileID: 0}
+    - target: {fileID: 3871055233736807832, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.1298891
+      objectReference: {fileID: 0}
+    - target: {fileID: 4414975295195038529, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.114586934
+      objectReference: {fileID: 0}
+    - target: {fileID: 4414975295195038529, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.14551201
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: d662c37e34f5c2947883612339b936dc, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4403468891485222459}
+  m_SourcePrefab: {fileID: 100100000, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+--- !u!23 &7001741176266798345 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 1890885873500958736, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+  m_PrefabInstance: {fileID: 8869531808007423257}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &8635513738969135176 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+  m_PrefabInstance: {fileID: 8869531808007423257}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &4403468891485222459
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8635513738969135176}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63cc1a20fd181964eb9fcf71e510e920, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AnimacionJefe
+  jefe: {fileID: 3267422263271394058}
+  velocidadAturdido: 0
+  ataques:
+  - ataque: Embestida
+    estado: Embestida
+  - ataque: Hachazo
+    estado: Hachazo
+  - ataque: Tajo
+    estado: Tajo
+  mezcla: 0.15
+  voltearHaciaElJugador: 1
+  frenteLocal: {x: -1, y: 0, z: 0}
+  velocidadGiro: 90
+  anguloParaGiroAnimado: 100
+  duracionGiro: 1.458334
+  sentidoGiro: -1
+  margen2_5D: 1.5
+--- !u!137 &8770085800219867550 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -9033250267079705465, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+  m_PrefabInstance: {fileID: 8869531808007423257}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8979141172835574514 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 52e21aafc6690a84aaa68ba425532276, type: 3}
+  m_PrefabInstance: {fileID: 8869531808007423257}
+  m_PrefabAsset: {fileID: 0}

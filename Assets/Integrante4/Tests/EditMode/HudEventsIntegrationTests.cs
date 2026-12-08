@@ -1,6 +1,7 @@
 using System;
 using System.Reflection;
 using NUnit.Framework;
+using TMPro;
 using Unit404.Integrante4.Core;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -14,8 +15,8 @@ namespace Unit404.Integrante4.Tests
     public class HudEventsIntegrationTests
     {
         Component view;
-        Text glyphText;
-        Text[] labels;
+        TMP_Text glyphText;
+        TMP_Text[] labels;
         Image[] overlays;
         GameObject lockOn;
 
@@ -27,15 +28,15 @@ namespace Unit404.Integrante4.Tests
             Assert.IsNotNull(viewType, "HudExtrasView not found");
             view = new GameObject("HUD").AddComponent(viewType);
 
-            glyphText = new GameObject("Glifos").AddComponent<Text>();
+            glyphText = new GameObject("Glifos").AddComponent<TextMeshProUGUI>();
             lockOn = new GameObject("MarcaObjetivo");
             Type slotType = viewType.GetNestedType("ChipSlot");
             Array slots = Array.CreateInstance(slotType, 3);
-            labels = new Text[3];
+            labels = new TMP_Text[3];
             overlays = new Image[3];
             for (int i = 0; i < 3; i++)
             {
-                labels[i] = new GameObject("Chip" + i).AddComponent<Text>();
+                labels[i] = new GameObject("Chip" + i).AddComponent<TextMeshProUGUI>();
                 overlays[i] = new GameObject("Recarga" + i).AddComponent<Image>();
                 object slot = Activator.CreateInstance(slotType);
                 slotType.GetField("label").SetValue(slot, labels[i]);
@@ -91,6 +92,44 @@ namespace Unit404.Integrante4.Tests
             Assert.IsFalse(lockOn.activeSelf);
             Raise("RaiseGlyphsChanged", 3, 8);
             Assert.AreEqual("Glifos " + HudExtras.FormatGlyphs(3, 8), glyphText.text);
+        }
+
+        // ODD S61 / T60 replaces S52: E (Integrante 1's terminal + chip folder) no longer drives Ada;
+        // her checkpoint line comes from AdaCheckpointMessage when the robot enters the checkpoint.
+        [Test]
+        public void CheckpointActivated_NoLongerMakesAdaSpeak()
+        {
+            var adaText = new GameObject("Mensaje").AddComponent<TextMeshProUGUI>();
+            view.GetType().GetField("adaText").SetValue(view, adaText);
+            Type narratorType = Type.GetType("LevelNarrator, Assembly-CSharp");
+            var narrator = new GameObject("Narrador").AddComponent(narratorType);
+            narratorType.GetField("level").SetValue(narrator, 2);
+            Call(narrator, "OnEnable");
+            Call(narrator, "Start");
+
+            Raise("RaiseCheckpointActivated", 0);
+            Assert.AreEqual(AdaDialogue.Start(2), adaText.text);
+            Call(narrator, "OnDisable");
+        }
+
+        // ODD S53 / T51: the HUD draws the anomaly value Integrante 2 raises; it stays at 0 until then.
+        [Test]
+        public void AnomalyChanged_FillsTheBar_UntilDisabled()
+        {
+            var fill = new GameObject("Relleno", typeof(RectTransform)).GetComponent<RectTransform>();
+            view.GetType().GetField("anomalyFill").SetValue(view, fill);
+
+            Raise("RaiseAnomalyChanged", 40f);
+            Assert.AreEqual(0.4f, fill.anchorMax.x, 0.0001f);
+            Raise("RaiseAnomalyChanged", 250f);
+            Assert.AreEqual(1f, fill.anchorMax.x, 0.0001f);
+            Raise("RaiseAnomalyChanged", 0f);
+            Assert.AreEqual(0f, fill.anchorMax.x, 0.0001f);
+
+            Call(view, "OnDisable");
+            Raise("RaiseAnomalyChanged", 80f);
+            Assert.AreEqual(0f, fill.anchorMax.x, 0.0001f, "stops listening in OnDisable");
+            Call(view, "OnEnable");   // TearDown unsubscribes again
         }
 
         [Test]

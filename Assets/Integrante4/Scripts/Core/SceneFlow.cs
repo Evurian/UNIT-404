@@ -17,6 +17,10 @@ namespace Unit404.Integrante4.Core
             CinematicScript.SceneName(2), "Nivel2_Egipto",
             CinematicScript.SceneName(3), "Nivel3_Grecia",
             CinematicScript.SceneName(4), "Nivel4_China",
+            CinematicScript.SceneName(5), "Nivel5_Mayas",
+            CinematicScript.SceneName(6), "Nivel6_Aztecas",
+            CinematicScript.SceneName(7), "Nivel7_Incas",
+            CinematicScript.SceneName(8), "Nivel8_Archivo",
             "Despedida", "Creditos", "Cierre",
         };
 
@@ -30,7 +34,7 @@ namespace Unit404.Integrante4.Core
         }
 
         // "Continuar" (ODD integracion S5d): the scene of SaveSystem.NextLevel. A level that is not in the story
-        // yet (5-8 until Integrante 3 joins) goes on to whatever follows the last level there is.
+        // goes on to whatever follows the last level there is.
         public static string ContinueScene(int level)
         {
             string prefix = "Nivel" + level + "_";

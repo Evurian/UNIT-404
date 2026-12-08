@@ -94,6 +94,68 @@ public static class UiSkin
         return new Color(0.04f, 0.03f, 0.02f, 0.88f * a);
     });
 
+    // ---- Minimap icons (ODD S64, T63): white shapes with a dark ink outline, tinted by Image.color ----
+
+    // Robot arrow pointing up (MinimapView rotates it to the heading).
+    public static Sprite MapArrow => Icon("map_arrow", (u, v) =>
+    {
+        // triangle tip at the top, notched tail
+        float half = 0.42f * (0.92f - v) / 0.84f;
+        bool inside = v > 0.08f && v < 0.92f && Mathf.Abs(u) < half && !(v < 0.34f && Mathf.Abs(u) < (0.34f - v) * 0.9f);
+        return inside ? 1f : -1f;
+    });
+
+    // Checkpoint flag: pole on the left, pennant to the right.
+    public static Sprite MapFlag => Icon("map_flag", (u, v) =>
+    {
+        bool pole = u > -0.36f && u < -0.24f && v > 0.06f && v < 0.94f;
+        bool cloth = u >= -0.24f && v > 0.5f && v < 0.92f && u < 0.4f - Mathf.Abs(v - 0.71f) * 0.6f;
+        return pole || cloth ? 1f : -1f;
+    });
+
+    // Glyph tablet: rounded slab with two carved lines.
+    public static Sprite MapTablet => Icon("map_tablet", (u, v) =>
+    {
+        bool slab = Mathf.Abs(u) < 0.34f && v > 0.08f && v < 0.92f;
+        if (!slab) return -1f;
+        bool carved = Mathf.Abs(u) < 0.2f && (Mathf.Abs(v - 0.62f) < 0.04f || Mathf.Abs(v - 0.42f) < 0.04f);
+        return carved ? 0.55f : 1f;
+    });
+
+    // Boss mark: a crowned skull-like disc with two eyes.
+    public static Sprite MapBoss => Icon("map_boss", (u, v) =>
+    {
+        float dy = v - 0.45f;
+        bool head = u * u + dy * dy < 0.13f;
+        bool crown = v > 0.62f && v < 0.92f && Mathf.Abs(u) < 0.36f && (Mathf.Repeat(u + 0.36f, 0.24f) < 0.12f || v < 0.74f);
+        if (!head && !crown) return -1f;
+        bool eye = Mathf.Abs(Mathf.Abs(u) - 0.14f) < 0.07f && Mathf.Abs(v - 0.46f) < 0.07f;
+        return eye ? 0.2f : 1f;
+    });
+
+    // Portal arch: two pillars and a lintel.
+    public static Sprite MapArch => Icon("map_arch", (u, v) =>
+    {
+        bool pillar = Mathf.Abs(Mathf.Abs(u) - 0.3f) < 0.09f && v > 0.08f && v < 0.82f;
+        bool lintel = Mathf.Abs(u) < 0.44f && v > 0.76f && v < 0.92f;
+        return pillar || lintel ? 1f : -1f;
+    });
+
+    // 64 px icon from a shape function over u in [-0.5, 0.5], v in [0, 1]: >0 inside (value = brightness), outlined in ink.
+    static Sprite Icon(string name, System.Func<float, float, float> shape) => Get(name, 64, 0, (x, y, s) =>
+    {
+        float u = (x + 0.5f) / s - 0.5f, v = (y + 0.5f) / s;
+        float inside = shape(u, v);
+        if (inside > 0f) return new Color(inside, inside, inside, 1f);
+        float o = 3f / s;   // 3 px ink outline
+        for (int i = 0; i < 8; i++)
+        {
+            float a = i * Mathf.PI / 4f;
+            if (shape(u + Mathf.Cos(a) * o, v + Mathf.Sin(a) * o) > 0f) return new Color(Ink.r, Ink.g, Ink.b, 1f);
+        }
+        return Clear;
+    });
+
     static readonly Color Clear = new Color(0f, 0f, 0f, 0f);
 
     // Signed distance to a rounded square filling the texture (negative inside).

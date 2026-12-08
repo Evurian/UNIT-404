@@ -28,6 +28,9 @@ namespace Unit404.Integrante3
         {
             Transform cuerpo = otro.attachedRigidbody != null ? otro.attachedRigidbody.transform : otro.transform;
             if (!cuerpo.CompareTag("Player")) return;
+            // Con la pantalla "Sistema caído" del Integrante 4 en la escena, es ella quien reaparece al jugador.
+            var pantalla = FindFirstObjectByType<FallScreen>();
+            if (pantalla != null) { pantalla.Show(cuerpo); return; }
             // Robot del Integrante 1: caer al vacío es una muerte (GDD 5.6); su PlayerRespawn devuelve vidas y
             // combustible y lanza OnPlayerRespawned para que el jefe vuelva a la fase 1.
             var reaparicion = cuerpo.GetComponent<PlayerRespawn>();

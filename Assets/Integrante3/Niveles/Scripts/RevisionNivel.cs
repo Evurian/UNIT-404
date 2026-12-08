@@ -21,7 +21,7 @@ namespace Unit404.Integrante3
 
         bool panel, camaraLibre, modoDios;
         int velocidad;
-        JefeBase jefe;
+        Jefes.JefeBase jefe;
         Transform robot;
         Rigidbody rbRobot;
         Behaviour controlRobot;          // PlayerController del Integrante 1
@@ -42,13 +42,13 @@ namespace Unit404.Integrante3
         static void AlCargarEscena(Scene escena, LoadSceneMode modo)
         {
             if (FindFirstObjectByType<RevisionNivel>() != null) return;
-            if (FindFirstObjectByType<JefeBase>() == null) return;
+            if (FindFirstObjectByType<Jefes.JefeBase>() == null) return;
             new GameObject("RevisionNivel (solo editor)").AddComponent<RevisionNivel>();
         }
 
         void Start()
         {
-            jefe = FindFirstObjectByType<JefeBase>();
+            jefe = FindFirstObjectByType<Jefes.JefeBase>();
             var p = GameObject.FindWithTag("Player");
             if (p != null)
             {

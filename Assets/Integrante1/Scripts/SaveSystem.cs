@@ -12,6 +12,11 @@ public static class SaveSystem
     const string KeyFuelCarry = Prefix + "combustibleSobrante";
     const int MaxLevels = 8;
 
+    const string KeyAchievements = Prefix + "logros";
+    const string KeyRitualsInterrupted = Prefix + "ritualesInterrumpidos";
+    const string KeyBosses = Prefix + "guardianes";
+
+    static string KeySeals(int level) => Prefix + "sellos.N" + level;
     static string KeyGlyphs(int level) => Prefix + "glifos.N" + level;
     static string KeyScore(int level) => Prefix + "puntaje.N" + level;
 
@@ -28,6 +33,63 @@ public static class SaveSystem
     public static int BestGlyphs(int level) => PlayerPrefs.GetInt(KeyGlyphs(level), 0);
 
     public static int BestScore(int level) => PlayerPrefs.GetInt(KeyScore(level), 0);
+
+    // Sellos del nivel como mascara de bits (ver Seal). Se conservan los mejores.
+    public static int BestSeals(int level) => PlayerPrefs.GetInt(KeySeals(level), 0);
+
+    public static int TotalSeals()
+    {
+        int total = 0;
+        for (int i = 1; i <= MaxLevels; i++) total += Seals.Count(BestSeals(i));
+        return total;
+    }
+
+    public static void SaveSeals(int level, int mask)
+    {
+        if (level < 1) return;
+        PlayerPrefs.SetInt(KeySeals(level), BestSeals(level) | mask);
+        PlayerPrefs.Save();
+    }
+
+    // Logros ya obtenidos (nombres separados por '|').
+    public static bool HasAchievement(string name) => LoadAchievements().Contains(name);
+
+    public static List<string> LoadAchievements()
+    {
+        string raw = PlayerPrefs.GetString(KeyAchievements, "");
+        return string.IsNullOrEmpty(raw) ? new List<string>() : new List<string>(raw.Split('|'));
+    }
+
+    // Devuelve true si el logro era nuevo.
+    public static bool UnlockAchievement(string name)
+    {
+        var list = LoadAchievements();
+        if (list.Contains(name)) return false;
+        list.Add(name);
+        PlayerPrefs.SetString(KeyAchievements, string.Join("|", list));
+        PlayerPrefs.Save();
+        return true;
+    }
+
+    public static int RitualsInterrupted => PlayerPrefs.GetInt(KeyRitualsInterrupted, 0);
+
+    public static int AddRitualInterrupted()
+    {
+        int n = RitualsInterrupted + 1;
+        PlayerPrefs.SetInt(KeyRitualsInterrupted, n);
+        PlayerPrefs.Save();
+        return n;
+    }
+
+    // Guardianes vencidos como mascara de bits (bit nivel-1).
+    public static int BossesMask => PlayerPrefs.GetInt(KeyBosses, 0);
+
+    public static void MarkBossDefeated(int level)
+    {
+        if (level < 1 || level > MaxLevels) return;
+        PlayerPrefs.SetInt(KeyBosses, BossesMask | (1 << (level - 1)));
+        PlayerPrefs.Save();
+    }
 
     public static int TotalGlyphs()
     {
@@ -79,10 +141,14 @@ public static class SaveSystem
         PlayerPrefs.DeleteKey(KeyChips);
         PlayerPrefs.DeleteKey(KeyLoadout);
         PlayerPrefs.DeleteKey(KeyFuelCarry);
+        PlayerPrefs.DeleteKey(KeyAchievements);
+        PlayerPrefs.DeleteKey(KeyRitualsInterrupted);
+        PlayerPrefs.DeleteKey(KeyBosses);
         for (int i = 1; i <= MaxLevels; i++)
         {
             PlayerPrefs.DeleteKey(KeyGlyphs(i));
             PlayerPrefs.DeleteKey(KeyScore(i));
+            PlayerPrefs.DeleteKey(KeySeals(i));
         }
         PlayerPrefs.Save();
     }

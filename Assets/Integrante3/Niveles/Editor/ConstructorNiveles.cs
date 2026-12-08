@@ -2043,7 +2043,7 @@ namespace Unit404.Integrante3.Herramientas
         }
 
         // Pone el comportamiento del jefe, su controlador de animación y los límites de la arena.
-        static T Comportamiento<T>(GameObject go, string controlador) where T : JefeBase
+        static T Comportamiento<T>(GameObject go, string controlador) where T : Unit404.Integrante3.Jefes.JefeBase
         {
             var j = go.AddComponent<T>();
             j.arenaInicioX = ArenaInicioX; j.arenaFinX = ArenaFinX; j.arenaMedioZ = ArenaFondo / 2f;
