@@ -57,6 +57,8 @@ public class Chiyou : JefeBase
         cuerpoVisible.Clear();
         foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
             if (!EsArma(r)) cuerpoVisible.Add(r);
+        // Luz propia de la arena (la noche del nivel lo dejaba en silueta). Fuera de su jerarquia.
+        if (GetComponent<LucesChiyou>() == null) gameObject.AddComponent<LucesChiyou>();
     }
 
     void OnDestroy()
