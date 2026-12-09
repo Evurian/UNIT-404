@@ -166,6 +166,9 @@ namespace Unit404.Integrante3.Tests
                 Assert.IsNotNull(GameObject.Find(n), "falta la pieza " + n + " en el HUD");
 
             aviso.Invoke(0.25f);                                     // primer pulso: las vidas (núcleos)
+            yield return null;
+            Assert.Greater((int)T("BorradoInterfaz").GetProperty("DestellosVivos").GetValue(borrado), 3, "no hay destello ni chispas al borrarse");
+            Assert.AreEqual(1, (int)T("BorradoInterfaz").GetProperty("PiezasBorradas").GetValue(borrado));
             yield return new WaitForSecondsRealtime(1.8f);
             Assert.Less(V(0), 0.05f, "los núcleos no se borran");
             Assert.Greater(V(1), 0.95f, "el combustible se borró antes de tiempo");
@@ -177,6 +180,11 @@ namespace Unit404.Integrante3.Tests
             yield return new WaitForSecondsRealtime(1.8f);
             Assert.Less(V(2), 0.05f, "los chips no se borran");
             Assert.Greater(V(3), 0.95f, "el resto se borró antes de tiempo");
+            aviso.Invoke(1f);                                        // último pulso: el resto y los propios cuadros
+            yield return new WaitForSecondsRealtime(1.8f);
+            Assert.Less(V(3), 0.05f, "el resto no se borra");
+            foreach (var cuadro in new[] { "PanelSuperiorDerecho", "PanelAda" })
+                Assert.Less(GameObject.Find(cuadro).GetComponent<CanvasGroup>().alpha, 0.05f, "queda el cuadro " + cuadro);
 
             aviso.Invoke(0f);                                        // lo vence o muere el robot: todo vuelve
             yield return new WaitForSecondsRealtime(0.8f);
