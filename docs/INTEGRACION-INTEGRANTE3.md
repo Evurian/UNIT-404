@@ -146,7 +146,7 @@ En el editor (y en builds de desarrollo, nunca en la final) cualquier escena con
 
 - **Integrante 1 (jugador):** el constructor pone en cada nivel su prefab `UNIT-404` en `PlayerStart`, `LevelSettings` (modo 3D y número de nivel) y `CameraFollow` en la `Main Camera`, igual que `InsertarJugador`. `ZonaCaida` usa su `PlayerRespawn.RespawnNow(true)` al caer al vacío (vidas, combustible y `OnPlayerRespawned`).
 - **Integrante 4 (flujo):** el constructor deja cada escena con la misma interfaz que los niveles 1-4, sin pasarle herramientas después: `HUD.prefab`, menú de pausa, narradora Ada (`FlowSceneBuilder.AddNarrator`: hoja de resumen, logros, transición de cultura y `AdaCheckpointMessage` en los dos puntos de control), pantalla "Sistema caído" (`AddFallScreen`, con `PlayerStart`, los puntos de control y `PuertaArena`; `ZonaCaida` la abre al caer), barra de vida del jefe (`AddBossBar`, con el grupo del HUD que borra El Olvido) y minimapa (`MinimapSource` con su imagen ya horneada `Integrante4/Art/Minimap/Minimapa_NivelN.png`, vista desde arriba). También sus piezas de nivel: anillos con `PropulsorRing` (raíz con trigger esférico y aro `AroVisual` que lleva el arte), glifos de cara al recorrido, `ZonaLlegada` con `ArrivalZone` y `CirculoLlegada` sobre el portal, y vida ambiental con `AmbientDrift` (aves y motas de cada cultura, con su sprite `Ave` y su material `Aire`). La cadena de escenas (`SceneFlow.Story` y Build Settings) la mantiene el Integrante 4.
-- **Pendiente:** los enemigos del recorrido (guardias y Observadores como los del Integrante 2 en los niveles 1-4) aún no están en los niveles 5-8: necesitan personajes de sus culturas.
+- **Integrante 2 (Observadores y enemigos):** los enemigos de los niveles 5-8 usan su sistema tal cual: `EnemigoHumano` (tipos `Arquero` y `Lancero`), `Observador` (cono de 7 m y 70°, sube la anomalía) y `ObservadorVisual` (parámetros del Animator y ojos que se encienden), sus 6 clips con los mismos rangos (`CrearObservadores.Clips`), su rig de 21 huesos y sus texturas de piel. Nada de su carpeta se modifica; ver la sección 5.
 - **Contrato de combate (Integrante 1):** los jefes implementan `IDamageable` e `IStunnable`; Camazotz además `IRevealable`; los proyectiles, `IReflectable` (capa `Proyectil`, tag `Enemigo`). Todo se mueve con `LocalTime`. `CombatInterfaces.cs` y `LocalTime.cs` se trajeron sin cambios de la rama `integrante-1` (mismo contenido y GUID), así que se juntan sin conflicto.
 - **Reinicio del jefe:** escuchan `GameEvents.OnPlayerRespawned` (Integrante 1) y vuelven a la fase 1 con toda la vida.
 - **Al vencerlo:** `GameEvents.RaiseBossDefeated()`.
@@ -157,3 +157,18 @@ En el editor (y en builds de desarrollo, nunca en la final) cualquier escena con
 ## 5. No subir
 
 - `ProjectSettings/SceneTemplateSettings.json` (lo crea el editor y es local).
+
+## 5. Enemigos de los niveles 5-8
+
+| Nivel | Cápsulas `Observador` | Personaje | Lógica |
+|---|---|---|---|
+| 5 Mayas | `Guerrero_Atlatl_N` | Guerrero/a maya: armadura de algodón, paños con greca, penacho de quetzal, átlatl con dardo | `EnemigoHumano` Arquero |
+| 6 Aztecas | `Guerrero_Aguila_N`, `Guerrero_Jaguar_N` | Guerreros/as águila y jaguar: traje entero de plumas o piel, casco con la cara asomando, macuahuitl y chimalli | `EnemigoHumano` Lancero |
+| 7 Incas | `Guerrero_Honda_N` | Guerrero/a inca: unku a cuadros con canesú rojo, gorro con la honda atada, chuspa, honda en la mano | `EnemigoHumano` Arquero |
+| 8 Archivo | `Ojo_Tinta_N` | Ojo de tinta flotante (sin cuerpo) que sigue al robot con la mirada (`OjoTinta`) | solo `Observador` |
+
+- **Modelos:** `Assets/Integrante3/Enemigos/Modelos/*.fbx` (hombre y mujer de cada tipo, que se alternan como en los niveles 1-4). Se hicieron en Blender sobre los cuerpos, el rig y la acción de los FBX del Integrante 2 (sin su ropa); los fuentes están fuera del repo (`Conceptos/Enemigos/blender/`: `kit_enemigos.py`, `trajes.py`, `anim_lanzar.py`, `exportar.py`). Una malla por personaje con 3 materiales: `MAT_Enemigos58_Atlas` (atlas propio de 512×256), `MAT_Enemigos58_Ojos` y `MAT_Piel_<Hombre|Mujer>_<Maya|Azteca|Inca>`.
+- **Animación:** águila y jaguar usan la acción del guardia del Integrante 2 (estocada). Átlatl y honda tienen su propia `Alerta` (se preparan con el brazo arriba) y su propio `Ataque` (lanzamiento por encima del hombro); la honda cuelga de la mano en todos los clips. Los rangos de fotogramas son los mismos.
+- **Unity:** `Unit404.Integrante3.Herramientas.CrearEnemigos` (menú **UNIT-404 → Integrante 3 → Crear enemigos 5-8**) configura los FBX, los materiales, los controladores (mismo grafo que los del Integrante 2) y los prefabs de `Enemigos/Prefabs/`. El constructor de niveles llama a `CrearEnemigos.Insertar(nivel)`, equivalente a su `Vestir`: oculta la cápsula, ajusta su collider, añade los hijos `Personaje` y `Vision` (sin tag) y el `EnemigoHumano`.
+- **Tests:** `EnemigosTests` (materiales, rig, clips y rangos de cada prefab; en cada nivel, todas las cápsulas vestidas, con visión y su tipo, de pie sobre algo y fuera de la arena).
+
