@@ -481,6 +481,9 @@ namespace Unit404.Integrante3.Herramientas
             GameObject hudGo = hud != null ? (GameObject)PrefabUtility.InstantiatePrefab(hud) : null;
             var pausa = FlowSceneBuilder.AddPauseMenu();
             FlowSceneBuilder.AddNarrator(nivel, Unit404.Integrante4.Core.SceneFlow.Next(nombre));
+            // los diálogos de Ada del Integrante 4 solo llegan al nivel 4: los de 5 a 8 los dice AdaNiveles
+            var narrador = GameObject.Find("LevelNarrator");
+            if (narrador != null) narrador.AddComponent<AdaNiveles>().nivel = nivel;
 
             var caida = FlowSceneBuilder.AddFallScreen(nivel);
             caida.playerStart = GameObject.Find("PlayerStart").transform;
