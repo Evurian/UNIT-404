@@ -153,6 +153,37 @@ namespace Unit404.Integrante3.Tests
         }
 
         [UnityTest]
+        public IEnumerator Interfaz_SeBorraPiezaAPiezaYVuelve()
+        {
+            yield return Cargar();
+            var hud = GameObject.Find("HUD");
+            var borrado = hud.GetComponent(T("BorradoInterfaz"));
+            Assert.IsNotNull(borrado, "el HUD del Archivo no tiene BorradoInterfaz");
+            var aviso = (System.Action<float>)T("JefeOlvido").GetField("OnBorrarInterfaz", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public).GetValue(null);
+            var visible = T("BorradoInterfaz").GetMethod("Visible");
+            float V(int i) => (float)visible.Invoke(borrado, new object[] { i });
+            foreach (var n in new[] { "Nucleos", "BarraCombustible", "Ranuras", "Minimapa" })
+                Assert.IsNotNull(GameObject.Find(n), "falta la pieza " + n + " en el HUD");
+
+            aviso.Invoke(0.25f);                                     // primer pulso: las vidas (núcleos)
+            yield return new WaitForSecondsRealtime(1.8f);
+            Assert.Less(V(0), 0.05f, "los núcleos no se borran");
+            Assert.Greater(V(1), 0.95f, "el combustible se borró antes de tiempo");
+            aviso.Invoke(0.5f);
+            yield return new WaitForSecondsRealtime(1.8f);
+            Assert.Less(V(1), 0.05f, "el combustible no se borra");
+            Assert.Greater(V(2), 0.95f, "los chips se borraron antes de tiempo");
+            aviso.Invoke(0.75f);
+            yield return new WaitForSecondsRealtime(1.8f);
+            Assert.Less(V(2), 0.05f, "los chips no se borran");
+            Assert.Greater(V(3), 0.95f, "el resto se borró antes de tiempo");
+
+            aviso.Invoke(0f);                                        // lo vence o muere el robot: todo vuelve
+            yield return new WaitForSecondsRealtime(0.8f);
+            for (int i = 0; i < 4; i++) Assert.Greater(V(i), 0.95f, "la pieza " + i + " no vuelve");
+        }
+
+        [UnityTest]
         public IEnumerator FormaReal_GolpeEsUnGeiserDeTinta()
         {
             yield return Cargar();

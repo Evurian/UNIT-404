@@ -499,6 +499,7 @@ namespace Unit404.Integrante3.Herramientas
             {
                 grupo = hudGo.GetComponent<CanvasGroup>();
                 if (grupo == null) grupo = hudGo.AddComponent<CanvasGroup>();   // la barra lo borra en la pelea final
+                if (nivel == 8) hudGo.AddComponent<Unit404.Integrante3.Jefes.BorradoInterfaz>();   // y El Olvido, pieza a pieza
             }
             FlowSceneBuilder.AddBossBar(nivel, grupo);
             Minimapa(nivel);
