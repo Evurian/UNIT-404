@@ -122,8 +122,9 @@ namespace Unit404.Integrante3.Tests
                 var eco = ecos.First(r => r.name == "Eco_" + c).bounds;
                 var isla = todo.FirstOrDefault(r => r.name == "Eco_Base_" + c);
                 Assert.IsNotNull(isla, "el eco de " + c + " no tiene base");
-                Assert.Less(Mathf.Abs(isla.bounds.max.y - eco.min.y), 1.5f, "la base de " + c + " no está pegada bajo su mundo");
-                Assert.Less(Mathf.Abs(isla.bounds.center.x - eco.center.x), eco.extents.x * 0.3f, "la base de " + c + " no está debajo");
+                Assert.Less(isla.bounds.max.y - eco.min.y, 3.5f, "la base de " + c + " no está pegada bajo su mundo");
+                Assert.Greater(isla.bounds.max.y - eco.min.y, -0.5f, "la base de " + c + " queda por debajo de su mundo");
+                Assert.IsTrue(isla.bounds.min.x > eco.min.x - 2f && isla.bounds.max.x < eco.max.x + 2f && isla.bounds.size.x > eco.size.x * 0.7f, "la base de " + c + " no está debajo");
                 Assert.GreaterOrEqual(todo.Count(r => r.name.StartsWith("Eco_Trozo_" + c + "_")), 5, c + ": sin trozos cayendo");
             }
         }

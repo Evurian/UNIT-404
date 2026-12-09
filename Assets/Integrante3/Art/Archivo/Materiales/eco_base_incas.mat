@@ -40,6 +40,6 @@ Material:
     - _BrilloBorde: {r: 0.55, g: 0.25, b: 1.1, a: 1}
     - _ColorBorde: {r: 0.03, g: 0.02, b: 0.049999982, a: 1}
     - _Tinte: {r: 0.33, g: 0.32, b: 0.3, a: 1}
-    - _Tramo: {r: 136.04329, g: 239.39015, b: 44.315014, a: 66.057045}
+    - _Tramo: {r: 139.59499, g: 239.4608, b: 39.315018, a: 60.07243}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

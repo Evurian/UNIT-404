@@ -303,8 +303,8 @@ namespace Unit404.Integrante3.Herramientas
             Suelo(r, "Suelo_Sala_Paginas", 40f, 80f, 0f);
             for (int i = 0; i < 5; i++)
                 Movil(r, "Pagina_Voladora_" + (i + 1), PrimitiveType.Cube, new Vector3(44f + i * 7f, 2f + (i % 3) * 2f, -3f), new Vector3(1f, 1.4f, 0.05f), new Vector3(2f, 2f, 6f), 2.5f, i * 0.2f);
-            Guardia(r, "Ojo_Tinta_4", new Vector3(52f, 6.5f, 4.5f));          // ojos que rondan la sala de las páginas
-            Guardia(r, "Ojo_Tinta_5", new Vector3(68f, 6.5f, -4.5f));
+            Guardia(r, "Ojo_Tinta_4", new Vector3(52f, 5.6f, 4.5f));          // ojos que rondan la sala de las páginas
+            Guardia(r, "Ojo_Tinta_5", new Vector3(68f, 7.1f, -4.5f));
             Viento(r, "Corriente_1", new Vector3(52f, 4f, 0f), new Vector3(6f, 8f, Fondo), new Vector3(0f, 8f, 0f));
             Viento(r, "Corriente_2", new Vector3(68f, 4f, 0f), new Vector3(6f, 8f, Fondo), new Vector3(0f, -6f, 0f));
             Anillo(r, 60f, 5f);
@@ -320,7 +320,7 @@ namespace Unit404.Integrante3.Herramientas
                 float x = 86f + i * 12f;
                 Decorado(r, "Charco_Tinta_" + (i + 1), new Vector3(x, 0.02f, i % 2 == 0 ? -1.5f : 1.5f), new Vector3(5f, 0.04f, 3f), tinta);
                 Contaminacion(r, "Charco_Tinta_Zona_" + (i + 1), new Vector3(x, 0.75f, i % 2 == 0 ? -1.5f : 1.5f), new Vector3(5f, 1.5f, 3f));
-                Guardia(r, "Ojo_Tinta_" + (i + 1), new Vector3(x + 4f, 5f, i % 2 == 0 ? 3.6f : -3.6f));
+                Guardia(r, "Ojo_Tinta_" + (i + 1), new Vector3(x + 4f + i * 0.7f, 4.4f + (i * 0.7f) % 1.2f, i % 2 == 0 ? 3.6f : -3.6f));   // alturas distintas
             }
             Movil(r, "Pagina_Voladora_6", PrimitiveType.Cube, new Vector3(94f, 3f, -2f), new Vector3(1f, 1.4f, 0.05f), new Vector3(0f, 2f, 4f), 2.5f);
             Movil(r, "Pagina_Voladora_7", PrimitiveType.Cube, new Vector3(110f, 4f, 2f), new Vector3(1f, 1.4f, 0.05f), new Vector3(0f, -2f, -4f), 2.8f);
@@ -381,7 +381,9 @@ namespace Unit404.Integrante3.Herramientas
                 forma.modelo = ModeloGuardian(olv.transform, "Forma_" + g.nombre, dir + g.nombre + ".fbx", "Assets/Integrante2/Prefabs/" + g.nombre + ".prefab", g.alto);
                 if (forma.modelo == null) continue;                  // sin el modelo, la masa de tinta hace su ataque
                 forma.prefijo = "";
-                Animador(forma.modelo, dir + g.nombre + ".controller");
+                var animG = Animador(forma.modelo, dir + g.nombre + ".controller");
+                // de pie sobre el Libro en su Idle (Apofis alza el cuerpo en su Idle: medido en la pose del FBX flotaba)
+                forma.modelo.transform.position += Vector3.down * (PieEnReposo(forma.modelo, animG, "Idle") - olv.transform.position.y);
                 Tinta(forma.modelo, g.alto, true, 1f);
                 forma.modelo.SetActive(false);
             }
@@ -1286,6 +1288,7 @@ namespace Unit404.Integrante3.Herramientas
 
         static readonly string[] Capas = { "near", "mid", "far" };
         static readonly float[] CapaHueco = { 6.5f, 18f, 42f }, CapaBaja = { 0f, 0.4f, 0.9f }, CapaEscala = { 1f, 1.6f, 2.6f };
+        const float ArchivoMidBaja = 6f;
         public const float TiraPaisaje = 60f;   // largo de cada tira en backdrops.py
 
         static void Paisaje(string cultura)
@@ -1313,7 +1316,9 @@ namespace Unit404.Integrante3.Herramientas
                         var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, raiz);
                         go.name = "Paisaje_" + Capas[i] + "_" + (lado > 0 ? "D" : "I") + "_" + (++k);
                         go.transform.localScale = Vector3.one * s;
-                        go.transform.position = new Vector3(x, amb.suelo - CapaBaja[i], z);
+                        // en el Archivo la segunda fila de estanterías se hunde un poco: deja ver los Ecos que flotan detrás
+                        float baja = CapaBaja[i] + (cultura == "Archivo" && Capas[i] == "mid" ? ArchivoMidBaja : 0f);
+                        go.transform.position = new Vector3(x, amb.suelo - baja, z);
                         go.transform.rotation = lado > 0 ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f);
                         // el borde delantero de la tira está en su origen: se gira si el paisaje quedara mirando al camino
                         if (lado * (go.GetComponent<Renderer>().bounds.center.z - z) < 0f) go.transform.rotation *= Quaternion.Euler(0f, 180f, 0f);
@@ -1566,10 +1571,10 @@ namespace Unit404.Integrante3.Herramientas
                 go.name = "Eco_" + cultura;
                 go.transform.localScale = Vector3.one * s;
                 go.transform.position = new Vector3(x, 0f, lado * (z0 + (i % 2) * 6f));
-                go.transform.rotation = (lado > 0 ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f)) * Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 1f : -1f) * 3.5f);
+                go.transform.rotation = lado > 0 ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f);   // su suelo, horizontal
                 if (lado * (go.GetComponent<Renderer>().bounds.center.z - go.transform.position.z) < 0f) go.transform.rotation *= Quaternion.Euler(0f, 180f, 0f);
                 var caja = go.GetComponent<Renderer>().bounds;     // flota entero sobre las estanterías
-                go.transform.position += Vector3.up * (techo + 6f + (i % 3) * 2.5f - caja.min.y);
+                go.transform.position += Vector3.up * (techo + 7f + (i % 3) * 2.5f - caja.min.y);   // asoma también su roca
 
                 string ruta = matDir + "/eco_" + cultura.ToLowerInvariant() + ".mat";
                 var mat = AssetDatabase.LoadAssetAtPath<Material>(ruta);
@@ -1601,11 +1606,13 @@ namespace Unit404.Integrante3.Herramientas
                 mb.SetFloat("_Borrado", 0.62f + (i % 3) * 0.03f);
                 EditorUtility.SetDirty(mb);
                 var rnd = new System.Random(1000 + i * 77);
-                float hondo = 9f + (float)rnd.NextDouble() * 6f;
+                float hondo = 10f + (float)rnd.NextDouble() * 6f;
+                // la tapa de la isla es la planta del suelo del fragmento (sus vértices más bajos), no una elipse
+                var suelo = Planta(go);
                 var isla = new GameObject("Eco_Base_" + cultura, typeof(MeshFilter), typeof(MeshRenderer));
                 isla.transform.SetParent(ecos, false);
-                isla.transform.position = new Vector3(b.center.x, b.min.y + 0.4f, b.center.z);
-                isla.GetComponent<MeshFilter>().sharedMesh = MallaIsla(b.extents.x * 0.92f, b.extents.z * 0.9f, hondo, rnd);
+                isla.transform.position = new Vector3(suelo.center.x, suelo.min.y - 0.05f, suelo.center.z);
+                isla.GetComponent<MeshFilter>().sharedMesh = MallaIsla(suelo.extents.x, suelo.extents.z, hondo, rnd);
                 var ri = isla.GetComponent<MeshRenderer>();
                 ri.sharedMaterial = mb; ri.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; ri.receiveShadows = false;
                 for (int t2 = 0; t2 < 7; t2++)
@@ -1615,7 +1622,7 @@ namespace Unit404.Integrante3.Herramientas
                     trozo.name = "Eco_Trozo_" + cultura + "_" + (t2 + 1);
                     trozo.transform.SetParent(ecos, false);
                     float u = (float)rnd.NextDouble() * 2f - 1f, w = (float)rnd.NextDouble() * 2f - 1f;
-                    trozo.transform.position = isla.transform.position + new Vector3(u * b.extents.x * 0.45f, -hondo * (0.9f + (float)rnd.NextDouble() * 0.7f), w * b.extents.z * 0.4f);
+                    trozo.transform.position = isla.transform.position + new Vector3(u * suelo.extents.x * 0.4f, -hondo * (0.9f + (float)rnd.NextDouble() * 0.7f), w * suelo.extents.z * 0.35f);
                     trozo.transform.rotation = Quaternion.Euler((float)rnd.NextDouble() * 360f, (float)rnd.NextDouble() * 360f, (float)rnd.NextDouble() * 360f);
                     trozo.transform.localScale = Vector3.one * (0.8f + (float)rnd.NextDouble() * 2.2f);
                     var rt = trozo.GetComponent<MeshRenderer>();
@@ -1631,30 +1638,53 @@ namespace Unit404.Integrante3.Herramientas
             new Color(0.26f, 0.23f, 0.19f), new Color(0.29f, 0.26f, 0.22f), new Color(0.33f, 0.32f, 0.30f),
         };
 
-        // Isla flotante: tapa plana (elipse de semiejes ax, az) y por debajo roca que se estrecha irregular hasta una punta.
+        // Planta del suelo de un fragmento (en el mundo): entre los 4 m más bajos, la franja de 0,4 m de alto más ancha.
+        // No vale la de los vértices más bajos: en Grecia una pieza baja casi 2 m por debajo del suelo de la tira.
+        static Bounds Planta(GameObject go)
+        {
+            var mf = go.GetComponentInChildren<MeshFilter>();
+            var vs = mf.sharedMesh.vertices.Select(v => mf.transform.TransformPoint(v)).ToArray();
+            float min = vs.Min(v => v.y);
+            Bounds mejor = default; float ancho = -1f;
+            for (float y = min; y < min + 4f; y += 0.2f)
+            {
+                var franja = vs.Where(v => v.y >= y && v.y < y + 0.4f).ToArray();
+                if (franja.Length < 4) continue;
+                var b = new Bounds(franja[0], Vector3.zero);
+                foreach (var v in franja) b.Encapsulate(v);
+                if (b.size.x > ancho + 0.5f) { ancho = b.size.x; mejor = b; }   // a igual ancho, la más baja
+            }
+            return mejor;
+        }
+
+        // Isla flotante: tapa = rectángulo redondeado de semiejes (ax, az) que calza con el suelo del fragmento, un borde de
+        // tierra casi vertical y por debajo roca que se estrecha irregular hasta una punta.
         static Mesh MallaIsla(float ax, float az, float hondo, System.Random rnd)
         {
-            const int lados = 20, anillos = 5;
-            var v = new System.Collections.Generic.List<Vector3> { new Vector3(0f, 0.3f, 0f) };
+            const int lados = 56;
+            float[] alto = { 0f, -1.2f, -hondo * 0.3f, -hondo * 0.55f, -hondo * 0.78f, -hondo * 0.95f };
+            float[] cierra = { 1.02f, 1f, 0.8f, 0.55f, 0.32f, 0.14f };
+            var v = new System.Collections.Generic.List<Vector3> { new Vector3(0f, 0f, 0f) };
             var tri = new System.Collections.Generic.List<int>();
-            for (int j = 0; j <= anillos; j++)
-            {
-                float t = j / (float)anillos, f = 1f - Mathf.Pow(t, 0.8f) * 0.9f, y = -hondo * Mathf.Pow(t, 1.3f);
+            for (int j = 0; j < alto.Length; j++)
                 for (int s = 0; s < lados; s++)
                 {
-                    float a = s * Mathf.PI * 2f / lados, ruido = j == 0 ? 0.92f + (float)rnd.NextDouble() * 0.1f : 0.75f + (float)rnd.NextDouble() * 0.45f;
-                    v.Add(new Vector3(Mathf.Cos(a) * ax * f * ruido, y + (j == 0 ? 0f : ((float)rnd.NextDouble() - 0.5f) * hondo * 0.12f), Mathf.Sin(a) * az * f * ruido));
+                    float a = s * Mathf.PI * 2f / lados, c = Mathf.Cos(a), sn = Mathf.Sin(a);
+                    float x = Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), 0.25f) * ax, z = Mathf.Sign(sn) * Mathf.Pow(Mathf.Abs(sn), 0.25f) * az;   // rectángulo redondeado
+                    float ruido = j == 0 ? 1f : j == 1 ? 0.97f + (float)rnd.NextDouble() * 0.05f : 0.8f + (float)rnd.NextDouble() * 0.4f;
+                    float fx = cierra[j] * ruido, fz = Mathf.Min(1.02f, cierra[j] * 1.3f) * ruido;   // a lo largo se estrecha antes que a lo ancho
+                    float y = alto[j] + (j < 2 ? 0f : ((float)rnd.NextDouble() - 0.5f) * hondo * 0.1f);
+                    v.Add(new Vector3(x * fx, y, z * fz));
                 }
-            }
-            int punta = v.Count; v.Add(new Vector3(0f, -hondo * 1.1f, 0f));
+            int punta = v.Count; v.Add(new Vector3(((float)rnd.NextDouble() - 0.5f) * ax * 0.1f, -hondo * 1.12f, 0f));
             for (int s = 0; s < lados; s++) { int n = (s + 1) % lados; tri.AddRange(new[] { 0, 1 + n, 1 + s }); }
-            for (int j = 0; j < anillos; j++)
+            for (int j = 0; j < alto.Length - 1; j++)
                 for (int s = 0; s < lados; s++)
                 {
                     int n = (s + 1) % lados, a0 = 1 + j * lados, a1 = 1 + (j + 1) * lados;
                     tri.AddRange(new[] { a0 + s, a0 + n, a1 + n, a0 + s, a1 + n, a1 + s });
                 }
-            int ult = 1 + anillos * lados;
+            int ult = 1 + (alto.Length - 1) * lados;
             for (int s = 0; s < lados; s++) { int n = (s + 1) % lados; tri.AddRange(new[] { ult + s, ult + n, punta }); }
             var m = new Mesh { name = "IslaEco" };
             m.SetVertices(v); m.SetTriangles(tri, 0); m.RecalculateNormals(); m.RecalculateBounds();
@@ -1892,11 +1922,11 @@ namespace Unit404.Integrante3.Herramientas
 
         // Punto más bajo de un modelo en la pose de su clip de reposo (los límites del FBX son los de la pose de importación,
         // que no siempre coincide con la del juego).
-        static float PieEnReposo(GameObject modelo, Animator anim)
+        static float PieEnReposo(GameObject modelo, Animator anim, string reposo = "Reposo")
         {
             bool activo = modelo.activeSelf;
             modelo.SetActive(true);
-            var clip = anim.runtimeAnimatorController.animationClips.FirstOrDefault(c => c.name.EndsWith("Reposo"));
+            var clip = anim.runtimeAnimatorController.animationClips.FirstOrDefault(c => c.name.EndsWith(reposo));
             if (clip != null) clip.SampleAnimation(anim.gameObject, 0f);
             float min = float.MaxValue;
             foreach (var smr in modelo.GetComponentsInChildren<SkinnedMeshRenderer>())
