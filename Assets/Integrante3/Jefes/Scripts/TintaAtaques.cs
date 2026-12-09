@@ -52,6 +52,83 @@ namespace Unit404.Integrante3.Jefes
             estela.Iniciar(this, p.transform, tipo, color, tam);
         }
 
+        /// <summary>
+        /// Ola de tinta que corre por el suelo (la coz de arena de Cronos hecha tinta): una cresta baja que golpea (tag Enemigo)
+        /// lo que toca; se salta. Sigue la altura del suelo y deja charcos.
+        /// </summary>
+        public OlaTinta Ola(Vector3 desde, Vector3 direccion, float ancho, float alcance, float velocidad, Color color)
+        {
+            direccion.y = 0f;
+            var go = new GameObject("Ola_Tinta");
+            go.transform.SetPositionAndRotation(desde, Quaternion.LookRotation(direccion.normalized));
+            var cresta = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            cresta.name = "Cresta";
+            Destroy(cresta.GetComponent<Collider>());
+            cresta.transform.SetParent(go.transform, false);
+            cresta.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);         // tumbada a lo ancho
+            cresta.transform.localScale = new Vector3(0.9f, ancho / 2f, 1.1f);
+            var r = cresta.GetComponent<Renderer>();
+            r.sharedMaterial = MaterialOla(color);
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var caja = go.AddComponent<BoxCollider>();
+            caja.isTrigger = true; caja.size = new Vector3(ancho, 0.8f, 0.9f); caja.center = new Vector3(0f, 0.4f, 0f);
+            go.tag = "Enemigo";
+            for (float x = -ancho / 2f + 1f; x <= ancho / 2f - 0.5f; x += 2.2f)      // espuma de tinta a lo largo de la cresta
+            {
+                var punto = new GameObject("Espuma").transform;
+                punto.SetParent(go.transform, false);
+                punto.localPosition = new Vector3(x, 0.45f, 0f);
+                Rastro(punto, Tinta, 0.35f, 0.7f, 0.25f, 0.45f, 4f, false, -0.2f);
+                Gotas(punto, Color.Lerp(Tinta, color, 0.4f), 0.12f, 3f, 1.5f);
+            }
+            var ola = go.AddComponent<OlaTinta>();
+            ola.Iniciar(this, alcance, velocidad, ancho, color);
+            return ola;
+        }
+
+        /// <summary>
+        /// Géiser de tinta: un charco que burbujea bajo `suelo` (aviso) y luego brota en columna (golpea durante `duracion`).
+        /// </summary>
+        public AreaPeligro Geiser(Vector3 suelo, float radio, float aviso, float duracion, Color color)
+        {
+            var area = AreaPeligro.Crear(suelo + Vector3.up * 1.2f, new Vector3(radio * 2f, 2.4f, radio * 2f), aviso, duracion, color);
+            area.name = "Geiser_Tinta";
+            area.GetComponent<Renderer>().enabled = false;                       // se ve la tinta, no la caja
+            Mancha(suelo, Vector3.up, radio * 1.1f, Color.Lerp(Tinta, color, 0.45f), true);
+            StartCoroutine(Brotar(area.transform, suelo, radio, aviso, color));
+            return area;
+        }
+
+        System.Collections.IEnumerator Brotar(Transform area, Vector3 suelo, float radio, float aviso, Color color)
+        {
+            for (float t = 0f; t < aviso; t += LocalTime.Delta(suelo)) yield return null;
+            var go = new GameObject("Geiser_Brote");
+            go.transform.position = suelo;
+            Estallido(go.transform, Tinta, materialTinta, 40, radio * 0.9f, 9f, 1.1f, 1.2f);
+            Estallido(go.transform, Color.Lerp(Tinta, color, 0.4f), materialTinta, 25, radio * 0.5f, 12f, 0.9f, 1.5f);
+            Destello(go.transform, color, radio * 3f);
+            Destroy(go, 2.5f);
+        }
+
+        Material materialOla;
+        Material MaterialOla(Color color)
+        {
+            if (materialOla != null) return materialOla;
+            var sh = Shader.Find("Universal Render Pipeline/Lit");
+            if (sh == null) return materialMancha;
+            materialOla = new Material(sh) { name = "Ola_Tinta" };
+            materialOla.SetColor("_BaseColor", new Color(0.04f, 0.03f, 0.06f));
+            materialOla.SetFloat("_Smoothness", 0.92f);
+            materialOla.EnableKeyword("_EMISSION");
+            materialOla.SetColor("_EmissionColor", color * 0.35f);
+            return materialOla;
+        }
+
+        internal void Charco(Vector3 donde, float radio, Color color)
+        {
+            if (materialMancha != null && SueloFijo(donde, out RaycastHit h)) Mancha(h.point, h.normal, radio, color, false);
+        }
+
         // ---------------- Estelas (siguen al proyectil; al desaparecer él, se apagan y salpican) ----------------
 
         internal void Estela(Transform padre, Tipo tipo, Color color, float tam)
@@ -104,9 +181,28 @@ namespace Unit404.Integrante3.Jefes
             Destroy(go, 2.5f);
 
             if (tipo == Tipo.Pagina || materialMancha == null) return;
-            if (!Physics.Raycast(donde + Vector3.up * 0.3f, Vector3.down, out RaycastHit h, 2f, ~0, QueryTriggerInteraction.Ignore)) return;
+            if (!SueloFijo(donde, out RaycastHit h)) return;
             float radio = tipo == Tipo.Roca ? tam * 3.2f : tipo == Tipo.Veneno ? tam * 4f : tam * 3f;
             Mancha(h.point, h.normal, radio, tipo == Tipo.Veneno ? Color.Lerp(Tinta, color, 0.35f) : Tinta, tipo == Tipo.Veneno);
+        }
+
+        // Suelo bajo el impacto, sin contar al robot ni nada que se mueva (con Rigidbody): si la tinta le da al robot, el
+        // charco queda en el suelo a sus pies y no flotando encima de él.
+        static readonly RaycastHit[] Impactos = new RaycastHit[8];
+        internal static bool SueloFijo(Vector3 donde, out RaycastHit suelo)
+        {
+            suelo = default;
+            int n = Physics.RaycastNonAlloc(donde + Vector3.up * 0.3f, Vector3.down, Impactos, 4f, ~0, QueryTriggerInteraction.Ignore);
+            float mejor = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                var c = Impactos[i].collider;
+                if (c.attachedRigidbody != null || c.GetComponentInParent<CharacterController>() != null) continue;
+                if (c.CompareTag("Player") || c.CompareTag("Enemigo") || c.CompareTag("Jefe")) continue;
+                if (Impactos[i].normal.y < 0.6f) continue;           // solo suelo, no paredes ni cabezas
+                if (Impactos[i].distance < mejor) { mejor = Impactos[i].distance; suelo = Impactos[i]; }
+            }
+            return mejor < float.MaxValue;
         }
 
         // ---------------- Piezas ----------------
@@ -377,6 +473,49 @@ namespace Unit404.Integrante3.Jefes
             r.receiveShadows = false;
             ps.Play();
             return ps;
+        }
+    }
+
+    /// <summary>Ola de tinta en marcha: sube, avanza siguiendo el suelo, deja charcos y al final se hunde.</summary>
+    public class OlaTinta : MonoBehaviour
+    {
+        TintaAtaques dueno;
+        float alcance, velocidad, ancho, recorrido, proximoCharco;
+        Color color;
+        Transform cresta;
+
+        public float Recorrido => recorrido;
+
+        public void Iniciar(TintaAtaques d, float alc, float vel, float anc, Color c)
+        {
+            dueno = d; alcance = alc; velocidad = vel; ancho = anc; color = c;
+            cresta = transform.Find("Cresta");
+            proximoCharco = 1.5f;
+        }
+
+        void Update()
+        {
+            float dt = LocalTime.Delta(transform.position);
+            float paso = velocidad * dt;
+            recorrido += paso;
+            Vector3 p = transform.position + transform.forward * paso;
+            if (TintaAtaques.SueloFijo(p + Vector3.up * 2.5f, out RaycastHit h)) p.y = Mathf.MoveTowards(p.y, h.point.y, 8f * dt);
+            transform.position = p;
+            float alto = Mathf.Clamp01(recorrido / 1.5f) * (1f - Mathf.Clamp01((recorrido - alcance + 2f) / 2f));   // crece y se hunde
+            if (cresta != null) cresta.localPosition = Vector3.up * Mathf.Lerp(-0.5f, 0f, alto);
+            if (recorrido >= proximoCharco && dueno != null)
+            {
+                proximoCharco += 3f;
+                dueno.Charco(transform.position + transform.right * Random.Range(-ancho * 0.4f, ancho * 0.4f), Random.Range(0.8f, 1.3f), TintaAtaques.Tinta);
+            }
+            if (recorrido >= alcance)
+            {
+                foreach (var ps in GetComponentsInChildren<ParticleSystem>()) { var e = ps.emission; e.enabled = false; }
+                var c = GetComponent<Collider>(); if (c != null) c.enabled = false;
+                if (cresta != null) cresta.gameObject.SetActive(false);
+                enabled = false;
+                Destroy(gameObject, 1f);
+            }
         }
     }
 

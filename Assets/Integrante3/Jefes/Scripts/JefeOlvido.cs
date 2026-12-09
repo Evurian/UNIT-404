@@ -11,8 +11,8 @@ namespace Unit404.Integrante3.Jefes
     /// Fase 3: forma real (páginas arrancadas y núcleo de luz) quieta en el centro del Libro: si la fase 2 lo dejó en otro
     /// sitio se derrite, se hunde en las páginas y vuelve a surgir allí. Borra poco a poco la interfaz (OnBorrarInterfaz).
     /// Ventana de castigo: en cada cambio de forma la tinta se abre 2 s y deja ver el núcleo.
-    /// Las formas sin modelo (guardianes 1-4 del Integrante 2) las hace la masa de tinta con el ataque de ese guardián;
-    /// basta con asignar el modelo en `formas` para que aparezca cubierto de tinta.
+    /// Cada forma es el modelo de ese guardián cubierto de tinta (Tiamat, Apofis, Cronos y Chiyou son los del Integrante 2,
+    /// con sus propios clips: Chorro, Veneno, Coz, Tajo...); si a una forma le falta el modelo, ataca la masa de tinta.
     /// </summary>
     public class JefeOlvido : JefeBase
     {
@@ -22,7 +22,7 @@ namespace Unit404.Integrante3.Jefes
             public string guardian;
             [Tooltip("Modelo del guardián (opcional). Si falta, ataca la masa de tinta.")]
             public GameObject modelo;
-            [Tooltip("Prefijo de sus clips: CMZ_, TZC_, SPY_ ...")]
+            [Tooltip("Prefijo de sus clips: CMZ_, TZC_, SPY_ ... (vacío en los del Integrante 2: Idle, Chorro, Coz...)")]
             public string prefijo;
             [HideInInspector] public Animator animador;
         }
@@ -50,7 +50,8 @@ namespace Unit404.Integrante3.Jefes
         static readonly Color Tinta = new Color(0.05f, 0.04f, 0.08f);
         // Color de cada guardián en sus ataques de tinta (brillo, gotas y manchas).
         static readonly Color ColorTiamat = new Color(0.15f, 0.5f, 0.95f), ColorApofis = new Color(0.35f, 0.85f, 0.15f),
-            ColorTezcatlipoca = new Color(0.6f, 0.25f, 0.95f), ColorSupay = new Color(1f, 0.38f, 0.06f), ColorPagina = new Color(1f, 0.85f, 0.6f);
+            ColorTezcatlipoca = new Color(0.6f, 0.25f, 0.95f), ColorSupay = new Color(1f, 0.38f, 0.06f), ColorPagina = new Color(1f, 0.85f, 0.6f),
+            ColorCronos = new Color(0.95f, 0.78f, 0.35f), ColorNucleo = new Color(0.55f, 0.2f, 0.95f);
         TintaAtaques efectos;
         CapsuleCollider cuerpo;
         float altoBase, radioBase;
@@ -107,7 +108,7 @@ namespace Unit404.Integrante3.Jefes
             Mostrar(f.modelo, f.animador, f.prefijo);
             var tinta = f.modelo.GetComponent<TintaOlvido>();
             if (tinta != null) tinta.Formar(0.6f);
-            Animar("Reposo");
+            Animar("Reposo"); Animar("Idle");                      // los estados que el controlador no tiene se ignoran
             yield return Esperar(0.6f);
         }
 
@@ -151,12 +152,12 @@ namespace Unit404.Integrante3.Jefes
             switch (guardian)
             {
                 case "Tiamat":         // chorros de agua en línea
-                    Animar("Ataque");
+                    Animar("Ataque"); Animar("Chorro");
                     yield return Esperar(0.5f / r);
                     for (int i = 0; i < 4; i++) { Vestir(Proyectil(boca, (PosJugador + Vector3.up * 0.5f - boca).normalized * 13f * r, 0.5f, Tinta), TintaAtaques.Tipo.Chorro, ColorTiamat); yield return Esperar(0.25f / r); }
                     break;
                 case "Apofis":         // veneno en arco
-                    Animar("Ataque");
+                    Animar("Ataque"); Animar("Veneno");
                     yield return Esperar(0.5f / r);
                     for (int i = 0; i < 3; i++)
                     {
@@ -165,13 +166,22 @@ namespace Unit404.Integrante3.Jefes
                         yield return Esperar(0.3f / r);
                     }
                     break;
-                case "Cronos":         // barrido con la hoz, anunciado por un destello
-                    Animar("Ataque");
-                    Peligro(new Vector3(PosJugador.x, SueloBajo(PosJugador) + 0.6f, 0f), new Vector3(3f, 1.2f, arenaMedioZ * 2f), 0.9f / r, 0.4f, new Color(0.9f, 0.85f, 0.6f));
-                    yield return Esperar(1.3f / r);
+                case "Cronos":         // coz de arena hecha tinta: se encabrita y al caer suelta una ola por el suelo que hay que saltar
+                    Animar("Ataque"); Animar("Coz");
+                    yield return Esperar(0.8f / r);
+                    Vector3 hacia = PosJugador - transform.position; hacia.y = 0f;
+                    if (hacia.sqrMagnitude < 0.01f) hacia = transform.forward;
+                    Vector3 salida = transform.position + hacia.normalized * 1.5f;
+                    salida.y = SueloBajo(salida);
+                    if (efectos != null)
+                        efectos.Ola(salida, hacia, Mathf.Min(arenaMedioZ * 2f, 14f), Mathf.Clamp(hacia.magnitude + 8f, 12f, 30f), 10f * r, ColorCronos);
+                    else
+                        Peligro(new Vector3(PosJugador.x, SueloBajo(PosJugador) + 0.6f, 0f), new Vector3(3f, 1.2f, arenaMedioZ * 2f), 0.1f, 0.4f, ColorCronos);
+                    yield return Esperar(1.5f / r);
                     break;
-                case "Chiyou":         // combinación de lanza, hacha y espada
-                    for (int i = 0; i < 3; i++) { MirarJugador(); Animar("Ataque"); yield return Esperar(0.35f / r); yield return Carga(DentroDeArena(Vector3.MoveTowards(transform.position, new Vector3(PosJugador.x, suelo, PosJugador.z), 4f)), 10f * r); }
+                case "Chiyou":         // combinación de tajo, hachazo y embestida
+                    string[] golpes = { "Tajo", "Hachazo", "Embestida" };
+                    for (int i = 0; i < 3; i++) { MirarJugador(); Animar("Ataque"); Animar(golpes[i]); yield return Esperar(0.35f / r); yield return Carga(DentroDeArena(Vector3.MoveTowards(transform.position, new Vector3(PosJugador.x, suelo, PosJugador.z), 4f)), 10f * r); }
                     break;
                 case "Camazotz":       // picada y chillido: la picada sale del Libro y llega al robot esté donde esté
                     Animar("Picada");
@@ -212,8 +222,9 @@ namespace Unit404.Integrante3.Jefes
             if (actual != formaReal || centro.magnitude > 0.5f) yield return VolverAlCentro();
             MirarJugador();
             Animar("Golpe");                                         // golpea el Libro y la tinta brota bajo el robot
-            Vector3 bajo = PosJugador; bajo.y = SueloBajo(bajo) + 1f;
-            Peligro(bajo, new Vector3(2.6f, 2f, 2.6f), 0.9f, 0.5f, new Color(0.25f, 0.1f, 0.45f));
+            Vector3 bajo = PosJugador; bajo.y = SueloBajo(bajo);
+            if (efectos != null) efectos.Geiser(bajo, 1.3f, 0.9f, 0.5f, ColorNucleo);
+            else Peligro(bajo + Vector3.up, new Vector3(2.6f, 2f, 2.6f), 0.9f, 0.5f, new Color(0.25f, 0.1f, 0.45f));
             yield return Esperar(1.4f);
 
             Animar("Lanzar_Paginas");

@@ -371,6 +371,20 @@ namespace Unit404.Integrante3.Herramientas
                 Tinta(forma.modelo, 3f, true, 1f);
                 forma.modelo.SetActive(false);
             }
+            // Tiamat, Apofis, Cronos y Chiyou: los modelos del Integrante 2 (solo se leen sus FBX, controladores y prefabs),
+            // cubiertos de tinta y con sus propios clips (prefijo vacío: Idle, Chorro, Veneno, Coz, Tajo...).
+            (string nombre, float alto)[] ajenos = { ("Tiamat", 3.4f), ("Apofis", 2.8f), ("Cronos", 3.6f), ("Chiyou", 3.6f) };
+            foreach (var g in ajenos)
+            {
+                string dir = "Assets/Integrante2/Modelos/" + g.nombre + "/";
+                var forma = olv.formas.First(f => f.guardian == g.nombre);
+                forma.modelo = ModeloGuardian(olv.transform, "Forma_" + g.nombre, dir + g.nombre + ".fbx", "Assets/Integrante2/Prefabs/" + g.nombre + ".prefab", g.alto);
+                if (forma.modelo == null) continue;                  // sin el modelo, la masa de tinta hace su ataque
+                forma.prefijo = "";
+                Animador(forma.modelo, dir + g.nombre + ".controller");
+                Tinta(forma.modelo, g.alto, true, 1f);
+                forma.modelo.SetActive(false);
+            }
             Fragmentos(r, 128f, 156f, 3, 2.5f, -5f);
 
             // 5. Libro restaurado (x 160-190): portal de llegada y final del juego
@@ -2530,10 +2544,32 @@ namespace Unit404.Integrante3.Herramientas
             return inst;
         }
 
+        // Guardián de otro integrante como forma de El Olvido: medido suelto (en la jerarquía escalada las mallas con huesos
+        // miden mal), con el giro que su prefab le da para mirar a -X pasado a +Z (el frente de El Olvido), centrado y de pie.
+        static GameObject ModeloGuardian(Transform jefe, string nombre, string fbx, string prefab, float alto)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(fbx);
+            if (asset == null) return null;
+            var p = AssetDatabase.LoadAssetAtPath<GameObject>(prefab);
+            var enPrefab = p != null ? p.transform.Find("Modelo") : null;
+            Quaternion giro = Quaternion.Euler(0f, 90f, 0f) * (enPrefab != null ? enPrefab.localRotation : Quaternion.identity);
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(asset);
+            inst.name = nombre;
+            inst.transform.SetPositionAndRotation(Vector3.zero, jefe.rotation * giro);
+            inst.transform.localScale = Vector3.one;
+            var rs = inst.GetComponentsInChildren<Renderer>();
+            Bounds b = rs[0].bounds; foreach (var rr in rs) b.Encapsulate(rr.bounds);
+            float s = alto / Mathf.Max(b.size.y, 0.01f);
+            inst.transform.localScale = Vector3.one * s;
+            inst.transform.position = jefe.position - new Vector3(b.center.x, b.min.y, b.center.z) * s;
+            inst.transform.SetParent(jefe, true);
+            return inst;
+        }
+
         static Animator Animador(GameObject modelo, string controlador)
         {
             var anim = modelo.GetComponentInChildren<Animator>() ?? modelo.AddComponent<Animator>();
-            anim.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(Jefes + controlador);
+            anim.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(controlador.StartsWith("Assets/") ? controlador : Jefes + controlador);
             anim.applyRootMotion = false;
             return anim;
         }
