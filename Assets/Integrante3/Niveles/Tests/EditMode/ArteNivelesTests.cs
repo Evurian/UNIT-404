@@ -101,11 +101,21 @@ namespace Unit404.Integrante3.Tests
             float borde = GameObject.Find("Limites_Derecha").GetComponent<Collider>().bounds.min.z;
             Assert.IsEmpty(paisaje.GetComponentsInChildren<Collider>(), "el paisaje no debe tener colliders");
             var tiras = paisaje.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Paisaje_")).ToArray();
-            foreach (string capa in new[] { "near", "mid", "far" })
+            bool archivo = nivel == "Nivel8_Archivo";          // su capa lejana son los Ecos de las siete culturas
+            foreach (string capa in archivo ? new[] { "near", "mid" } : new[] { "near", "mid", "far" })
                 foreach (string lado in new[] { "D", "I" })
                     Assert.IsTrue(tiras.Any(r => r.name.StartsWith("Paisaje_" + capa + "_" + lado + "_")), "falta la capa " + capa + " del lado " + lado);
             foreach (var r in tiras)
                 Assert.IsTrue(r.bounds.min.z > borde || r.bounds.max.z < -borde, r.name + " invade el camino");
+            if (!archivo) return;
+            var ecos = paisaje.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Eco_")).ToArray();
+            CollectionAssert.AreEquivalent(new[] { "Eco_Mesopotamia", "Eco_Egipto", "Eco_Grecia", "Eco_China", "Eco_Mayas", "Eco_Aztecas", "Eco_Incas" },
+                                           ecos.Select(r => r.name).ToArray(), "faltan ecos de alguna cultura");
+            foreach (var r in ecos)
+            {
+                Assert.AreEqual("UNIT404/Archivo/EcoBorrado", r.sharedMaterial.shader.name, r.name + " no está a medio borrar");
+                Assert.IsTrue(r.bounds.min.z > borde || r.bounds.max.z < -borde, r.name + " invade el camino");
+            }
         }
 
         // ---- Ambientación como la del Integrante 4: detalles en el suelo, sombras de contacto, nubes y sol ----

@@ -61,12 +61,14 @@ namespace Unit404.Integrante3.Herramientas
             Fragmentos(r, 4f, 36f, 5, 1.5f, 0f);
             Anillo(r, 18f, 6f); Anillo(r, 27f, 7.5f); Anillo(r, 37f, 6f);
             SenderoLateral(r, "Selva", 26f, 1f, 11f);
+            Guardia(r, "Guerrero_Atlatl_6", new Vector3(30f, 1.5f, -3.5f));    // entre los troncos de la selva
 
             // 2. Plaza central (x 40-80): primer punto de control, guerreros con átlatl en lo alto
             Suelo(r, "Suelo_Plaza", 40f, 80f, 0f);
             for (int i = 0; i < 3; i++) Solido(r, "Terraza_Plaza_" + (i + 1), 62f, 1f + i * 2f, 10f - i * 3f, 2f, Muro, 2.5f, 3f - i * 0.4f);   // cada escalón algo más estrecho: sin caras coplanares
             Guardia(r, "Guerrero_Atlatl_1", new Vector3(62f, 7.5f, 2.5f));
             Guardia(r, "Guerrero_Atlatl_2", new Vector3(50f, 1.5f, -3f));
+            Guardia(r, "Guerrero_Atlatl_3", new Vector3(72f, 1.5f, -2f));
             Solido(r, "Estela_Plaza", 46f, 1.5f, 1f, 3f, Muro, -3f, 1f);
             Fragmentos(r, 42f, 76f, 4, 1.5f, -2f);
             Etiquetado(r, "Checkpoint_1", "Checkpoint", PrimitiveType.Cube, new Vector3(78f, 2f, 0f), new Vector3(1f, 4f, Fondo), true);
@@ -78,6 +80,8 @@ namespace Unit404.Integrante3.Herramientas
             Solido(r, "Muro_Cancha_N", 100f, 2f, 40f, 4f, Muro, -4.5f, 1f);
             Solido(r, "Muro_Cancha_S", 100f, 2f, 40f, 4f, Muro, 4.5f, 1f);
             Anillo(r, 88f, 3f); Anillo(r, 96f, 4f); Anillo(r, 112f, 3f);
+            Guardia(r, "Guerrero_Atlatl_4", new Vector3(90f, 5.5f, -4.5f));    // vigías sobre los muros de la cancha
+            Guardia(r, "Guerrero_Atlatl_5", new Vector3(110f, 5.5f, 4.5f));
             Movil(r, "Pelota_1", PrimitiveType.Sphere, new Vector3(92f, 0.6f, -3f), Vector3.one * 1.2f, new Vector3(0f, 0f, 6f), 3f);
             Movil(r, "Pelota_2", PrimitiveType.Sphere, new Vector3(115f, 0.6f, 3f), Vector3.one * 1.2f, new Vector3(0f, 0f, -6f), 3.5f);
             Fragmentos(r, 82f, 118f, 4, 1.5f, 0f);
@@ -155,6 +159,8 @@ namespace Unit404.Integrante3.Herramientas
             for (int i = 0; i < 4; i++)
                 Movil(r, "Canoa_" + (i + 1), PrimitiveType.Cube, new Vector3(46.5f + i * 7f, 0.3f, -4f), new Vector3(1.2f, 0.6f, 3.5f), new Vector3(0f, 0f, 8f), 2f + i * 0.3f, i * 0.25f);
             Solido(r, "Embarcadero", 77f, -0.5f, 6f, 1f, Piedra);
+            Guardia(r, "Guerrero_Aguila_7", new Vector3(50f, 1.5f, 1f));       // sobre las chinampas
+            Guardia(r, "Guerrero_Jaguar_8", new Vector3(64f, 1.5f, 1f));
             Fragmentos(r, 42f, 76f, 4, 1.5f, 0f);
             Anillo(r, 60f, 4f);
             Etiquetado(r, "Checkpoint_1", "Checkpoint", PrimitiveType.Cube, new Vector3(78f, 2f, 0f), new Vector3(1f, 4f, Fondo), true);
@@ -218,6 +224,7 @@ namespace Unit404.Integrante3.Herramientas
             Fragmentos(r, 4f, 36f, 5, 7f, 0f);
             Movil(r, "Roca_Terrazas", PrimitiveType.Sphere, new Vector3(26f, 14f, -2f), Vector3.one * 1.4f, new Vector3(0f, -9f, 0f), 4f);
             SenderoLateral(r, "Terrazas", 20f, 3f, -11f);
+            Guardia(r, "Guerrero_Honda_6", new Vector3(36f, 6.5f, -2f));       // en la terraza más alta
 
             // 2. Sector urbano (x 40-80): casas de piedra, guerreros con honda, humo de ofrendas; primer punto de control
             Solido(r, "Suelo_Urbano", 60f, 2.5f, 40f, 5f, Piedra);
@@ -227,6 +234,8 @@ namespace Unit404.Integrante3.Herramientas
                 Solido(r, "Muro_Casa_" + (i + 1), x, 6.5f, 5f, 3f, Muro, z, 3f);
                 Guardia(r, "Guerrero_Honda_" + (i + 1), new Vector3(x, 9.5f, z));
             }
+            Guardia(r, "Guerrero_Honda_4", new Vector3(52.5f, 6.5f, 0f));     // en la calle, entre las casas
+            Guardia(r, "Guerrero_Honda_5", new Vector3(74f, 6.5f, 2f));
             Contaminacion(r, "Humo_Ofrenda", new Vector3(71f, 7f, 0f), new Vector3(5f, 4f, Fondo));
             Anillo(r, 64f, 11f);
             Fragmentos(r, 42f, 76f, 4, 6.5f, 0f);
@@ -294,6 +303,8 @@ namespace Unit404.Integrante3.Herramientas
             Suelo(r, "Suelo_Sala_Paginas", 40f, 80f, 0f);
             for (int i = 0; i < 5; i++)
                 Movil(r, "Pagina_Voladora_" + (i + 1), PrimitiveType.Cube, new Vector3(44f + i * 7f, 2f + (i % 3) * 2f, -3f), new Vector3(1f, 1.4f, 0.05f), new Vector3(2f, 2f, 6f), 2.5f, i * 0.2f);
+            Guardia(r, "Ojo_Tinta_4", new Vector3(52f, 6.5f, 4.5f));          // ojos que rondan la sala de las páginas
+            Guardia(r, "Ojo_Tinta_5", new Vector3(68f, 6.5f, -4.5f));
             Viento(r, "Corriente_1", new Vector3(52f, 4f, 0f), new Vector3(6f, 8f, Fondo), new Vector3(0f, 8f, 0f));
             Viento(r, "Corriente_2", new Vector3(68f, 4f, 0f), new Vector3(6f, 8f, Fondo), new Vector3(0f, -6f, 0f));
             Anillo(r, 60f, 5f);
@@ -1277,6 +1288,7 @@ namespace Unit404.Integrante3.Herramientas
                 for (int i = 0; i < Capas.Length; i++)
                 {
                     string malla = prefijo + "_bg_" + Capas[i];
+                    if (cultura == "Archivo" && Capas[i] == "far") continue;   // su capa lejana son los Ecos de las siete culturas
                     var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(carpeta + malla + ".fbx");
                     if (prefab == null) { Debug.LogWarning("Integrante 3: falta el paisaje " + malla); continue; }
                     var mat = MaterialKit(cultura, malla);
@@ -1295,6 +1307,8 @@ namespace Unit404.Integrante3.Herramientas
                         foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     }
                 }
+
+            if (cultura == "Archivo") Ecos(raiz, amb, borde, x0, x1);
 
             // Terreno fuera del camino (a los lados y antes/después del recorrido), nunca debajo: el cenote y las caídas siguen viéndose.
             ColorUtility.TryParseHtmlString(amb.terreno, out Color ct);
@@ -1497,6 +1511,70 @@ namespace Unit404.Integrante3.Herramientas
 
         // Material Lit por juego de mapas horneados (como KitMaterial del Integrante 4): albedo con suavidad en el alfa,
         // normal, oclusión y, en la arena, emisión de las grietas.
+        // GDD, nivel 8: "Ecos de las siete culturas. Fondo: fragmentos de cada escenario anterior, a medio borrar."
+        // La capa lejana del Archivo son tiras de paisaje de los niveles 1-7 (las de Mesopotamia, Egipto, Grecia y China
+        // del Integrante 4, solo leídas; las de Mayas, Aztecas e Incas, propias) con el shader EcoBorrado: su albedo
+        // apagado y violeta, comido por manchas de tinta hacia las puntas y hacia arriba. Cada una flota algo torcida.
+        static readonly (string cultura, string carpeta)[] Culturas7 =
+        {
+            ("Mesopotamia", "Assets/Integrante4/Art/Mesopotamia/"), ("Egipto", "Assets/Integrante4/Art/Egipto/"),
+            ("Grecia", "Assets/Integrante4/Art/Grecia/"), ("China", "Assets/Integrante4/Art/China/"),
+            ("Mayas", Arte + "Mayas/"), ("Aztecas", Arte + "Aztecas/"), ("Incas", Arte + "Incas/"),
+        };
+        public const string ShaderEco = "UNIT404/Archivo/EcoBorrado";
+
+        static void Ecos(Transform raiz, Ambiente amb, float borde, float x0, float x1)
+        {
+            var shader = Shader.Find(ShaderEco);
+            if (shader == null) { Debug.LogWarning("Integrante 3: falta el shader " + ShaderEco); return; }
+            string matDir = Arte + "Archivo/Materiales";
+            if (!AssetDatabase.IsValidFolder(matDir)) AssetDatabase.CreateFolder(Arte + "Archivo", "Materiales");
+            var ecos = new GameObject("Ecos_Siete_Culturas").transform;
+            ecos.SetParent(raiz, false);
+            float s = CapaEscala[1], z0 = borde + CapaHueco[2];
+            // flotan por encima de las estanterías de la capa media: asoman como apariciones en la oscuridad
+            var medias = raiz.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Paisaje_mid")).ToArray();
+            float techo = medias.Length > 0 ? medias.Max(r => r.bounds.max.y) : amb.suelo + 20f;
+            var lados = new[] { 1, -1, 1, -1, 1, -1, 1 };
+            int porLado = 4;
+            for (int i = 0; i < Culturas7.Length; i++)
+            {
+                var (cultura, carpeta) = Culturas7[i];
+                string malla = cultura.ToLowerInvariant() + "_bg_mid";
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(carpeta + malla + ".fbx");
+                var albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(carpeta + malla + "_albedo.png");
+                if (prefab == null || albedo == null) { Debug.LogWarning("Integrante 3: falta el paisaje de " + cultura + " para su eco"); continue; }
+                int lado = lados[i], k = i / 2;                      // derecha: 0,2,4,6; izquierda: 1,3,5
+                int n = lado > 0 ? porLado : Culturas7.Length - porLado;
+                float x = x0 + (k + 0.5f) * (x1 - x0) / n;
+
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, ecos);
+                go.name = "Eco_" + cultura;
+                go.transform.localScale = Vector3.one * s;
+                go.transform.position = new Vector3(x, 0f, lado * (z0 + (i % 2) * 6f));
+                go.transform.rotation = (lado > 0 ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f)) * Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 1f : -1f) * 3.5f);
+                if (lado * (go.GetComponent<Renderer>().bounds.center.z - go.transform.position.z) < 0f) go.transform.rotation *= Quaternion.Euler(0f, 180f, 0f);
+                var caja = go.GetComponent<Renderer>().bounds;     // flota sobre las estanterías, con la base apenas hundida
+                go.transform.position += Vector3.up * (techo - caja.size.y * (0.06f + (i % 3) * 0.05f) - caja.min.y);
+
+                string ruta = matDir + "/eco_" + cultura.ToLowerInvariant() + ".mat";
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+                if (mat == null) { mat = new Material(shader); AssetDatabase.CreateAsset(mat, ruta); }
+                mat.shader = shader;
+                var b = go.GetComponent<Renderer>().bounds;
+                mat.SetTexture("_BaseMap", albedo);
+                mat.SetVector("_Tramo", new Vector4(b.min.x, b.max.x, b.min.y, b.size.y));
+                mat.SetFloat("_Borrado", 0.6f + (i % 3) * 0.03f);
+                EditorUtility.SetDirty(mat);
+                foreach (var r in go.GetComponentsInChildren<Renderer>())
+                {
+                    r.sharedMaterials = Enumerable.Repeat(mat, r.sharedMaterials.Length).ToArray();
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    r.receiveShadows = false;
+                }
+            }
+        }
+
         static Material MaterialKit(string cultura, string mapas)
         {
             string dir = Arte + cultura + "/", matDir = dir + "Materiales";

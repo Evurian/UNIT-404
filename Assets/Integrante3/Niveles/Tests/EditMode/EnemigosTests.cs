@@ -89,7 +89,7 @@ namespace Unit404.Integrante3.Tests
             if (!System.IO.File.Exists(ruta)) Assert.Ignore(nivel + " aún no está generado");
             EditorSceneManager.OpenScene(ruta);
             var obs = GameObject.FindGameObjectsWithTag("Observador");
-            Assert.GreaterOrEqual(obs.Length, 2);
+            Assert.GreaterOrEqual(obs.Length, 5, "pocos enemigos en " + nivel);
             var suelos = Object.FindObjectsByType<Collider>(FindObjectsSortMode.None)
                 .Where(c => !c.isTrigger && !c.CompareTag("Observador") && c.transform.root.name != "Limites").ToArray();
             foreach (var g in obs)
@@ -110,7 +110,14 @@ namespace Unit404.Integrante3.Tests
                 if (nivel == "Nivel8_Archivo")
                 {
                     Assert.IsNull(enemigo, "los ojos de tinta solo vigilan");
-                    Assert.IsNotNull(personaje.GetComponent(T("Unit404.Integrante3.OjoTinta")));
+                    var ot = personaje.GetComponent(T("Unit404.Integrante3.OjoTinta"));
+                    Assert.IsNotNull(ot);
+                    var te = T("Unit404.Integrante3.OjoTintaEnemigo");
+                    var oe = g.GetComponent(te);
+                    Assert.IsNotNull(oe, g.name + ": el ojo no patrulla ni ataca");
+                    Assert.AreSame(vision.GetComponent(T("Observador")), te.GetField("observador").GetValue(oe), g.name + ": otra visión");
+                    Assert.AreSame(ot, te.GetField("ojo").GetValue(oe));
+                    Assert.AreSame(personaje, te.GetField("personaje").GetValue(oe));
                     continue;
                 }
                 Assert.IsNotNull(enemigo, g.name + " sin EnemigoHumano");
