@@ -384,6 +384,8 @@ namespace Unit404.Integrante3.Herramientas
             var ot = p.GetComponent<OjoTinta>();
             if (ot != null) ot.observador = obs;
 
+            var piedraPrevia = capsula.GetComponent<PiedraHonda>();
+            if (piedraPrevia != null) Object.DestroyImmediate(piedraPrevia);         // antes que el EnemigoHumano que requiere
             var viejoEnemigo = capsula.GetComponent<EnemigoHumano>();
             if (viejoEnemigo != null) Object.DestroyImmediate(viejoEnemigo);
             var viejoOjo = capsula.GetComponent<OjoTintaEnemigo>();
@@ -403,6 +405,7 @@ namespace Unit404.Integrante3.Herramientas
             e.visual = p.GetComponent<ObservadorVisual>();
             e.observador = obs;
             e.personaje = p.transform;
+            if (personaje.StartsWith("Guerrero_Honda")) capsula.AddComponent<PiedraHonda>();   // la honda lanza piedras, no flechas
         }
     }
 }

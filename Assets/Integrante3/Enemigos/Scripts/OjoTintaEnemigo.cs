@@ -5,8 +5,9 @@ namespace Unit404.Integrante3
     /// <summary>
     /// Comportamiento del ojo de tinta del nivel 8 (va en la cápsula Observador; OjoTinta mueve la gota y el globo):
     /// patrulla deslizándose junto a la estantería, gira al llegar a cada extremo y barre el pasillo con la mirada.
-    /// Si su Observador ve al robot se detiene, se vuelve hacia él, se hincha y le escupe una gota de tinta
-    /// (ProyectilJefe: golpea al jugador y el Escudo espejo la devuelve). Recibe daño (IDamageable) y la Onda de eco
+    /// Si su Observador ve al robot se detiene, se vuelve hacia él, se hincha y le escupe una ráfaga de chorros de tinta
+    /// como los de El Olvido (Jefes.ProyectilJefe vestido con TintaAtaques: estela, salpicadura y mancha; golpea al
+    /// jugador y el Escudo espejo los devuelve). Recibe daño (IDamageable) y la Onda de eco
     /// lo aturde (IStunnable); al morir se encoge y deja de vigilar.
     /// </summary>
     public class OjoTintaEnemigo : MonoBehaviour, IDamageable, IStunnable
@@ -36,6 +37,11 @@ namespace Unit404.Integrante3
         public float danoReflejado = 2f;
         public Color colorTinta = new Color(0.05f, 0.03f, 0.08f);
         public Color brilloTinta = new Color(0.45f, 0.15f, 0.8f);
+        [Tooltip("Chorros por ráfaga y segundos entre ellos.")]
+        public int rafaga = 3;
+        public float entreChorros = 0.18f;
+        [Tooltip("Efectos de tinta de El Olvido (si está vacío, busca el de la escena).")]
+        public Jefes.TintaAtaques efectos;
 
         [Header("Vida")]
         public float vidaMaxima = 2f;
@@ -50,6 +56,7 @@ namespace Unit404.Integrante3
         Transform vision, jugador;
         int sentido = -1;                  // -1: patrulla hacia -X (mirando hacia donde llega el robot)
         float reloj, fase, ultimaVezVisto = -99f, buscarJugador, aturdidoHasta;
+        int restantes;
 
         void Awake()
         {
@@ -58,6 +65,7 @@ namespace Unit404.Integrante3
             fase = Random.value * 10f;
             if (observador != null) { vision = observador.transform; visionBase = vision.localRotation; }
             if (personaje != null) escalaPersonaje = personaje.localScale;
+            if (efectos == null) efectos = FindFirstObjectByType<Jefes.TintaAtaques>();
         }
 
         void Update()
@@ -82,11 +90,12 @@ namespace Unit404.Integrante3
                 case Estado.Carga:
                     MirarA(jugador, dt);
                     Hinchar(Mathf.Clamp01(reloj / carga));
-                    if (reloj >= carga) { Disparar(); Cambiar(Estado.Espera); }
+                    if (reloj >= carga) { Disparar(); restantes = rafaga - 1; Cambiar(Estado.Espera); }
                     break;
                 case Estado.Espera:
                     MirarA(jugador, dt);
-                    Hinchar(1f - Mathf.Clamp01(reloj / 0.25f));
+                    Hinchar(1f - Mathf.Clamp01(reloj / (0.25f + entreChorros * (rafaga - 1))));
+                    if (restantes > 0 && reloj >= entreChorros * (rafaga - restantes)) { Disparar(); restantes--; }
                     if (reloj >= espera) Cambiar(alerta ? Estado.Carga : Estado.Gira);
                     break;
                 case Estado.Aturdido:
@@ -157,12 +166,17 @@ namespace Unit404.Integrante3
         public Jefes.ProyectilJefe Disparar()
         {
             Vector3 centro = ojo != null && ojo.globo != null ? ojo.globo.position : transform.position;
-            Vector3 dir = jugador != null ? (jugador.position - centro).normalized : transform.rotation * Vector3.left;
+            Vector3 dir = jugador != null ? (jugador.position + Vector3.up * 0.3f - centro).normalized : transform.rotation * Vector3.left;
+            if (restantes > 0) dir = Quaternion.Euler(Random.Range(-4f, 4f), Random.Range(-4f, 4f), 0f) * dir;   // la ráfaga se abre un poco
             Vector3 desde = centro + dir * 0.85f;               // fuera de su propia cápsula
             var gota = Jefes.ProyectilJefe.Crear(desde, dir * velocidadGota, tamanoGota, colorTinta, false, danoReflejado);
             gota.name = "GotaTinta";
-            var r = gota.GetComponent<Renderer>();
-            if (r != null) r.material.SetColor("_EmissionColor", brilloTinta);
+            if (efectos != null) efectos.Vestir(gota, Jefes.TintaAtaques.Tipo.Chorro, brilloTinta);   // chorro de El Olvido
+            else
+            {
+                var r = gota.GetComponent<Renderer>();
+                if (r != null) r.material.SetColor("_EmissionColor", brilloTinta);
+            }
             UltimaGota = gota;
             return gota;
         }

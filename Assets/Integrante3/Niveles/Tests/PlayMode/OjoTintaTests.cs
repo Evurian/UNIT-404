@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -8,7 +9,7 @@ namespace Unit404.Integrante3.Tests
 {
     /// <summary>
     /// Ojos de tinta del nivel 8: patrullan junto a la estantería (se desplazan en X), al atacar escupen una gota de tinta
-    /// que va hacia el robot y es un proyectil enemigo, y con daño se encogen y dejan de vigilar.
+    /// (ráfaga de chorros de tinta de El Olvido) que va hacia el robot y es un proyectil enemigo, y con daño se encogen y dejan de vigilar.
     /// </summary>
     public class OjoTintaTests
     {
@@ -55,7 +56,10 @@ namespace Unit404.Integrante3.Tests
             Assert.AreEqual("Enemigo", gota.tag, "la gota no golpea al robot");
             Vector3 hacia = (blanco.position - ojo.transform.position).normalized;
             Vector3 vel = (Vector3)gota.GetType().GetField("velocidad").GetValue(gota);
-            Assert.Greater(Vector3.Dot(vel.normalized, hacia), 0.9f, "la gota no va hacia el robot");
+            Assert.Greater(Vector3.Dot(vel.normalized, hacia), 0.85f, "la gota no va hacia el robot");
+            Assert.IsNotNull(GameObject.Find("Tinta_Chorro"), "no es un chorro de tinta de El Olvido");
+            yield return new WaitForSeconds(0.5f);
+            Assert.GreaterOrEqual(Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(x => x.name == "GotaTinta"), 2, "no es una ráfaga");
         }
 
         [UnityTest]

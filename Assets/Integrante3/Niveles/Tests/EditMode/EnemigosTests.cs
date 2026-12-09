@@ -123,6 +123,7 @@ namespace Unit404.Integrante3.Tests
                 Assert.IsNotNull(enemigo, g.name + " sin EnemigoHumano");
                 string tipo = T("EnemigoHumano").GetField("tipo").GetValue(enemigo).ToString();
                 Assert.AreEqual(nivel == "Nivel6_Aztecas" ? "Lancero" : "Arquero", tipo, g.name);
+                Assert.AreEqual(nivel == "Nivel7_Incas", g.GetComponent(T("Unit404.Integrante3.PiedraHonda")) != null, g.name + ": solo la honda lanza piedras");
                 // de pie sobre algo: un collider sólido justo bajo los pies
                 var cap = g.GetComponent<CapsuleCollider>();
                 Vector3 pies = g.transform.TransformPoint(cap.center - Vector3.up * cap.height * 0.5f);
