@@ -41,6 +41,8 @@ namespace Unit404.Integrante3.Jefes
         [Tooltip("Alto de la forma real (fase 3), en metros: la del constructor. El collider crece con ella.")]
         public float altoFormaReal = 6.5f;
         public float velocidadFase2 = 1.5f;
+        /// <summary>Velocidad del rayo de humo de su forma de Tezcatlipoca (el de Tezcatlipoca va a 14).</summary>
+        public const float VelocidadRayoTezcatlipoca = 11f;
         [Tooltip("Zona del Libro gigante: El Olvido pelea sobre él y no se baja (sus ataques sí llegan a toda la arena).")]
         public Bounds zonaLibro;
 
@@ -179,9 +181,19 @@ namespace Unit404.Integrante3.Jefes
                         Peligro(new Vector3(PosJugador.x, SueloBajo(PosJugador) + 0.6f, 0f), new Vector3(3f, 1.2f, arenaMedioZ * 2f), 0.1f, 0.4f, ColorCronos);
                     yield return Esperar(1.5f / r);
                     break;
-                case "Chiyou":         // combinación de tajo, hachazo y embestida
+                case "Chiyou":         // tajo, hachazo y embestida: salta del Libro hacia el robot (como la picada de Camazotz) y vuelve
                     string[] golpes = { "Tajo", "Hachazo", "Embestida" };
-                    for (int i = 0; i < 3; i++) { MirarJugador(); Animar("Ataque"); Animar(golpes[i]); yield return Esperar(0.35f / r); yield return Carga(DentroDeArena(Vector3.MoveTowards(transform.position, new Vector3(PosJugador.x, suelo, PosJugador.z), 4f)), 10f * r); }
+                    for (int i = 0; i < 3; i++)
+                    {
+                        MirarJugador(); Animar("Ataque"); Animar(golpes[i]);
+                        yield return Esperar(0.35f / r);
+                        Vector3 robot = PosJugador; robot.y = transform.position.y;
+                        Vector3 golpe = EnLaArena(Vector3.MoveTowards(transform.position, robot, 7f));   // la arena entera, no solo el Libro
+                        golpe.y = SueloBajo(golpe);
+                        yield return CargaAerea(golpe, 11f * r);
+                    }
+                    yield return Esperar(0.3f / r);
+                    yield return VolverAlLibro(10f * r);
                     break;
                 case "Camazotz":       // picada y chillido: la picada sale del Libro y llega al robot esté donde esté
                     Animar("Picada");
@@ -195,8 +207,14 @@ namespace Unit404.Integrante3.Jefes
                     yield return Esperar(0.6f / r);
                     yield return VolverAlLibro(10f * r);
                     break;
-                case "Tezcatlipoca":   // rayos de humo
-                    for (int i = 0; i < 3; i++) { MirarJugador(); Animar("RayoHumo"); yield return Esperar(0.4f / r); Vestir(Proyectil(boca, (PosJugador + Vector3.up * 0.5f - boca).normalized * 14f * r, 0.5f, ColorTezcatlipoca), TintaAtaques.Tipo.Humo, ColorTezcatlipoca); }
+                case "Tezcatlipoca":   // rayos de humo: algo más lentos que los del original (14 m/s) y sin acelerar en la fase 2
+                    for (int i = 0; i < 3; i++)
+                    {
+                        MirarJugador(); Animar("RayoHumo");
+                        yield return Esperar(0.5f / r);
+                        Vestir(Proyectil(boca, (PosJugador + Vector3.up * 0.5f - boca).normalized * VelocidadRayoTezcatlipoca, 0.4f, ColorTezcatlipoca), TintaAtaques.Tipo.Humo, ColorTezcatlipoca);
+                        yield return Esperar(0.35f / r);
+                    }
                     break;
                 default:               // Supay: bolas de fuego y lluvia de rocas
                     Animar("Llamarada");

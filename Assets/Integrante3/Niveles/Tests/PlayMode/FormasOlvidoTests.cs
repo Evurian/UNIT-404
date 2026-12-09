@@ -57,6 +57,16 @@ namespace Unit404.Integrante3.Tests
                 modelo.SetActive(true);
                 yield return null;
                 foreach (var e in estados[g]) Assert.IsTrue(anim.HasState(0, Animator.StringToHash(e)), g + " sin el clip " + e);
+                anim.Play("Idle", 0, 0f);
+                for (int i = 0; i < 5; i++) yield return null;
+                float pie = float.MaxValue;                          // de pie sobre el Libro en su Idle, ni flotando ni hundido
+                foreach (var smr in modelo.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    var m = new Mesh(); smr.BakeMesh(m, true);
+                    foreach (var v in m.vertices) pie = Mathf.Min(pie, smr.transform.TransformPoint(v).y);
+                    Object.Destroy(m);
+                }
+                Assert.AreEqual(jefe.transform.position.y, pie, 0.3f, g + " no pisa el Libro en su Idle");
                 modelo.SetActive(false);
             }
         }
@@ -88,6 +98,49 @@ namespace Unit404.Integrante3.Tests
             Vector3 d = ola.transform.position - antes; d.y = 0f;
             Assert.Greater(d.magnitude, 2f, "la ola no avanza");
             Assert.Greater(Vector3.Dot(d.normalized, (jugador.transform.position - jefe.transform.position).normalized), 0.5f, "la ola no va hacia el robot");
+        }
+
+        [UnityTest]
+        public IEnumerator Chiyou_SaleDelLibroHastaElRobotYVuelve()
+        {
+            yield return Cargar();
+            var jugador = GameObject.FindWithTag("Player");
+            jugador.GetComponent<Rigidbody>().isKinematic = true;
+            foreach (var c in jugador.GetComponentsInChildren<Collider>()) c.enabled = false;
+            jugador.transform.position = new Vector3(131f, 0.6f, 3f);   // en el suelo de la arena, fuera del Libro
+            var jefe = Jefe();
+            var libro = (Bounds)T("JefeOlvido").GetField("zonaLibro").GetValue(jefe);
+            jefe.StartCoroutine((IEnumerator)T("JefeOlvido").GetMethod("AtaqueDe", Privado).Invoke(jefe, new object[] { "Chiyou", 1f }));
+            float cerca = float.MaxValue, salio = 0f;
+            for (float t = 0f; t < 9f; t += Time.deltaTime)
+            {
+                yield return null;
+                Vector3 p = jefe.transform.position;
+                salio = Mathf.Max(salio, libro.min.x - p.x);
+                cerca = Mathf.Min(cerca, new Vector2(p.x - 131f, p.z - 3f).magnitude);
+            }
+            Assert.Greater(salio, 2f, "Chiyou no sale del Libro");
+            Assert.Less(cerca, 2.5f, "Chiyou no llega al robot");
+            Vector3 fin = jefe.transform.position;
+            Assert.IsTrue(fin.x >= libro.min.x - 0.1f && fin.x <= libro.max.x + 0.1f, "no vuelve al Libro");
+        }
+
+        [UnityTest]
+        public IEnumerator Tezcatlipoca_RayoMasLentoYFinoQueElOriginal()
+        {
+            yield return Cargar();
+            var jefe = Jefe();
+            jefe.StartCoroutine((IEnumerator)T("JefeOlvido").GetMethod("AtaqueDe", Privado).Invoke(jefe, new object[] { "Tezcatlipoca", 1.5f }));   // ritmo de la fase 2
+            Component rayo = null;
+            for (float t = 0f; t < 2f && rayo == null; t += Time.deltaTime)
+            {
+                yield return null;
+                rayo = Object.FindFirstObjectByType(T("ProyectilJefe")) as Component;
+            }
+            Assert.IsNotNull(rayo, "no lanza el rayo");
+            var vel = (Vector3)T("ProyectilJefe").GetField("velocidad").GetValue(rayo);
+            Assert.Less(vel.magnitude, 14f, "el rayo va tan rápido o más que el de Tezcatlipoca (14 m/s)");
+            Assert.Less(rayo.transform.localScale.x, 0.5f, "el rayo es más grueso que el del original");
         }
 
         [UnityTest]

@@ -147,8 +147,8 @@ namespace Unit404.Integrante3.Jefes
                     Rastro(padre, new Color(color.r * 0.45f, color.g * 0.45f, color.b * 0.45f, 0.4f), tam * 0.4f, tam * 0.8f, 0.5f, 0.8f, 4f, false, -0.15f);
                     break;
                 case Tipo.Humo:        // rayo: estela de humo morado larga y un destello estirado
-                    Nucleo(padre, color, tam * 2.4f, 1.6f);
-                    Rastro(padre, Color.Lerp(Tinta, color, 0.25f), tam * 0.7f, tam * 1.2f, 0.35f, 0.6f, 30f, false);
+                    Nucleo(padre, color, tam * 1.5f, 1.3f);
+                    Rastro(padre, Color.Lerp(Tinta, color, 0.25f), tam * 0.5f, tam * 0.9f, 0.3f, 0.5f, 30f, false);
                     Rayo(padre, color, tam);
                     break;
                 case Tipo.Roca:        // roca de tinta cayendo con llamas de tinta y humo negro
@@ -350,12 +350,12 @@ namespace Unit404.Integrante3.Jefes
             var ps = Sistema("Rayo", padre, materialBrillo, 60);
             var m = ps.main;
             m.startLifetime = 0.22f;
-            m.startSize = tam * 1.1f;
-            m.startColor = new Color(color.r, color.g, color.b, 1f) * 1.4f;
+            m.startSize = tam * 0.8f;
+            m.startColor = new Color(color.r, color.g, color.b, 1f) * 1.3f;
             var e = ps.emission; e.rateOverTime = 0f; e.rateOverDistance = 14f;
             var vel = ps.inheritVelocity; vel.enabled = true; vel.mode = ParticleSystemInheritVelocityMode.Initial; vel.curve = 0.35f;
             var r = ps.GetComponent<ParticleSystemRenderer>();
-            r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = 0.18f; r.lengthScale = 2f;
+            r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = 0.14f; r.lengthScale = 1.6f;
             var rot = ps.rotationOverLifetime; rot.enabled = false;
         }
 
