@@ -165,7 +165,7 @@ namespace Unit404.Integrante3.Herramientas
             {
                 float x = 84f + i * 6f, z = i % 2 == 0 ? -2.5f : 2.5f;
                 Solido(r, "Puesto_" + (i + 1), x, 0.75f, 3f, 1.5f, Madera, z, 2.5f);
-                Guardia(r, "Comerciante_" + (i + 1), new Vector3(x, 1.5f, -z));
+                Guardia(r, (i % 2 == 0 ? "Guerrero_Aguila_" : "Guerrero_Jaguar_") + (i + 1), new Vector3(x, 1.5f, -z));   // guerreros águila y jaguar vigilan el mercado
             }
             Contaminacion(r, "Humo_Copal_1", new Vector3(92f, 2f, 0f), new Vector3(6f, 4f, Fondo));
             Contaminacion(r, "Humo_Copal_2", new Vector3(110f, 2f, 0f), new Vector3(6f, 4f, Fondo));
@@ -409,6 +409,7 @@ namespace Unit404.Integrante3.Herramientas
             Props(nombre.Substring(nombre.IndexOf('_') + 1));
             Vestir(nombre.Substring(nombre.IndexOf('_') + 1));
             Elementos(nombre.Substring(nombre.IndexOf('_') + 1));
+            CrearEnemigos.Insertar(nivel);          // personajes, visión y EnemigoHumano en las cápsulas Observador
             Paisaje(nombre.Substring(nombre.IndexOf('_') + 1));
             VidaAmbiente(nombre.Substring(nombre.IndexOf('_') + 1));
             DetallesSuelo(nombre.Substring(nombre.IndexOf('_') + 1));
