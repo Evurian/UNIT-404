@@ -9,7 +9,7 @@ namespace Unit404.Integrante3.Tests
 {
     /// <summary>
     /// Ojos de tinta del nivel 8: patrullan junto a la estantería (se desplazan en X), al atacar escupen una gota de tinta
-    /// (ráfaga de chorros de tinta de El Olvido) que va hacia el robot y es un proyectil enemigo, y con daño se encogen y dejan de vigilar.
+    /// (un chorro de tinta de El Olvido) que va hacia el robot y es un proyectil enemigo, y con daño se encogen y dejan de vigilar.
     /// </summary>
     public class OjoTintaTests
     {
@@ -59,7 +59,7 @@ namespace Unit404.Integrante3.Tests
             Assert.Greater(Vector3.Dot(vel.normalized, hacia), 0.85f, "la gota no va hacia el robot");
             Assert.IsNotNull(GameObject.Find("Tinta_Chorro"), "no es un chorro de tinta de El Olvido");
             yield return new WaitForSeconds(0.5f);
-            Assert.GreaterOrEqual(Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(x => x.name == "GotaTinta"), 2, "no es una ráfaga");
+            Assert.LessOrEqual(Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(x => x.name == "GotaTinta"), 1, "debe lanzar un solo chorro");
         }
 
         [UnityTest]
