@@ -26,6 +26,12 @@ namespace Unit404.Integrante3
         [Tooltip("Grados que la mirada barre a cada lado mientras patrulla.")]
         public float barrido = 28f;
         public float periodoBarrido = 5f;
+        [Tooltip("Cada ojo varía al empezar su ritmo, giros, alturas y mirada en este tanto por uno (0 = todos iguales).")]
+        [Range(0f, 0.5f)] public float variacion = 0.3f;
+        [Tooltip("Metros por delante a los que mira el suelo del pasillo mientras patrulla.")]
+        public float miraAdelante = 3.5f;
+        [Tooltip("Sube y baja mientras patrulla (metros).")]
+        public float vaiven = 0.5f;
 
         [Header("Ataque")]
         public float carga = 0.7f;
@@ -55,7 +61,7 @@ namespace Unit404.Integrante3
         Quaternion visionBase;
         Transform vision, jugador;
         int sentido = -1;                  // -1: patrulla hacia -X (mirando hacia donde llega el robot)
-        float reloj, fase, ultimaVezVisto = -99f, buscarJugador, aturdidoHasta;
+        float reloj, fase, ultimaVezVisto = -99f, buscarJugador, aturdidoHasta, pausaGiro, faseVaiven, ritmoVaiven, alturaBase;
         int restantes;
 
         void Awake()
@@ -63,6 +69,20 @@ namespace Unit404.Integrante3
             Vida = vidaMaxima;
             origen = transform.position;
             fase = Random.value * 10f;
+            // que no vayan al compás: cada ojo con su rango, velocidad, giro, barrido y punto de partida
+            float v = variacion;
+            rangoPatrulla *= Random.Range(1f - v, 1f + v);
+            velocidadPatrulla *= Random.Range(1f - v, 1f + v);
+            velocidadGiro *= Random.Range(1f - v, 1f + v);
+            periodoBarrido *= Random.Range(1f - v, 1f + v);
+            barrido *= Random.Range(1f - v, 1f + v);
+            miraAdelante *= Random.Range(1f - v, 1f + v);
+            if (Random.value < 0.5f) sentido = 1;
+            origen.x -= sentido * Random.Range(-0.6f, 0.6f) * rangoPatrulla;          // no empieza en el centro de su tramo
+            alturaBase = origen.y;
+            faseVaiven = Random.value * Mathf.PI * 2f;
+            ritmoVaiven = Random.Range(0.25f, 0.45f);
+            vaiven *= Random.Range(0.6f, 1.4f);
             if (observador != null) { vision = observador.transform; visionBase = vision.localRotation; }
             if (personaje != null) escalaPersonaje = personaje.localScale;
             if (efectos == null) efectos = FindFirstObjectByType<Jefes.TintaAtaques>();
@@ -85,7 +105,8 @@ namespace Unit404.Integrante3
                     break;
                 case Estado.Gira:
                     if (viendo) { Atacar(jugador); break; }
-                    if (GirarHacia(RotacionMirando(Vector3.right * sentido), dt)) Cambiar(Estado.Patrulla);
+                    MirarPasillo(Vector3.right * sentido);
+                    if (GirarHacia(RotacionMirando(Vector3.right * sentido), dt) && reloj >= pausaGiro) Cambiar(Estado.Patrulla);
                     break;
                 case Estado.Carga:
                     MirarA(jugador, dt);
@@ -103,7 +124,9 @@ namespace Unit404.Integrante3
                     if (Time.time >= aturdidoHasta) Cambiar(Estado.Gira);
                     break;
             }
-            if (vision != null && EstadoActual != Estado.Patrulla)
+            if (vision != null && (EstadoActual == Estado.Carga || EstadoActual == Estado.Espera) && jugador != null)
+                vision.rotation = Quaternion.Slerp(vision.rotation, Quaternion.LookRotation(jugador.position - vision.position), 1f - Mathf.Exp(-8f * dt));   // no lo pierde de vista
+            else if (vision != null && EstadoActual == Estado.Aturdido)
                 vision.localRotation = Quaternion.Slerp(vision.localRotation, visionBase, 1f - Mathf.Exp(-6f * dt));
         }
 
@@ -115,14 +138,25 @@ namespace Unit404.Integrante3
             Vector3 dir = Vector3.right * sentido;
             float meta = origen.x + sentido * rangoPatrulla;
             bool llego = sentido < 0 ? transform.position.x <= meta : transform.position.x >= meta;
-            if (llego || !Libre(dir)) { sentido = -sentido; Cambiar(Estado.Gira); return; }
+            if (llego || !Libre(dir)) { sentido = -sentido; pausaGiro = Random.Range(0.2f, 1.4f); Cambiar(Estado.Gira); return; }
             GirarHacia(RotacionMirando(dir), dt);
-            transform.position += dir * velocidadPatrulla * dt;
-            if (vision != null)
-            {
-                float t = (Time.time + fase) * Mathf.PI * 2f / periodoBarrido;
-                vision.localRotation = visionBase * Quaternion.Euler(-6f + Mathf.Sin(t * 0.5f) * 10f, Mathf.Sin(t) * barrido, 0f);
-            }
+            Vector3 p = transform.position + dir * velocidadPatrulla * dt;
+            p.y = alturaBase + Mathf.Sin((Time.time * ritmoVaiven) * Mathf.PI * 2f + faseVaiven) * vaiven;   // sube y baja a su ritmo
+            transform.position = p;
+            MirarPasillo(dir);
+        }
+
+        // La mirada baja hacia el suelo del pasillo, un poco por delante, y barre a los lados: lo ve aunque pase por debajo.
+        void MirarPasillo(Vector3 dir)
+        {
+            if (vision == null) return;
+            float t = (Time.time + fase) * Mathf.PI * 2f / periodoBarrido;
+            Vector3 suelo = new Vector3(transform.position.x + dir.x * miraAdelante, origen.y - 4.5f, 0f);
+            suelo.y = Mathf.Min(suelo.y, 0.8f);
+            Vector3 mirar = suelo - vision.position;
+            if (mirar.sqrMagnitude < 0.01f) return;
+            vision.rotation = Quaternion.AngleAxis(Mathf.Sin(t) * barrido, Vector3.up) * Quaternion.LookRotation(mirar)
+                              * Quaternion.Euler(Mathf.Sin(t * 0.5f + fase) * 8f, 0f, 0f);
         }
 
         // El modelo y la visión miran hacia -X local: esta rotación pone ese frente en 'dir'.

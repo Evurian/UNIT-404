@@ -376,8 +376,8 @@ namespace Unit404.Integrante3.Herramientas
             vision.transform.localScale = inversa;
             vision.AddComponent<SphereCollider>().isTrigger = true;
             var obs = vision.AddComponent<Observador>();
-            obs.alcance = 7f;
-            obs.anguloVision = 70f;
+            obs.alcance = ojo ? 9f : 7f;                          // los ojos vigilan desde lo alto: miran hacia el pasillo
+            obs.anguloVision = ojo ? 80f : 70f;
             obs.conoVertical = true;
             vision.GetComponent<SphereCollider>().radius = CrearObservadores.RadioGuardado;
             p.GetComponent<ObservadorVisual>().observador = obs;
