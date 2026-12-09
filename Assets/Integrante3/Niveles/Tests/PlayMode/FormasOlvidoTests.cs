@@ -232,6 +232,64 @@ namespace Unit404.Integrante3.Tests
         }
 
         [UnityTest]
+        public IEnumerator FormaReal_PaginasOrbitanElNucleoLateYLaMareaCruzaLaArena()
+        {
+            yield return Cargar();
+            var jugador = GameObject.FindWithTag("Player");
+            jugador.GetComponent<Rigidbody>().isKinematic = true;
+            foreach (var c in jugador.GetComponentsInChildren<Collider>()) c.enabled = false;
+            jugador.transform.position = new Vector3(112f, 1f, 2f);   // fuera de la arena: que el jefe no empiece su propio combate
+            var tipoCamara = System.Type.GetType("CameraFollow, Assembly-CSharp");
+            var camara = Object.FindFirstObjectByType(tipoCamara);
+            var escala = tipoCamara.GetField("distanceScale3D");
+            float antes = (float)escala.GetValue(camara);
+
+            var jefe = Jefe();
+            var formaReal = (GameObject)T("JefeOlvido").GetField("formaReal").GetValue(jefe);
+            float alto = (float)T("JefeOlvido").GetField("altoFormaReal").GetValue(jefe);
+            jefe.StartCoroutine((IEnumerator)T("JefeOlvido").GetMethod("TurnoFormaReal", Privado).Invoke(jefe, null));
+            for (float t = 0f; t < 5f && !formaReal.activeSelf; t += Time.deltaTime) yield return null;
+            yield return new WaitForSeconds(1.8f);                  // ya ha subido del Libro
+
+            var presencia = formaReal.GetComponent(T("PresenciaFormaReal"));
+            Assert.IsNotNull(presencia, "la forma real no tiene páginas ni núcleo vivos");
+            var paginas = ((System.Collections.IEnumerable)T("PresenciaFormaReal").GetProperty("Paginas").GetValue(presencia)).Cast<Transform>().ToArray();
+            Assert.GreaterOrEqual(paginas.Length, 10, "pocas páginas a su alrededor");
+            Vector3 centro = jefe.transform.position;
+            var antesPos = paginas.Select(p => p.position).ToArray();
+            foreach (var p in paginas)
+            {
+                Vector3 d = p.position - centro;
+                Assert.IsTrue(p.gameObject.activeInHierarchy, "una página no se ve");
+                Assert.That(new Vector2(d.x, d.z).magnitude, Is.InRange(2.5f, 7f), "página fuera de la órbita");
+                Assert.That(d.y, Is.InRange(1f, alto + 1.5f), "página a una altura rara");
+                Assert.IsNotNull(p.GetComponent<Renderer>().sharedMaterial, "página sin material");
+            }
+
+            var luz = (Light)T("PresenciaFormaReal").GetProperty("Luz").GetValue(presencia);
+            float min = float.MaxValue, max = 0f;
+            for (float t = 0f; t < 1.4f; t += Time.deltaTime) { min = Mathf.Min(min, luz.intensity); max = Mathf.Max(max, luz.intensity); yield return null; }
+            Assert.IsTrue(luz.enabled && luz.gameObject.activeInHierarchy, "el núcleo no da luz");
+            Assert.Greater(max - min, 1f, "el núcleo no late");
+            int movidas = paginas.Where((p, i) => Vector3.Distance(p.position, antesPos[i]) > 0.3f).Count();
+            Assert.Greater(movidas, paginas.Length * 3 / 4, "las páginas no orbitan");
+            if (antes < 0.99f) Assert.Greater((float)escala.GetValue(camara), antes + 0.05f, "la cámara no se aleja de la forma real");
+
+            GameObject ola = null;
+            for (float t = 0f; t < 8f && ola == null; t += Time.deltaTime) { yield return null; ola = GameObject.Find("Ola_Tinta"); }
+            Assert.IsNotNull(ola, "no hay marea de tinta");
+            float ancho = (float)T("JefeOlvido").GetProperty("AnchoMarea").GetValue(jefe);
+            Assert.GreaterOrEqual(ancho, 12f);
+            Assert.GreaterOrEqual(ola.GetComponent<BoxCollider>().size.x, ancho - 0.1f, "la marea no cubre la arena de lado a lado");
+            Vector3 hacia = ola.transform.forward;
+            Assert.Greater(hacia.x * (112f - jefe.transform.position.x), 0f, "la marea no va hacia el robot");
+
+            Object.Destroy(jefe.gameObject);                          // al irse, la cámara vuelve a su distancia
+            yield return null;
+            Assert.AreEqual(antes, (float)escala.GetValue(camara), 0.001f, "la cámara se queda lejos");
+        }
+
+        [UnityTest]
         public IEnumerator Charco_QuedaEnElSueloNoEncimaDelRobot()
         {
             yield return Cargar();

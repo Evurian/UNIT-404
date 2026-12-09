@@ -264,7 +264,7 @@ namespace Unit404.Integrante3.Jefes
         static Mesh mallaPagina;
         // Hoja algo curvada (no un plano rígido), 4x4 vértices con un arco a lo ancho. Dos caras con vértices propios y
         // normales opuestas, separadas 2 mm (si compartieran vértices las normales se anularían y se vería negra).
-        static Mesh MallaPagina()
+        internal static Mesh MallaPagina()
         {
             if (mallaPagina != null) return mallaPagina;
             const int n = 4, por = (n + 1) * (n + 1);

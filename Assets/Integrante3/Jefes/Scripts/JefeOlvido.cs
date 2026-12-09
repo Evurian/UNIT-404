@@ -66,6 +66,9 @@ namespace Unit404.Integrante3.Jefes
         bool hundido;
         Vector3 baseFormaReal;
         GameObject actual;
+        PresenciaFormaReal presencia;
+        CameraFollow camara;
+        float escalaCamara = -1f;
 
         protected override string Prefijo => prefijo;
 
@@ -77,7 +80,16 @@ namespace Unit404.Integrante3.Jefes
             if (cuerpo != null) { altoBase = cuerpo.height; radioBase = cuerpo.radius; }
             foreach (var f in formas)
                 if (f.modelo != null) { f.animador = f.modelo.GetComponentInChildren<Animator>(); f.modelo.SetActive(false); }
-            if (formaReal != null) { baseFormaReal = formaReal.transform.localPosition; formaReal.SetActive(false); }
+            if (formaReal != null)
+            {
+                baseFormaReal = formaReal.transform.localPosition;
+                formaReal.SetActive(false);                           // antes de añadir la presencia: su Awake espera a que salga
+                presencia = formaReal.GetComponent<PresenciaFormaReal>();
+                if (presencia == null) presencia = formaReal.AddComponent<PresenciaFormaReal>();
+                presencia.alto = altoFormaReal;
+                presencia.colorNucleo = Color.Lerp(ColorNucleo, Color.white, 0.25f);
+                if (efectos != null) presencia.materialPagina = efectos.materialPagina;
+            }
             Mostrar(masa, animadorMasa, "OLV_Masa_");
         }
 
@@ -262,12 +274,49 @@ namespace Unit404.Integrante3.Jefes
             }
             yield return Esperar(1.2f);
 
+            yield return Marea();
+
             Animar("Pulso");
             yield return Esperar(0.8f);
             borrado = Mathf.Min(1f, borrado + pasoBorrado);   // BorradoInterfaz quita las piezas de una en una
             OnBorrarInterfaz?.Invoke(borrado);
+            if (presencia != null) presencia.Pulso();
             Empujar(transform.position, 8f, 10f);
+            if (presencia != null) presencia.Expuesto(true);
             yield return VentanaDeCastigo(ventanaNucleo);          // el núcleo queda al descubierto tras el pulso
+            if (presencia != null) presencia.Expuesto(false);
+        }
+
+        /// <summary>Ancho de la marea de tinta: toda la arena de lado a lado.</summary>
+        public float AnchoMarea => arenaMedioZ * 2f;
+
+        // Marea de tinta: golpea el Libro y dos olas que cubren la arena de lado a lado salen hacia el robot, una tras otra;
+        // no hay hueco para rodearlas: hay que saltarlas o volar por encima.
+        IEnumerator Marea()
+        {
+            MirarJugador();
+            Animar("Golpe");
+            yield return Esperar(0.5f);
+            float lado = PosJugador.x >= transform.position.x ? 1f : -1f;
+            float borde = lado > 0f ? arenaFinX : arenaInicioX;
+            for (int i = 0; i < 2; i++)
+            {
+                Vector3 desde = new Vector3(transform.position.x + lado * 2.5f, 0f, 0f);
+                desde.y = SueloBajo(desde + Vector3.up * 10f);
+                float alcance = Mathf.Abs(borde - desde.x);
+                if (efectos != null) efectos.Ola(desde, Vector3.right * lado, AnchoMarea, alcance, 7.5f, ColorNucleo);
+                else Peligro(desde + Vector3.right * lado * alcance / 2f, new Vector3(alcance, 1f, AnchoMarea), 0.8f, 0.6f, ColorNucleo);
+                yield return Esperar(1.3f);
+            }
+            yield return Esperar(0.6f);
+        }
+
+        void AlejarCamara(bool alejar)
+        {
+            if (camara == null) camara = FindFirstObjectByType<CameraFollow>();
+            if (camara == null) return;
+            if (alejar && escalaCamara < 0f) { escalaCamara = camara.distanceScale3D; camara.distanceScale3D = Mathf.Min(1f, escalaCamara * 1.25f); }
+            else if (!alejar && escalaCamara >= 0f) { camara.distanceScale3D = escalaCamara; escalaCamara = -1f; }
         }
 
         void Vestir(ProyectilJefe p, TintaAtaques.Tipo tipo, Color color)
@@ -316,6 +365,7 @@ namespace Unit404.Integrante3.Jefes
             transform.SetPositionAndRotation(posicionInicial, rotacionInicial);
             Mostrar(formaReal, animadorForma, "OLV_Forma_");
             Animar("Reposo");
+            AlejarCamara(true);                                      // la forma real es enorme: la cámara se aleja un poco
             var t = formaReal.GetComponent<TintaOlvido>();
             if (t != null) { t.Fijar(1f); t.Formar(SubidaFormaReal); }
             Transform m = formaReal.transform;
@@ -337,15 +387,23 @@ namespace Unit404.Integrante3.Jefes
             indice = 0;
             hundido = false;
             if (formaReal != null) formaReal.transform.localPosition = baseFormaReal;
+            if (presencia != null) presencia.Expuesto(false);
+            AlejarCamara(false);
             if (borrado > 0f) { borrado = 0f; OnBorrarInterfaz?.Invoke(0f); }
             Mostrar(masa, animadorMasa, "OLV_Masa_");
         }
 
         protected override void AlReiniciar() => Restaurar();
+        void OnDestroy()
+        {
+            if (escalaCamara >= 0f && camara != null) camara.distanceScale3D = escalaCamara;
+        }
+
         protected override void AlMorir()
         {
             borrado = 0f;
             OnBorrarInterfaz?.Invoke(0f);                          // al vencerlo la interfaz vuelve
+            AlejarCamara(false);
         }
     }
 }
