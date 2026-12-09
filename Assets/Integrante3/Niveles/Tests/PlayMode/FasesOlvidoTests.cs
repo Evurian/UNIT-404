@@ -44,15 +44,18 @@ namespace Unit404.Integrante3.Tests
             Assert.AreEqual(3, (int)Base.GetProperty("Fase").GetValue(jefe));
 
             var formaReal = (GameObject)jefe.GetType().GetField("formaReal").GetValue(jefe);
-            bool volvio = false;
+            var masa = (GameObject)jefe.GetType().GetField("masa").GetValue(jefe);
+            bool volvio = false, masaEnElCentro = false;
             for (float t = 0f; t < 12f && !volvio; t += Time.deltaTime)
             {
                 Vector3 d = jefeGo.transform.position - inicio; d.y = 0f;
                 volvio = d.magnitude < 0.3f && formaReal.activeSelf;
+                masaEnElCentro |= d.magnitude < 0.3f && masa.activeSelf;
                 yield return null;
             }
             Assert.IsTrue(volvio, "en la fase 3 El Olvido vuelve al centro del Libro con su forma real");
-            yield return new WaitForSeconds(1f);
+            for (float t = 0f; t < 2f; t += Time.deltaTime) { masaEnElCentro |= masa.activeSelf; yield return null; }
+            Assert.IsFalse(masaEnElCentro, "surge en el centro como masa en vez de directamente con su forma real");
             float pie = float.MaxValue;   // su punto más bajo, con la pose de la animación
             foreach (var smr in formaReal.GetComponentsInChildren<SkinnedMeshRenderer>())
             {

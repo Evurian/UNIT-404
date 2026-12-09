@@ -61,6 +61,8 @@ namespace Unit404.Integrante3.Jefes
         string prefijo = "OLV_Masa_";
         int indice;
         float borrado;
+        bool hundido;
+        Vector3 baseFormaReal;
         GameObject actual;
 
         protected override string Prefijo => prefijo;
@@ -73,7 +75,7 @@ namespace Unit404.Integrante3.Jefes
             if (cuerpo != null) { altoBase = cuerpo.height; radioBase = cuerpo.radius; }
             foreach (var f in formas)
                 if (f.modelo != null) { f.animador = f.modelo.GetComponentInChildren<Animator>(); f.modelo.SetActive(false); }
-            if (formaReal != null) formaReal.SetActive(false);
+            if (formaReal != null) { baseFormaReal = formaReal.transform.localPosition; formaReal.SetActive(false); }
             Mostrar(masa, animadorMasa, "OLV_Masa_");
         }
 
@@ -95,6 +97,7 @@ namespace Unit404.Integrante3.Jefes
             indice++;
             float rapidez = fase == 2 ? velocidadFase2 : 1f;
 
+            hundido = false;
             yield return CambiarA(f);
             yield return AtaqueDe(f.guardian, rapidez);
             yield return Esperar(0.8f / rapidez);
@@ -121,6 +124,7 @@ namespace Unit404.Integrante3.Jefes
             yield return VentanaDeCastigo(ventanaNucleo);
             Animar("Hundirse");
             yield return Esperar(0.5f);
+            hundido = true;                                          // bajo las páginas hasta su próxima forma
         }
 
         IEnumerator Derretir(GameObject modelo)
@@ -295,26 +299,42 @@ namespace Unit404.Integrante3.Jefes
             return float.IsNaN(y) ? suelo : y;
         }
 
-        // Se derrite en tinta, se hunde en las páginas, reaparece en el centro del Libro (donde empezó) y la forma real se
-        // vuelve a formar.
+        // Se hunde en las páginas donde esté (si no lo estaba ya) y surge en el centro del Libro directamente como su forma
+        // real: sube desde las páginas mientras la tinta se forma, sin pasar antes por la masa.
         IEnumerator VolverAlCentro()
         {
-            yield return Derretir(actual);
-            Mostrar(masa, animadorMasa, "OLV_Masa_");
-            Animar("Hundirse");
-            yield return Esperar(0.8f);
+            if (!hundido)
+            {
+                yield return Derretir(actual);
+                Mostrar(masa, animadorMasa, "OLV_Masa_");
+                Animar("Hundirse");
+                yield return Esperar(0.8f);
+            }
+            if (masa != null) masa.SetActive(false);
             transform.SetPositionAndRotation(posicionInicial, rotacionInicial);
-            Animar("Surgir");
-            yield return Esperar(0.8f);
             Mostrar(formaReal, animadorForma, "OLV_Forma_");
+            Animar("Reposo");
             var t = formaReal.GetComponent<TintaOlvido>();
-            if (t != null) t.Formar(1f);
-            yield return Esperar(1f);
+            if (t != null) { t.Fijar(1f); t.Formar(SubidaFormaReal); }
+            Transform m = formaReal.transform;
+            for (float s = 0f; s < SubidaFormaReal; s += LocalTime.Delta(transform.position))
+            {
+                float k = Mathf.SmoothStep(0f, 1f, s / SubidaFormaReal);
+                m.localPosition = baseFormaReal + Vector3.down * (altoFormaReal * 0.55f * (1f - k) / Mathf.Max(transform.lossyScale.y, 0.01f));
+                yield return null;
+            }
+            m.localPosition = baseFormaReal;
+            hundido = false;
+            yield return Esperar(0.3f);
         }
+
+        const float SubidaFormaReal = 1.6f;
 
         void Restaurar()
         {
             indice = 0;
+            hundido = false;
+            if (formaReal != null) formaReal.transform.localPosition = baseFormaReal;
             if (borrado > 0f) { borrado = 0f; OnBorrarInterfaz?.Invoke(0f); }
             Mostrar(masa, animadorMasa, "OLV_Masa_");
         }
