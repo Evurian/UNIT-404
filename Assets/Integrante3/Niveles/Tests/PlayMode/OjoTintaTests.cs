@@ -79,7 +79,7 @@ namespace Unit404.Integrante3.Tests
             var blanco = new GameObject("Blanco").transform;
             blanco.position = ojo.transform.position + new Vector3(-1f, -4.5f, -Mathf.Sign(ojo.transform.position.z) * 1.5f);
             Tipo.GetMethod("Atacar").Invoke(ojo, new object[] { blanco });
-            for (int i = 0; i < 30; i++)
+            for (float t = 0f; t < 0.8f; t += Time.deltaTime)     // en tiempo, no en fotogramas (en lote van muy deprisa)
             {
                 yield return null;
                 Assert.Less(Vector3.Angle(ojo.transform.up, Vector3.up), 1f, "el cuerpo de tinta se inclina hacia el robot");
