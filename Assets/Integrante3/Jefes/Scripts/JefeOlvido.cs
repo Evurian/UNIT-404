@@ -404,6 +404,7 @@ namespace Unit404.Integrante3.Jefes
             borrado = 0f;
             OnBorrarInterfaz?.Invoke(0f);                          // al vencerlo la interfaz vuelve
             AlejarCamara(false);
+            if (presencia != null) presencia.Soltar();             // las páginas caen y se desvanecen
         }
     }
 }

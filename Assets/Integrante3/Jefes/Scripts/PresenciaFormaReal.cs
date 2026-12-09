@@ -22,13 +22,17 @@ namespace Unit404.Integrante3.Jefes
         public float alto = 6.5f;
         public Material materialPagina;
 
-        class Hoja { public Transform t; public float radio, altura, fase, velocidad, aleteo; }
+        class Hoja { public Transform t; public float radio, altura, fase, velocidad, aleteo; public Vector3 deriva, escala; public float retraso; }
         readonly List<Hoja> hojas = new List<Hoja>();
         Transform nucleo, raiz;
         Vector3 escalaNucleo = Vector3.one;
         Light luz;
-        float latido, agitacion, destello;
+        float latido, agitacion, destello, soltada = -1f;
         bool expuesto;
+        const float DuracionCaida = 3.2f;
+
+        /// <summary>Si ya soltó las páginas (al morir El Olvido).</summary>
+        public bool Soltada => soltada >= 0f;
 
         /// <summary>Luz del núcleo (para las pruebas).</summary>
         public Light Luz => luz;
@@ -84,6 +88,26 @@ namespace Unit404.Integrante3.Jefes
             return null;
         }
 
+        void Caer(float dt)
+        {
+            soltada += dt;
+            float k = Mathf.Clamp01(soltada / DuracionCaida);
+            if (luz != null) luz.intensity = Mathf.Lerp(luz.intensity, 0f, 1f - Mathf.Exp(-2.5f * dt));
+            if (nucleo != null) nucleo.localScale = Vector3.Lerp(nucleo.localScale, escalaNucleo * 0.6f, 1f - Mathf.Exp(-2f * dt));
+            float t = Time.time;
+            foreach (var h in hojas)
+            {
+                if (h.t == null) continue;
+                float s = Mathf.Clamp01((soltada - h.retraso) / (DuracionCaida - 0.6f));
+                // cae como una hoja: baja despacio, se mece de lado a lado y da vueltas
+                Vector3 vaiven = new Vector3(Mathf.Cos(t * 2.4f + h.aleteo), 0f, Mathf.Sin(t * 1.9f + h.aleteo)) * 0.9f;
+                h.t.position += (h.deriva + vaiven) * dt;
+                h.t.rotation *= Quaternion.Euler(70f * dt, 110f * dt * Mathf.Sign(h.velocidad), 40f * Mathf.Sin(t * 3f + h.aleteo) * dt);
+                h.t.localScale = h.escala * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.35f, 1f, s)));
+            }
+            if (k >= 1f && raiz != null) raiz.gameObject.SetActive(false);
+        }
+
         void OnEnable() { if (raiz != null) raiz.gameObject.SetActive(true); }
         void OnDisable() { if (raiz != null) raiz.gameObject.SetActive(false); }
         void OnDestroy() { if (raiz != null) Destroy(raiz.gameObject); }
@@ -91,12 +115,31 @@ namespace Unit404.Integrante3.Jefes
         /// <summary>Ventana de castigo: el núcleo queda al descubierto, late deprisa y brilla más.</summary>
         public void Expuesto(bool si) => expuesto = si;
 
+        /// <summary>
+        /// Al morir El Olvido: las páginas dejan de orbitar y caen revoloteando despacio mientras se desvanecen (se encogen
+        /// hasta desaparecer); la luz del núcleo se apaga poco a poco.
+        /// </summary>
+        public void Soltar()
+        {
+            if (Soltada || raiz == null) return;
+            soltada = 0f;
+            expuesto = false;
+            foreach (var h in hojas)
+            {
+                h.escala = h.t.localScale;
+                Vector3 fuera = h.t.position - raiz.position; fuera.y = 0f;
+                h.deriva = fuera.normalized * Random.Range(0.3f, 0.8f) + Vector3.down * Random.Range(0.7f, 1.1f);
+                h.retraso = Random.Range(0f, 0.6f);
+            }
+        }
+
         /// <summary>Pulso del núcleo (borra la interfaz): destello fuerte y las páginas se agitan.</summary>
         public void Pulso() { destello = 1f; agitacion = 1f; }
 
         void LateUpdate()
         {
             float dt = LocalTime.Delta(transform.position);
+            if (Soltada) { Caer(dt); return; }
             raiz.position = transform.position;
             // doble latido: dos golpes seguidos y una pausa
             latido += dt * (expuesto ? 1.9f : 0.9f);

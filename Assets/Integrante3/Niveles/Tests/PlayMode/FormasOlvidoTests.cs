@@ -290,6 +290,36 @@ namespace Unit404.Integrante3.Tests
         }
 
         [UnityTest]
+        public IEnumerator FormaReal_AlMorirLasPaginasCaenYSeDesvanecen()
+        {
+            yield return Cargar();
+            var jugador = GameObject.FindWithTag("Player");
+            jugador.GetComponent<Rigidbody>().isKinematic = true;
+            foreach (var c in jugador.GetComponentsInChildren<Collider>()) c.enabled = false;
+            jugador.transform.position = new Vector3(112f, 1f, 2f);
+            var jefe = Jefe();
+            var formaReal = (GameObject)T("JefeOlvido").GetField("formaReal").GetValue(jefe);
+            jefe.StartCoroutine((IEnumerator)T("JefeOlvido").GetMethod("TurnoFormaReal", Privado).Invoke(jefe, null));
+            for (float t = 0f; t < 5f && !formaReal.activeSelf; t += Time.deltaTime) yield return null;
+            yield return new WaitForSeconds(1.8f);
+            var presencia = formaReal.GetComponent(T("PresenciaFormaReal"));
+            var paginas = ((System.Collections.IEnumerable)T("PresenciaFormaReal").GetProperty("Paginas").GetValue(presencia)).Cast<Transform>().ToArray();
+            float alturaAntes = paginas.Average(p => p.position.y);
+
+            // lo vence
+            var tipoBase = T("JefeBase");
+            tipoBase.GetProperty("Activo").SetValue(jefe, true);     // el robot está fuera de la arena: en juego ya estaría activo
+            tipoBase.GetMethod("DanoDirecto").Invoke(jefe, new object[] { (float)tipoBase.GetField("vidaMaxima").GetValue(jefe) * 2f });
+            yield return new WaitForSeconds(1.5f);
+            Assert.IsTrue((bool)T("PresenciaFormaReal").GetProperty("Soltada").GetValue(presencia), "las páginas no se sueltan al morir");
+            Assert.Less(paginas.Average(p => p.position.y), alturaAntes - 0.8f, "las páginas no caen");
+            yield return new WaitForSeconds(2.5f);
+            Assert.IsTrue(paginas.All(p => !p.gameObject.activeInHierarchy || p.localScale.magnitude < 0.05f), "siguen páginas flotando tras vencerlo");
+            var luz = (Light)T("PresenciaFormaReal").GetProperty("Luz").GetValue(presencia);
+            Assert.Less(luz.intensity, 1f, "el núcleo sigue brillando");
+        }
+
+        [UnityTest]
         public IEnumerator Charco_QuedaEnElSueloNoEncimaDelRobot()
         {
             yield return Cargar();
