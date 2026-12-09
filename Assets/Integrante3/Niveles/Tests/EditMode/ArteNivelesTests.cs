@@ -108,13 +108,23 @@ namespace Unit404.Integrante3.Tests
             foreach (var r in tiras)
                 Assert.IsTrue(r.bounds.min.z > borde || r.bounds.max.z < -borde, r.name + " invade el camino");
             if (!archivo) return;
-            var ecos = paisaje.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Eco_")).ToArray();
-            CollectionAssert.AreEquivalent(new[] { "Eco_Mesopotamia", "Eco_Egipto", "Eco_Grecia", "Eco_China", "Eco_Mayas", "Eco_Aztecas", "Eco_Incas" },
-                                           ecos.Select(r => r.name).ToArray(), "faltan ecos de alguna cultura");
-            foreach (var r in ecos)
+            var todo = paisaje.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Eco_")).ToArray();
+            var ecos = todo.Where(r => !r.name.StartsWith("Eco_Base_") && !r.name.StartsWith("Eco_Trozo_")).ToArray();
+            string[] culturas = { "Mesopotamia", "Egipto", "Grecia", "China", "Mayas", "Aztecas", "Incas" };
+            CollectionAssert.AreEquivalent(culturas.Select(c => "Eco_" + c).ToArray(), ecos.Select(r => r.name).ToArray(), "faltan ecos de alguna cultura");
+            foreach (var r in todo)
             {
                 Assert.AreEqual("UNIT404/Archivo/EcoBorrado", r.sharedMaterial.shader.name, r.name + " no está a medio borrar");
                 Assert.IsTrue(r.bounds.min.z > borde || r.bounds.max.z < -borde, r.name + " invade el camino");
+            }
+            foreach (string c in culturas)                     // cada mundo flota sobre su trozo de tierra arrancada
+            {
+                var eco = ecos.First(r => r.name == "Eco_" + c).bounds;
+                var isla = todo.FirstOrDefault(r => r.name == "Eco_Base_" + c);
+                Assert.IsNotNull(isla, "el eco de " + c + " no tiene base");
+                Assert.Less(Mathf.Abs(isla.bounds.max.y - eco.min.y), 1.5f, "la base de " + c + " no está pegada bajo su mundo");
+                Assert.Less(Mathf.Abs(isla.bounds.center.x - eco.center.x), eco.extents.x * 0.3f, "la base de " + c + " no está debajo");
+                Assert.GreaterOrEqual(todo.Count(r => r.name.StartsWith("Eco_Trozo_" + c + "_")), 5, c + ": sin trozos cayendo");
             }
         }
 

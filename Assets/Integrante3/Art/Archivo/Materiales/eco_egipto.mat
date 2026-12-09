@@ -35,10 +35,11 @@ Material:
     - _Luz: 0.35
     - _Mancha: 7
     - _Niebla: 0.45
+    - _Vetas: 0
     m_Colors:
     - _BrilloBorde: {r: 0.55, g: 0.25, b: 1.1, a: 1}
     - _ColorBorde: {r: 0.03, g: 0.02, b: 0.049999982, a: 1}
     - _Tinte: {r: 0.62, g: 0.58, b: 0.82, a: 1}
-    - _Tramo: {r: -37.318268, g: 59.57714, b: 35.737957, a: 23.427834}
+    - _Tramo: {r: -37.318268, g: 59.57714, b: 46.815014, a: 23.427834}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

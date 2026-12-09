@@ -1554,8 +1554,8 @@ namespace Unit404.Integrante3.Herramientas
                 go.transform.position = new Vector3(x, 0f, lado * (z0 + (i % 2) * 6f));
                 go.transform.rotation = (lado > 0 ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f)) * Quaternion.Euler(0f, 0f, (i % 2 == 0 ? 1f : -1f) * 3.5f);
                 if (lado * (go.GetComponent<Renderer>().bounds.center.z - go.transform.position.z) < 0f) go.transform.rotation *= Quaternion.Euler(0f, 180f, 0f);
-                var caja = go.GetComponent<Renderer>().bounds;     // flota sobre las estanterías, con la base apenas hundida
-                go.transform.position += Vector3.up * (techo - caja.size.y * (0.06f + (i % 3) * 0.05f) - caja.min.y);
+                var caja = go.GetComponent<Renderer>().bounds;     // flota entero sobre las estanterías
+                go.transform.position += Vector3.up * (techo + 6f + (i % 3) * 2.5f - caja.min.y);
 
                 string ruta = matDir + "/eco_" + cultura.ToLowerInvariant() + ".mat";
                 var mat = AssetDatabase.LoadAssetAtPath<Material>(ruta);
@@ -1572,7 +1572,80 @@ namespace Unit404.Integrante3.Herramientas
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     r.receiveShadows = false;
                 }
+
+                // la tierra que se llevó consigo: una isla de roca arrancada bajo el fragmento y trozos sueltos que caen
+                string rutaBase = matDir + "/eco_base_" + cultura.ToLowerInvariant() + ".mat";
+                var mb = AssetDatabase.LoadAssetAtPath<Material>(rutaBase);
+                if (mb == null) { mb = new Material(shader); AssetDatabase.CreateAsset(mb, rutaBase); }
+                mb.shader = shader;
+                mb.SetTexture("_BaseMap", null);
+                mb.SetColor("_Tinte", RocaEco[i]);
+                mb.SetFloat("_Desaturar", 0.3f);
+                mb.SetFloat("_Luz", 0.25f);
+                mb.SetFloat("_Vetas", 1f);
+                mb.SetVector("_Tramo", new Vector4(b.min.x, b.max.x, b.min.y, b.size.y));
+                mb.SetFloat("_Borrado", 0.62f + (i % 3) * 0.03f);
+                EditorUtility.SetDirty(mb);
+                var rnd = new System.Random(1000 + i * 77);
+                float hondo = 9f + (float)rnd.NextDouble() * 6f;
+                var isla = new GameObject("Eco_Base_" + cultura, typeof(MeshFilter), typeof(MeshRenderer));
+                isla.transform.SetParent(ecos, false);
+                isla.transform.position = new Vector3(b.center.x, b.min.y + 0.4f, b.center.z);
+                isla.GetComponent<MeshFilter>().sharedMesh = MallaIsla(b.extents.x * 0.92f, b.extents.z * 0.9f, hondo, rnd);
+                var ri = isla.GetComponent<MeshRenderer>();
+                ri.sharedMaterial = mb; ri.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; ri.receiveShadows = false;
+                for (int t2 = 0; t2 < 7; t2++)
+                {
+                    var trozo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    Object.DestroyImmediate(trozo.GetComponent<Collider>());
+                    trozo.name = "Eco_Trozo_" + cultura + "_" + (t2 + 1);
+                    trozo.transform.SetParent(ecos, false);
+                    float u = (float)rnd.NextDouble() * 2f - 1f, w = (float)rnd.NextDouble() * 2f - 1f;
+                    trozo.transform.position = isla.transform.position + new Vector3(u * b.extents.x * 0.45f, -hondo * (0.9f + (float)rnd.NextDouble() * 0.7f), w * b.extents.z * 0.4f);
+                    trozo.transform.rotation = Quaternion.Euler((float)rnd.NextDouble() * 360f, (float)rnd.NextDouble() * 360f, (float)rnd.NextDouble() * 360f);
+                    trozo.transform.localScale = Vector3.one * (0.8f + (float)rnd.NextDouble() * 2.2f);
+                    var rt = trozo.GetComponent<MeshRenderer>();
+                    rt.sharedMaterial = mb; rt.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; rt.receiveShadows = false;
+                }
             }
+        }
+
+        // Roca bajo cada eco, del color de la tierra de su cultura (barro, arena, mármol, loess, selva, chinampa, granito).
+        static readonly Color[] RocaEco =
+        {
+            new Color(0.34f, 0.26f, 0.21f), new Color(0.44f, 0.36f, 0.26f), new Color(0.40f, 0.39f, 0.40f), new Color(0.36f, 0.29f, 0.24f),
+            new Color(0.26f, 0.23f, 0.19f), new Color(0.29f, 0.26f, 0.22f), new Color(0.33f, 0.32f, 0.30f),
+        };
+
+        // Isla flotante: tapa plana (elipse de semiejes ax, az) y por debajo roca que se estrecha irregular hasta una punta.
+        static Mesh MallaIsla(float ax, float az, float hondo, System.Random rnd)
+        {
+            const int lados = 20, anillos = 5;
+            var v = new System.Collections.Generic.List<Vector3> { new Vector3(0f, 0.3f, 0f) };
+            var tri = new System.Collections.Generic.List<int>();
+            for (int j = 0; j <= anillos; j++)
+            {
+                float t = j / (float)anillos, f = 1f - Mathf.Pow(t, 0.8f) * 0.9f, y = -hondo * Mathf.Pow(t, 1.3f);
+                for (int s = 0; s < lados; s++)
+                {
+                    float a = s * Mathf.PI * 2f / lados, ruido = j == 0 ? 0.92f + (float)rnd.NextDouble() * 0.1f : 0.75f + (float)rnd.NextDouble() * 0.45f;
+                    v.Add(new Vector3(Mathf.Cos(a) * ax * f * ruido, y + (j == 0 ? 0f : ((float)rnd.NextDouble() - 0.5f) * hondo * 0.12f), Mathf.Sin(a) * az * f * ruido));
+                }
+            }
+            int punta = v.Count; v.Add(new Vector3(0f, -hondo * 1.1f, 0f));
+            for (int s = 0; s < lados; s++) { int n = (s + 1) % lados; tri.AddRange(new[] { 0, 1 + n, 1 + s }); }
+            for (int j = 0; j < anillos; j++)
+                for (int s = 0; s < lados; s++)
+                {
+                    int n = (s + 1) % lados, a0 = 1 + j * lados, a1 = 1 + (j + 1) * lados;
+                    tri.AddRange(new[] { a0 + s, a0 + n, a1 + n, a0 + s, a1 + n, a1 + s });
+                }
+            int ult = 1 + anillos * lados;
+            for (int s = 0; s < lados; s++) { int n = (s + 1) % lados; tri.AddRange(new[] { ult + s, ult + n, punta }); }
+            var m = new Mesh { name = "IslaEco" };
+            m.SetVertices(v); m.SetTriangles(tri, 0); m.RecalculateNormals(); m.RecalculateBounds();
+            m.SetUVs(0, v.Select(p => new Vector2(p.x * 0.1f, p.y * 0.1f)).ToList());
+            return m;
         }
 
         static Material MaterialKit(string cultura, string mapas)

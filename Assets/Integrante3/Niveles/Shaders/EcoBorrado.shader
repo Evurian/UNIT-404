@@ -11,6 +11,7 @@ Shader "UNIT404/Archivo/EcoBorrado"
         _Desaturar ("Desaturar", Range(0, 1)) = 0.65
         _Luz ("Brillo propio", Range(0, 1)) = 0.6
         _Niebla ("Cuánta bruma les afecta", Range(0, 1)) = 0.45
+        _Vetas ("Vetas y estratos de roca (bases)", Range(0, 1)) = 0
         _Borrado ("Cuánto queda (más = más entero)", Range(0, 1)) = 0.55
         _Mancha ("Tamaño de mancha (m)", Float) = 7
         _Tramo ("Tramo X del fragmento (x0, x1) y altura (y0, alto)", Vector) = (0, 60, 0, 30)
@@ -32,6 +33,7 @@ Shader "UNIT404/Archivo/EcoBorrado"
             half _Desaturar;
             half _Luz;
             half _Niebla;
+            half _Vetas;
             half _Borrado;
             float _Mancha;
             float4 _Tramo;
@@ -138,6 +140,9 @@ Shader "UNIT404/Archivo/EcoBorrado"
                 half3 alb = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
                 half gris = dot(alb, half3(0.299, 0.587, 0.114));
                 half3 recuerdo = lerp(alb, gris.xxx, _Desaturar) * _Tinte.rgb;
+                float3 p = i.positionWS;
+                half veta = 0.55 + 0.6 * Manchas(p / 1.7) + 0.18 * sin(p.y * 2.3 + Manchas(p / 6.0) * 6.0);   // grano y estratos
+                recuerdo *= lerp(1.0, veta, _Vetas);
                 Light luz = GetMainLight();
                 half difusa = saturate(dot(normalize(i.normalWS), luz.direction)) * 0.6 + 0.4;
                 half3 c = recuerdo * (difusa * luz.color * (1.0 - _Luz) + _Luz);
