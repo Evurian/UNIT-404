@@ -84,8 +84,17 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
     public Renderer cuerpo;
     public Color colorExpuesto = new Color(0.3f, 0.6f, 1f);
     public Color colorDano = Color.white;
+    [Header("Sonido (vacios = los de Resources/SonidosI2 por nombre, ver SonidosI2)")]
     public AudioClip sonidoGolpeRecibido;
     public AudioClip sonidoDerrota;
+    public AudioClip sonidoActivacion;        // el rugido al empezar la pelea
+    public AudioClip sonidoCambioFase;
+    public AudioClip sonidoQuebrado;
+    [Tooltip("Bucle de ambiente de la arena mientras dura la pelea.")]
+    public AudioClip ambienteArena;
+    [Range(0f, 1f)] public float volumenAmbiente = 0.55f;
+    [Tooltip("Prefijo de sus sonidos en la carpeta. Vacio = nombre de la clase (tiamat, apofis, cronos, chiyou).")]
+    public string claveSonido = "";
     [Tooltip("Segundos entre la derrota y que el jefe desaparezca (lo que dura la animacion de muerte).")]
     public float tiempoOcultarAlMorir = 1f;
 
@@ -138,6 +147,8 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
     float aturdibleDesde;           // Time.time a partir del cual se le puede aturdir otra vez
     AtaqueBase ataqueEnCurso;
     AtaqueBase ultimoAtaque;
+    SonidoBucle ambiente;
+    float siguienteSonidoGolpe;
     int indiceAtaque;
     int faseSiguiente = -1;
 
@@ -149,6 +160,7 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
         rb.interpolation = RigidbodyInterpolation.Interpolate;
 
         fuenteAudio = GetComponent<AudioSource>();
+        CargarSonidos();
         if (cuerpo == null) cuerpo = GetComponentInChildren<Renderer>();
         if (cuerpo != null) colorBase = cuerpo.material.color;
 
@@ -207,6 +219,8 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
         OnJefeActivado?.Invoke(this);
         OnVidaJefeCambiada?.Invoke(this, VidaNormalizada);
         OnFaseCambiada?.Invoke(this, FaseActual);
+        ReproducirSonido(sonidoActivacion);
+        if (ambiente != null) ambiente.Sonar(true);
         combate = StartCoroutine(Combate(pausaAlActivarse));
     }
 
@@ -260,6 +274,7 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
         FaseActual = 0;
         faseSiguiente = -1;
         Estado = EstadoJefe.Inactivo;
+        if (ambiente != null) ambiente.Sonar(false);
         rb.position = posicionInicial;
         rb.rotation = rotacionInicial;
         transform.SetPositionAndRotation(posicionInicial, rotacionInicial);
@@ -280,7 +295,12 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
         else if (Expuesto) cantidad *= danoExpuesto;
         Vida = Mathf.Max(0f, Vida - cantidad);
         OnVidaJefeCambiada?.Invoke(this, VidaNormalizada);
-        ReproducirSonido(sonidoGolpeRecibido);
+        // Golpes seguidos (Pulso cada 0,3 s) no se amontonan.
+        if (Time.time >= siguienteSonidoGolpe)
+        {
+            ReproducirSonido(sonidoGolpeRecibido);
+            siguienteSonidoGolpe = Time.time + 0.15f;
+        }
         Destello(colorDano, 0.1f);
 
         if (Vida <= 0f)
@@ -318,6 +338,7 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
         Estado = EstadoJefe.Quebrado;
         quebradoProgreso = 0f;
         PonerColor(ColorDeEstado());
+        ReproducirSonido(sonidoQuebrado);
         Debug.Log("[JefeBase] " + nombreJefe + " quebrado " + tiempoQuebrado + " s.");
         quebranto = StartCoroutine(Quebranto());
     }
@@ -391,6 +412,7 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
         indiceAtaque = 0;
         OnFaseCambiada?.Invoke(this, FaseActual);
         Debug.Log("[JefeBase] " + nombreJefe + " pasa a " + fases[FaseActual].nombre);
+        ReproducirSonido(sonidoCambioFase);
 
         Destello(colorDano, tiempoCambioDeFase);
         yield return Esperar(tiempoCambioDeFase);
@@ -431,6 +453,7 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
         Estado = EstadoJefe.Derrotado;
         PonerColor(colorBase);
         ReproducirSonido(sonidoDerrota);
+        if (ambiente != null) ambiente.Sonar(false);
         Debug.Log("[JefeBase] " + nombreJefe + " derrotado (OnBossDefeated).");
         GameEvents.RaiseBossDefeated();
         Invoke(nameof(Ocultar), tiempoOcultarAlMorir);
@@ -479,7 +502,30 @@ public class JefeBase : MonoBehaviour, IDamageable, IStunnable
 
     public void ReproducirSonido(AudioClip clip)
     {
-        if (clip != null && fuenteAudio != null) fuenteAudio.PlayOneShot(clip);
+        if (clip == null) return;
+        if (fuenteAudio != null) fuenteAudio.PlayOneShot(clip, SonidosI2.Volumen);
+        else SonidosI2.Reproducir(clip, Posicion, 1f, 0f);
+    }
+
+    // ---------------------------------------------------------------- sonido
+
+    public string ClaveSonido => string.IsNullOrEmpty(claveSonido) ? SonidosI2.Clave(GetType().Name) : claveSonido;
+
+    /// <summary>Clip "clave_que" de la carpeta (p. ej. SonidoPropio("niebla") -> chiyou_niebla).</summary>
+    public AudioClip SonidoPropio(string que) => SonidosI2.Clip(ClaveSonido + "_" + que);
+
+    public SonidoBucle Ambiente => ambiente;
+
+    // Los campos vacios toman el sonido de la carpeta; el ambiente queda listo (en silencio) en un hijo.
+    void CargarSonidos()
+    {
+        if (sonidoGolpeRecibido == null) sonidoGolpeRecibido = SonidoPropio("golpe_recibido");
+        if (sonidoDerrota == null) sonidoDerrota = SonidoPropio("derrota");
+        if (sonidoActivacion == null) sonidoActivacion = SonidoPropio("rugido");
+        if (sonidoCambioFase == null) sonidoCambioFase = SonidoPropio("cambio_fase");
+        if (sonidoQuebrado == null) sonidoQuebrado = SonidoPropio("quebrado");
+        if (ambienteArena == null) ambienteArena = SonidoPropio("ambiente");
+        if (ambienteArena != null && ambiente == null) ambiente = SonidoBucle.Crear(transform, ambienteArena, volumenAmbiente, 2f);
     }
 
     // Cambia el color del cuerpo un momento (anuncio de ataque, golpe recibido...).

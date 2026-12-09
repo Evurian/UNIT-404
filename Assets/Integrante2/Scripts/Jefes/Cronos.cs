@@ -31,12 +31,16 @@ public class Cronos : JefeBase
 
     MaterialPropertyBlock bloque;
     EstadoJefe estadoAnterior;
+    SonidoBucle tictac;
 
     protected override void Awake()
     {
         if (fases == null || fases.Length == 0) Configurar();
         base.Awake();
         estadoAnterior = Estado;
+        // Tic-tac del reloj de arena mientras esta expuesto (con dano doble).
+        AudioClip tic = SonidoPropio("reloj");
+        if (tic != null) tictac = SonidoBucle.Crear(transform, tic, 0.7f, 0.15f);
         PintarReloj(false);
     }
 
@@ -58,9 +62,12 @@ public class Cronos : JefeBase
         ZonaLenta.BorrarDe(transform);
     }
 
+    public SonidoBucle TicTac => tictac;
+
     void PintarReloj(bool expuesto)
     {
         RelojExpuesto = expuesto;
+        if (tictac != null) tictac.Sonar(expuesto);
         if (reloj == null) return;
         if (bloque == null) bloque = new MaterialPropertyBlock();
         Color c = expuesto ? relojExpuesto : relojCubierto;

@@ -146,6 +146,7 @@ public class LucesChiyou : MonoBehaviour
         luz.shadows = LightShadows.None;
         var p = llama.gameObject.AddComponent<LlamaParpadeo>();
         p.luz = luz;
+        SonidosI2.Bucle(SonidosI2.Clip("brasero"), luz.transform, 0.6f, true, 12f);   // crepita solo de cerca
     }
 
     // Suelo bajo (x, z): el primer collider solido debajo, sin contar a Chiyou ni al jugador.

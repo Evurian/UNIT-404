@@ -97,6 +97,7 @@ public class AtaqueBarrido : AtaqueBase
             if (Bloqueada(centro, direccion, avance))
             {
                 Rota = true;
+                SonidosI2.Reproducir(sonidoChoque, centro);
                 break;
             }
             recorrido += avance;

@@ -3,7 +3,7 @@ using UnityEngine;
 // Sacerdote del ritual (GDD 4, "Enemigo especial": Observador marcado con un simbolo brillante sobre la cabeza).
 // Va en la capsula de un EnemigoHumano. Ritual lo elige cuando la barra de anomalia se llena y entonces:
 //   - Se queda quieto y canta unos 5 s (duracion): el simbolo late, se enciende una luz, un aro crece a sus
-//     pies y se oye el canto (si no hay clip, se genera un zumbido grave).
+//     pies y se oye el canto (campo canto; si esta vacio, ritual_canto de SonidosI2; si falta, un zumbido generado).
 //   - Si recibe un golpe, muere o le alcanza la Onda de eco (IRitual.Interrupt), el ritual se cancela:
 //     GameEvents.RaiseRitualInterrupted (logro Interruptor).
 //   - Si termina, aparece una criatura invocada a su lado (CriaturaInvocada) y GameEvents.RaiseRitualCompleted
@@ -124,6 +124,7 @@ public class RitualSacerdote : MonoBehaviour, IRitual
     {
         Detener();
         Anomalia.Reiniciar();
+        SonidosI2.Reproducir(SonidosI2.Clip("ritual_interrumpido"), transform.position);
         Debug.Log("[Ritual] " + name + ": ritual interrumpido por " + causa + ".");
         GameEvents.RaiseRitualInterrupted();
     }
@@ -132,6 +133,7 @@ public class RitualSacerdote : MonoBehaviour, IRitual
     {
         Detener();
         UltimaCriatura = CriaturaInvocada.Invocar(this);
+        SonidosI2.Reproducir(SonidosI2.Clip("criatura_aparece"), transform.position);
         Anomalia.Reiniciar();
         Debug.Log("[Ritual] " + name + ": ritual completado, aparece " + (UltimaCriatura != null ? UltimaCriatura.name : "(ninguna criatura)") + ".");
         GameEvents.RaiseRitualCompleted();
@@ -182,6 +184,7 @@ public class RitualSacerdote : MonoBehaviour, IRitual
         aro.gameObject.SetActive(false);
 
         voz = visual.gameObject.AddComponent<AudioSource>();
+        if (canto == null) canto = SonidosI2.Clip("ritual_canto");
         voz.clip = canto != null ? canto : CantoGenerado();
         voz.loop = true;
         voz.playOnAwake = false;

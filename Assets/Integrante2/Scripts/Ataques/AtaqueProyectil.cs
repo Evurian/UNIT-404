@@ -123,6 +123,13 @@ public class AtaqueProyectil : AtaqueBase
 
     ProyectilJefe Crear(Vector3 posicion)
     {
+        ProyectilJefe p = CrearSinSonido(posicion);
+        if (p.sonidoImpacto == null) p.sonidoImpacto = sonidoChoque;
+        return p;
+    }
+
+    ProyectilJefe CrearSinSonido(Vector3 posicion)
+    {
         if (prefab != null)
         {
             // Los prefabs de proyectil miden 1 m: el tamano del ataque sigue mandando (y con el

@@ -96,6 +96,7 @@ public class Chiyou : JefeBase
             Niebla = null;
             MostrarTodo();
         }
+        if (niebla) ReproducirSonido(SonidoPropio("niebla"));
         Debug.Log("[Chiyou] " + (niebla ? "Levanta una niebla espesa." : "La niebla se disipa."));
         OnNieblaCambiada?.Invoke(this, niebla);
     }

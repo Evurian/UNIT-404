@@ -73,6 +73,11 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
     public float espera = 1.2f;
     public float velocidadFlecha = 12f;
 
+    [Header("Sonido (vacios = los de SonidosI2 segun el tipo)")]
+    public AudioClip sonidoAtaque;
+    public AudioClip sonidoDano;
+    public AudioClip sonidoMuerte;
+
     [Header("Criatura invocada")]
     [Tooltip("Siempre sabe donde esta el jugador (no necesita verlo): lo usan las criaturas del ritual.")]
     public bool cazador = false;
@@ -177,6 +182,7 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
         ultimaVezVisto = Time.time;                      // quien le pega lo encuentra
         AlRecibirDano?.Invoke(cantidad);                 // el ritual: un golpe interrumpe la ceremonia
         if (Vida <= 0f) { Morir(); return; }
+        SonidosI2.Reproducir(SonidoDano, transform.position);
         if (visual != null) visual.Golpe();
         if (EstadoActual == Estado.Anuncio || EstadoActual == Estado.Ataca) Cambiar(Estado.Espera);   // el golpe interrumpe
     }
@@ -193,6 +199,7 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
     {
         Vida = 0f;
         Cambiar(Estado.Muerto);
+        SonidosI2.Reproducir(SonidoMuerte, transform.position);
         if (visual != null) { visual.Patrullar(false); visual.Caer(); visual.enabled = false; }
         if (vision != null) vision.gameObject.SetActive(false);   // ya no vigila (ni sube la anomalia)
         if (cuerpo != null) cuerpo.enabled = false;
@@ -240,6 +247,7 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
                 if (!golpeHecho && reloj >= momentoGolpe)
                 {
                     golpeHecho = true;
+                    SonidosI2.Reproducir(SonidoAtaque, transform.position);
                     if (tipo == TipoEnemigo.Lancero) Estocada(); else Disparar();
                 }
                 if (reloj >= duracionAtaque) Cambiar(Estado.Espera);
@@ -480,6 +488,12 @@ public class EnemigoHumano : MonoBehaviour, IDamageable, IStunnable
 
     Vector3 Centro() => transform.position + Vector3.up * (piesY + 1.0f);
     Vector3 Mano() => transform.position + Frente * 0.55f + Vector3.up * (piesY + 1.45f);
+
+    // ------------------------------------------------------------------ sonido
+    public AudioClip SonidoAtaque => SonidosI2.O(sonidoAtaque,
+        tipo == TipoEnemigo.Lancero ? "lancero_ataque" : tipo == TipoEnemigo.Arquero ? "arquero_disparo" : "sacerdote_hechizo");
+    public AudioClip SonidoDano => SonidosI2.O(sonidoDano, "enemigo_dano");
+    public AudioClip SonidoMuerte => SonidosI2.O(sonidoMuerte, "enemigo_muerte");
 
     // ------------------------------------------------------------------ ataques
     // Lanza: caja delante del guardia, del pecho a la punta.

@@ -113,7 +113,7 @@ Test Runner → EditMode: unos 250 casos en `Assets/Integrante2/Editor/Tests/` (
 
 Las pruebas que entran en Play fijan el paso de tiempo a 1/60 s (`TiempoDePrueba.Fijar()`, con `Time.captureDeltaTime`). Así dan el mismo resultado aunque la ventana de Unity no tenga el foco.
 
-## 10. Origen de los modelos
+## 10. Origen de los modelos y los sonidos
 
 | Modelo | Origen |
 |---|---|
@@ -125,10 +125,19 @@ Las pruebas que entran en Play fijan el paso de tiempo a 1/60 s (`TiempoDePrueba
 
 Los archivos de Blender y los scripts que generan los modelos están fuera del repositorio, en la carpeta de trabajo del Integrante 2.
 
+### Sonidos
+
+Los 63 sonidos de los niveles 1-4 (jefes, ataques, enemigos, Observadores, ritual, braseros y ambiente de cada arena) son **sintetizados por código** (Python + numpy), sin grabaciones ni bancos de sonido externos: no hay licencias que confirmar. Están en `Assets/Integrante2/Resources/SonidosI2/` y `SonidosI2.cs` los busca por nombre:
+
+- `<jefe>_rugido | golpe_recibido | derrota | cambio_fase | ambiente` (y `chiyou_quebrado`, `chiyou_niebla`, `cronos_reloj`, `apofis_antorchas_apagar`).
+- `<jefe>_<ataque>_aviso | golpe | choque`, donde `<ataque>` es el nombre del ataque sin tildes y en minúsculas (`Coz de arena con eco` → `cronos_coz_de_arena_*`).
+- `lancero_ataque`, `arquero_disparo`, `sacerdote_hechizo`, `enemigo_dano`, `enemigo_muerte`, `observador_alerta`, `ritual_canto`, `ritual_interrumpido`, `criatura_aparece`, `antorcha_encender`, `brasero`.
+
+Para cambiar uno basta con reemplazar el `.wav` con el mismo nombre, o arrastrar otro clip al campo del componente (`JefeBase`, `AtaqueBase`, `EnemigoHumano`...): un campo lleno manda sobre la carpeta. El ambiente de la arena suena mientras dura la pelea y se apaga al vencer al jefe o al reaparecer. `SonidosI2.Volumen` baja todos a la vez.
+
 ## 11. Lo que queda
 
 - **Integrante 4:** que `LevelSceneBuilder.BuildAll()` llame a `RegenerarNiveles.Insertar()` después de `InsertarJugador.Run()`, para que regenerar los niveles no borre jefes, Observadores ni barra común.
 - **Integrante 3:** los niveles 5-8 no tienen enemigos de nivel. Se pueden reutilizar `EnemigoHumano`, `Observador` y `CrearObservadores.Vestir`; con enemigos humanos, el ritual funcionará allí sin más cambios.
 - **Integrante 2:**
-  - Sonidos finales del canto del ritual (hoy es un zumbido generado; se pone en `RitualSacerdote.canto`).
   - Confirmar las licencias de la tabla anterior.
