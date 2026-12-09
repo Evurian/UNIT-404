@@ -386,6 +386,15 @@ namespace Unit404.Integrante3.Herramientas
 
             var viejoEnemigo = capsula.GetComponent<EnemigoHumano>();
             if (viejoEnemigo != null) Object.DestroyImmediate(viejoEnemigo);
+            var viejoOjo = capsula.GetComponent<OjoTintaEnemigo>();
+            if (viejoOjo != null) Object.DestroyImmediate(viejoOjo);
+            if (ojo)
+            {   // patrulla por la estantería, barre con la mirada y escupe tinta al ver al robot
+                var oe = capsula.AddComponent<OjoTintaEnemigo>();
+                oe.observador = obs;
+                oe.ojo = ot;
+                oe.personaje = p.transform;
+            }
             TipoEnemigo? tipo = TipoPara(personaje);
             if (tipo == null) return;
             var e = capsula.AddComponent<EnemigoHumano>();

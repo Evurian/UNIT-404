@@ -1,0 +1,73 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Unit404.Integrante3.Tests
+{
+    /// <summary>
+    /// Ojos de tinta del nivel 8: patrullan junto a la estantería (se desplazan en X), al atacar escupen una gota de tinta
+    /// que va hacia el robot y es un proyectil enemigo, y con daño se encogen y dejan de vigilar.
+    /// </summary>
+    public class OjoTintaTests
+    {
+        static readonly System.Type Tipo = System.Type.GetType("Unit404.Integrante3.OjoTintaEnemigo, Assembly-CSharp");
+
+        IEnumerator CargarNivel()
+        {
+#if UNITY_EDITOR
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Integrante3/Niveles/Escenas/Nivel8_Archivo.unity", new LoadSceneParameters(LoadSceneMode.Single));
+#endif
+            yield return null;
+            var jugador = GameObject.FindWithTag("Player");     // lejos, para que ningún ojo lo vea mientras patrullan
+            jugador.GetComponent<Rigidbody>().isKinematic = true;
+            jugador.transform.position = new Vector3(2f, 1.5f, 0f);
+        }
+
+        static Component Ojo(string nombre) => GameObject.Find(nombre).GetComponent(Tipo);
+
+        [UnityTest]
+        public IEnumerator Patrulla_SeDesplazaPorLaEstanteria()
+        {
+            yield return CargarNivel();
+            var ojo = Ojo("Ojo_Tinta_1");
+            Assert.IsNotNull(ojo, "el ojo no tiene OjoTintaEnemigo");
+            Vector3 antes = ojo.transform.position;
+            yield return new WaitForSeconds(1.5f);
+            Assert.Greater(Mathf.Abs(ojo.transform.position.x - antes.x), 0.5f, "el ojo no patrulla");
+            Assert.AreEqual(antes.z, ojo.transform.position.z, 0.01f, "se aparta de la estantería");
+        }
+
+        [UnityTest]
+        public IEnumerator Ataque_EscupeTintaHaciaElRobot()
+        {
+            yield return CargarNivel();
+            var ojo = Ojo("Ojo_Tinta_2");
+            var blanco = new GameObject("Blanco").transform;
+            blanco.position = ojo.transform.position + new Vector3(-6f, -2f, 0f);
+            Tipo.GetMethod("Atacar").Invoke(ojo, new object[] { blanco });
+            float carga = (float)Tipo.GetField("carga").GetValue(ojo);
+            yield return new WaitForSeconds(carga + 0.2f);
+            var gota = Tipo.GetProperty("UltimaGota").GetValue(ojo) as Component;
+            Assert.IsNotNull(gota, "no escupió tinta");
+            Assert.AreEqual("Enemigo", gota.tag, "la gota no golpea al robot");
+            Vector3 hacia = (blanco.position - ojo.transform.position).normalized;
+            Vector3 vel = (Vector3)gota.GetType().GetField("velocidad").GetValue(gota);
+            Assert.Greater(Vector3.Dot(vel.normalized, hacia), 0.9f, "la gota no va hacia el robot");
+        }
+
+        [UnityTest]
+        public IEnumerator Dano_LoEncogeYDejaDeVigilar()
+        {
+            yield return CargarNivel();
+            var ojo = Ojo("Ojo_Tinta_3");
+            var vision = ojo.transform.Find("Vision").gameObject;
+            Tipo.GetMethod("TakeDamage").Invoke(ojo, new object[] { 10f });
+            yield return new WaitForSeconds(1.2f);
+            Assert.IsFalse(vision.activeInHierarchy, "sigue vigilando");
+            Assert.IsFalse(ojo.gameObject.activeSelf, "no desapareció");
+        }
+    }
+}
