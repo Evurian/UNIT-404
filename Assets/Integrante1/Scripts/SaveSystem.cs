@@ -12,6 +12,10 @@ public static class SaveSystem
     const string KeyFuelCarry = Prefix + "combustibleSobrante";
     const int MaxLevels = 8;
 
+    // Niveles del juego (lo usa el selector de niveles).
+    public const int LevelCount = MaxLevels;
+    public const int GlyphsPerLevel = AchievementRules.GlyphsPerLevel;
+
     const string KeyAchievements = Prefix + "logros";
     const string KeyRitualsInterrupted = Prefix + "ritualesInterrumpidos";
     const string KeyBosses = Prefix + "guardianes";
@@ -19,6 +23,9 @@ public static class SaveSystem
     static string KeySeals(int level) => Prefix + "sellos.N" + level;
     static string KeyGlyphs(int level) => Prefix + "glifos.N" + level;
     static string KeyScore(int level) => Prefix + "puntaje.N" + level;
+    // Combustible que sobro al terminar el nivel: con eso se entra al siguiente.
+    // Va por nivel para que rejugar uno anterior no cambie el sobrante de los demas.
+    static string KeyFuelLeft(int level) => Prefix + "combustibleSobrante.N" + level;
 
     // Para el boton "Continuar" del menu de inicio.
     public static bool HasProgress => PlayerPrefs.GetInt(KeyLastLevel, 0) > 0;
@@ -28,7 +35,48 @@ public static class SaveSystem
     // Nivel que abre "Continuar" (1 a 8).
     public static int NextLevel => Mathf.Clamp(LastCompletedLevel + 1, 1, MaxLevels);
 
+    // Sobrante del ultimo nivel terminado por primera vez (se mantiene por compatibilidad).
     public static float FuelCarry => PlayerPrefs.GetFloat(KeyFuelCarry, 0f);
+
+    // Combustible extra con el que se entra a `level`: el que sobro al terminar level - 1.
+    // Guardados anteriores a este cambio solo tienen el valor global: vale para el nivel que sigue al ultimo completado.
+    public static float FuelCarryInto(int level)
+    {
+        int previous = level - 1;
+        if (previous < 1 || previous > MaxLevels) return 0f;
+        if (PlayerPrefs.HasKey(KeyFuelLeft(previous))) return PlayerPrefs.GetFloat(KeyFuelLeft(previous));
+        return previous == LastCompletedLevel ? FuelCarry : 0f;
+    }
+
+    // --- Selector de niveles ---
+
+    // Abierto: el 1 siempre, y cada uno tras completar el anterior.
+    public static bool IsUnlocked(int level) => level >= 1 && level <= MaxLevels && level <= LastCompletedLevel + 1;
+
+    public static bool IsCompleted(int level) => level >= 1 && level <= MaxLevels && level <= LastCompletedLevel;
+
+    public static bool IsBossDefeated(int level) => level >= 1 && level <= MaxLevels && (BossesMask & (1 << (level - 1))) != 0;
+
+    // Lo que el mapa muestra de un nivel.
+    public static LevelRecord GetRecord(int level) => new LevelRecord
+    {
+        level = level,
+        unlocked = IsUnlocked(level),
+        completed = IsCompleted(level),
+        glyphs = BestGlyphs(level),
+        glyphTotal = GlyphsPerLevel,
+        seals = BestSeals(level),
+        bossDefeated = IsBossDefeated(level),
+        score = BestScore(level),
+    };
+
+    // Los 8 niveles en orden (indice 0 = nivel 1), para LevelMapRules y LevelMapCursor.
+    public static LevelRecord[] GetAllRecords()
+    {
+        var records = new LevelRecord[MaxLevels];
+        for (int i = 0; i < MaxLevels; i++) records[i] = GetRecord(i + 1);
+        return records;
+    }
 
     public static int BestGlyphs(int level) => PlayerPrefs.GetInt(KeyGlyphs(level), 0);
 
@@ -127,8 +175,14 @@ public static class SaveSystem
     public static void CompleteLevel(int level, float fuelLeft, int glyphs, int score)
     {
         if (level < 1) return;
+        float fuel = Mathf.Clamp(fuelLeft, 0f, FuelSystem.MaxFuel);
+        bool firstTime = level > LastCompletedLevel;
+        // Rejugar conserva el mejor sobrante del nivel, como los glifos y el puntaje.
+        string key = KeyFuelLeft(level);
+        if (firstTime || !PlayerPrefs.HasKey(key) || fuel > PlayerPrefs.GetFloat(key)) PlayerPrefs.SetFloat(key, fuel);
+        // El valor global solo avanza con la historia: rejugar no lo toca.
+        if (level >= LastCompletedLevel) PlayerPrefs.SetFloat(KeyFuelCarry, fuel);
         PlayerPrefs.SetInt(KeyLastLevel, Mathf.Max(LastCompletedLevel, level));
-        PlayerPrefs.SetFloat(KeyFuelCarry, Mathf.Clamp(fuelLeft, 0f, FuelSystem.MaxFuel));
         PlayerPrefs.SetInt(KeyGlyphs(level), Mathf.Max(BestGlyphs(level), glyphs));
         PlayerPrefs.SetInt(KeyScore(level), Mathf.Max(BestScore(level), score));
         PlayerPrefs.Save();
@@ -149,6 +203,7 @@ public static class SaveSystem
             PlayerPrefs.DeleteKey(KeyGlyphs(i));
             PlayerPrefs.DeleteKey(KeyScore(i));
             PlayerPrefs.DeleteKey(KeySeals(i));
+            PlayerPrefs.DeleteKey(KeyFuelLeft(i));
         }
         PlayerPrefs.Save();
     }
@@ -168,4 +223,19 @@ public static class SaveSystem
             if (int.TryParse(s, out int v)) list.Add(v);
         return list;
     }
+}
+
+// Resumen de un nivel para el selector de niveles (SaveSystem.GetRecord).
+public struct LevelRecord
+{
+    public int level;
+    public bool unlocked;
+    public bool completed;
+    public int glyphs;
+    public int glyphTotal;
+    public int seals;        // mascara de Seals
+    public bool bossDefeated;
+    public int score;
+
+    public int GlyphsMissing => glyphTotal > glyphs ? glyphTotal - glyphs : 0;
 }

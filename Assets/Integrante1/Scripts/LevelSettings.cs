@@ -53,13 +53,13 @@ public class LevelSettings : MonoBehaviour
         return 0;
     }
 
-    // Solo el nivel 1 empieza sin sobrante; en los demas viene del nivel anterior (tope en FuelSystem).
+    // Solo el nivel 1 empieza sin sobrante; en los demas, lo que sobro al terminar el nivel anterior (tope en FuelSystem).
     public static float CarryOver
     {
         get
         {
             if (Instance != null && !Instance.useSavedCarryOver) return Instance.fuelCarryOver;
-            return CurrentLevel > 1 ? SaveSystem.FuelCarry : 0f;
+            return SaveSystem.FuelCarryInto(CurrentLevel);
         }
     }
 }
