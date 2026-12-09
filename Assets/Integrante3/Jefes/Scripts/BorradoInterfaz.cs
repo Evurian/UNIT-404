@@ -6,9 +6,10 @@ namespace Unit404.Integrante3.Jefes
     /// <summary>
     /// GDD §8.8: la forma real de El Olvido "borra poco a poco la interfaz (vidas, combustible, chips) y el jugador pelea de
     /// memoria". Va en el HUD del nivel 8 (del Integrante 4; no se toca su prefab ni sus scripts: lo añade el constructor del
-    /// Archivo a la instancia de la escena). Escucha JefeOlvido.OnBorrarInterfaz (0..1, sube 0,25 en cada pulso) y borra una
-    /// pieza en cada pulso, en el orden del GDD: núcleos (vidas), combustible, chips y, al final, el resto (minimapa,
-    /// anomalía, puntaje, glifos y los propios cuadros: el panel de arriba a la derecha y el de Ada). Cada pieza suelta un
+    /// Archivo a la instancia de la escena). Escucha JefeOlvido.OnBorrarInterfaz (0..1, sube 0,2 en cada pulso). Las piezas se
+    /// borran de una en una (`entrePiezas` segundos entre ellas, aunque un pulso libere varias), de lo que menos le hace falta
+    /// al jugador a lo que más: glifos, minimapa, puntaje, Ada, anomalía, chips, combustible, marca de objetivo, núcleos
+    /// (vidas) y, al final, el cuadro de arriba a la derecha (va el último: contiene a las demás). Cada pieza suelta un
     /// destello y chispas de tinta (en un lienzo propio por encima del HUD, para que el atenuado no las apague), parpadea, se
     /// emborrona como tinta y desaparece; solo se ocultan, la partida sigue contándolas. Al vencerlo o si el robot muere (0)
     /// todo vuelve.
@@ -25,22 +26,32 @@ namespace Unit404.Integrante3.Jefes
             public string[] nombres;
         }
 
+        // Por prioridad: primero lo que menos se echa en falta en la pelea; las vidas y su cuadro, lo último.
         public Pieza[] piezas =
         {
-            new Pieza { desde = 0.25f, nombres = new[] { "Nucleos", "EtiquetaNucleos" } },
-            new Pieza { desde = 0.5f, nombres = new[] { "BarraCombustible", "EtiquetaCombustible", "TextoCombustible" } },
-            new Pieza { desde = 0.75f, nombres = new[] { "Ranuras" } },
-            new Pieza { desde = 1f, nombres = new[] { "Minimapa", "BarraAnomalia", "EtiquetaAnomalia", "Puntaje", "EtiquetaPuntaje", "ProgresoGlifos", "MarcaObjetivo", "PanelSuperiorDerecho", "PanelAda" } },
+            new Pieza { desde = 0.1f, nombres = new[] { "ProgresoGlifos" } },
+            new Pieza { desde = 0.2f, nombres = new[] { "Minimapa" } },
+            new Pieza { desde = 0.3f, nombres = new[] { "Puntaje", "EtiquetaPuntaje" } },
+            new Pieza { desde = 0.4f, nombres = new[] { "PanelAda" } },
+            new Pieza { desde = 0.5f, nombres = new[] { "BarraAnomalia", "EtiquetaAnomalia" } },
+            new Pieza { desde = 0.6f, nombres = new[] { "Ranuras" } },
+            new Pieza { desde = 0.7f, nombres = new[] { "BarraCombustible", "EtiquetaCombustible", "TextoCombustible" } },
+            new Pieza { desde = 0.8f, nombres = new[] { "MarcaObjetivo" } },
+            new Pieza { desde = 0.9f, nombres = new[] { "Nucleos", "EtiquetaNucleos" } },
+            new Pieza { desde = 1f, nombres = new[] { "PanelSuperiorDerecho" } },
         };
         [Tooltip("Segundos que tarda en borrarse cada pieza.")]
         public float duracion = 1.4f;
+        [Tooltip("Segundos entre una pieza y la siguiente cuando un pulso libera varias: nunca se borran de golpe.")]
+        public float entrePiezas = 2f;
         [Tooltip("Color del destello y de las chispas al borrarse una pieza.")]
         public Color colorDestello = new Color(0.75f, 0.45f, 1f);
         public int chispas = 14;
 
         class Estado { public CanvasGroup grupo; public RectTransform rect; public Vector3 escala; public float visible = 1f, meta = 1f; }
         List<Estado>[] porPieza;
-        float borrado;
+        float borrado, proxima;
+        int siguiente;                                         // primera pieza que aún no se ha empezado a borrar
 
         /// <summary>Borrado actual que se ha recibido (0..1).</summary>
         public float Borrado => borrado;
@@ -154,22 +165,31 @@ namespace Unit404.Integrante3.Jefes
         {
             borrado = Mathf.Clamp01(valor);
             if (porPieza == null) return;
-            for (int i = 0; i < piezas.Length; i++)
+            // si baja (lo vencen o muere el robot), vuelven las piezas que ya no tocan; las que tocan se borran en Update, de una en una
+            for (int i = siguiente - 1; i >= 0; i--)
+                if (borrado < piezas[i].desde - 0.001f) { foreach (var e in porPieza[i]) e.meta = 1f; siguiente = i; }
+        }
+
+        void EmpezarABorrar(int i)
+        {
+            bool primero = true;
+            foreach (var e in porPieza[i])
             {
-                bool fuera = borrado >= piezas[i].desde - 0.001f, empieza = false;
-                foreach (var e in porPieza[i])
-                {
-                    if (fuera && e.meta > 0f && e.rect.gameObject.activeInHierarchy) { empieza = true; Destello(e.rect, i == piezas.Length - 1 && porPieza[i].IndexOf(e) > 0); }
-                    e.meta = fuera ? 0f : 1f;
-                }
-                if (empieza) PiezasBorradas++;
+                if (e.rect.gameObject.activeInHierarchy) { Destello(e.rect, !primero); primero = false; }
+                e.meta = 0f;
             }
+            PiezasBorradas++;
         }
 
         void Update()
         {
             if (porPieza == null) return;
             float dt = Time.unscaledDeltaTime;
+            if (siguiente < piezas.Length && borrado >= piezas[siguiente].desde - 0.001f && Time.unscaledTime >= proxima)
+            {
+                EmpezarABorrar(siguiente++);
+                proxima = Time.unscaledTime + entrePiezas;
+            }
             foreach (var lista in porPieza)
                 foreach (var e in lista)
                 {

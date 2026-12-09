@@ -41,6 +41,8 @@ namespace Unit404.Integrante3.Jefes
         [Tooltip("Alto de la forma real (fase 3), en metros: la del constructor. El collider crece con ella.")]
         public float altoFormaReal = 6.5f;
         public float velocidadFase2 = 1.5f;
+        [Tooltip("Cuánto de la interfaz borra cada pulso de la forma real (0..1): 0,2 = cinco pulsos, dos piezas por pulso.")]
+        public float pasoBorrado = 0.2f;
         /// <summary>Velocidad del rayo de humo de su forma de Tezcatlipoca (el de Tezcatlipoca va a 11).</summary>
         public const float VelocidadRayoTezcatlipoca = 12f;
         [Tooltip("Zona del Libro gigante: El Olvido pelea sobre él y no se baja (sus ataques sí llegan a toda la arena).")]
@@ -262,7 +264,7 @@ namespace Unit404.Integrante3.Jefes
 
             Animar("Pulso");
             yield return Esperar(0.8f);
-            borrado = Mathf.Min(1f, borrado + 0.25f);
+            borrado = Mathf.Min(1f, borrado + pasoBorrado);   // BorradoInterfaz quita las piezas de una en una
             OnBorrarInterfaz?.Invoke(borrado);
             Empujar(transform.position, 8f, 10f);
             yield return VentanaDeCastigo(ventanaNucleo);          // el núcleo queda al descubierto tras el pulso

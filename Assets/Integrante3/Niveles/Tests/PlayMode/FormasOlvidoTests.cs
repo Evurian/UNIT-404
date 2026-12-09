@@ -153,42 +153,61 @@ namespace Unit404.Integrante3.Tests
         }
 
         [UnityTest]
-        public IEnumerator Interfaz_SeBorraPiezaAPiezaYVuelve()
+        public IEnumerator Interfaz_SeBorraDeUnaEnUnaPorPrioridadYVuelve()
         {
             yield return Cargar();
             var hud = GameObject.Find("HUD");
             var borrado = hud.GetComponent(T("BorradoInterfaz"));
             Assert.IsNotNull(borrado, "el HUD del Archivo no tiene BorradoInterfaz");
+            var tipo = T("BorradoInterfaz");
             var aviso = (System.Action<float>)T("JefeOlvido").GetField("OnBorrarInterfaz", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public).GetValue(null);
-            var visible = T("BorradoInterfaz").GetMethod("Visible");
+            var visible = tipo.GetMethod("Visible");
             float V(int i) => (float)visible.Invoke(borrado, new object[] { i });
-            foreach (var n in new[] { "Nucleos", "BarraCombustible", "Ranuras", "Minimapa" })
-                Assert.IsNotNull(GameObject.Find(n), "falta la pieza " + n + " en el HUD");
+            int Borradas() => (int)tipo.GetProperty("PiezasBorradas").GetValue(borrado);
+            int n = ((System.Array)tipo.GetField("piezas").GetValue(borrado)).Length;
+            Assert.GreaterOrEqual(n, 8, "pocas etapas");
+            foreach (var nombre in new[] { "ProgresoGlifos", "Minimapa", "Nucleos", "BarraCombustible", "Ranuras", "PanelSuperiorDerecho", "PanelAda" })
+                Assert.IsNotNull(GameObject.Find(nombre), "falta la pieza " + nombre + " en el HUD");
 
-            aviso.Invoke(0.25f);                                     // primer pulso: las vidas (núcleos)
+            // un pulso (0,2) libera dos piezas: la primera (glifos) ya, la segunda (minimapa) después, nunca a la vez
+            aviso.Invoke(0.2f);
             yield return null;
-            Assert.Greater((int)T("BorradoInterfaz").GetProperty("DestellosVivos").GetValue(borrado), 3, "no hay destello ni chispas al borrarse");
-            Assert.AreEqual(1, (int)T("BorradoInterfaz").GetProperty("PiezasBorradas").GetValue(borrado));
+            Assert.AreEqual(1, Borradas(), "se borró más de una pieza a la vez");
+            Assert.Greater((int)tipo.GetProperty("DestellosVivos").GetValue(borrado), 3, "no hay destello ni chispas al borrarse");
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.Greater(V(1), 0.95f, "el minimapa se borró a la vez que los glifos");
+            yield return new WaitForSecondsRealtime(2.6f);
+            Assert.Less(V(0), 0.05f, "los glifos no se borran");
+            Assert.Less(V(1), 0.05f, "el minimapa no se borra");
+            Assert.AreEqual(2, Borradas());
+            Assert.Greater(V(2), 0.95f, "se borró más de lo que tocaba");
+
+            // todo de una vez: aun así van de una en una y en orden de prioridad; las vidas y su cuadro, al final
+            aviso.Invoke(1f);
+            float[] cuando = Enumerable.Repeat(-1f, n).ToArray();
+            int maxSimultaneas = 0;
+            for (float t = 0f; t < 22f && cuando.Any(c => c < 0f); t += Time.unscaledDeltaTime)
+            {
+                yield return null;
+                int borrandose = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    float v = V(i);
+                    if (cuando[i] < 0f && v < 0.95f) cuando[i] = t;
+                    if (v > 0.05f && v < 0.95f) borrandose++;
+                }
+                maxSimultaneas = Mathf.Max(maxSimultaneas, borrandose);
+            }
+            Assert.IsTrue(cuando.All(c => c >= 0f), "no se borró todo");
+            for (int i = 3; i < n; i++) Assert.Greater(cuando[i], cuando[i - 1] + 1f, "la pieza " + i + " no espera a la anterior");
+            Assert.LessOrEqual(maxSimultaneas, 2, "se borran varias de golpe");
             yield return new WaitForSecondsRealtime(1.8f);
-            Assert.Less(V(0), 0.05f, "los núcleos no se borran");
-            Assert.Greater(V(1), 0.95f, "el combustible se borró antes de tiempo");
-            aviso.Invoke(0.5f);
-            yield return new WaitForSecondsRealtime(1.8f);
-            Assert.Less(V(1), 0.05f, "el combustible no se borra");
-            Assert.Greater(V(2), 0.95f, "los chips se borraron antes de tiempo");
-            aviso.Invoke(0.75f);
-            yield return new WaitForSecondsRealtime(1.8f);
-            Assert.Less(V(2), 0.05f, "los chips no se borran");
-            Assert.Greater(V(3), 0.95f, "el resto se borró antes de tiempo");
-            aviso.Invoke(1f);                                        // último pulso: el resto y los propios cuadros
-            yield return new WaitForSecondsRealtime(1.8f);
-            Assert.Less(V(3), 0.05f, "el resto no se borra");
             foreach (var cuadro in new[] { "PanelSuperiorDerecho", "PanelAda" })
                 Assert.Less(GameObject.Find(cuadro).GetComponent<CanvasGroup>().alpha, 0.05f, "queda el cuadro " + cuadro);
 
             aviso.Invoke(0f);                                        // lo vence o muere el robot: todo vuelve
             yield return new WaitForSecondsRealtime(0.8f);
-            for (int i = 0; i < 4; i++) Assert.Greater(V(i), 0.95f, "la pieza " + i + " no vuelve");
+            for (int i = 0; i < n; i++) Assert.Greater(V(i), 0.95f, "la pieza " + i + " no vuelve");
         }
 
         [UnityTest]
