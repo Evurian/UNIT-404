@@ -71,20 +71,30 @@ namespace Unit404.Integrante3.Tests
             var visual = ojo.GetComponentInChildren(System.Type.GetType("Unit404.Integrante3.OjoTinta, Assembly-CSharp"));
             var globo = (Transform)visual.GetType().GetField("globo").GetValue(visual);
             Quaternion reposo = globo.localRotation;
-            yield return new WaitForSeconds(1.5f);
-            Assert.Less(vision.forward.y, -0.3f, "la visión no baja hacia el pasillo");
-            Assert.Greater(Quaternion.Angle(reposo, globo.localRotation), 15f, "el iris se queda mirando al frente");
+            // a ratos mira hacia arriba (cada ojo a su ritmo): basta con que baje hacia el pasillo en algún momento
+            bool baja = false, iris = false;
+            for (float t = 0f; t < 6f && !(baja && iris); t += Time.deltaTime)
+            {
+                yield return null;
+                if (t < 1f) continue;
+                if (vision.forward.y < -0.3f) { baja = true; iris |= Quaternion.Angle(reposo, globo.localRotation) > 15f; }
+            }
+            Assert.IsTrue(baja, "la visión no baja hacia el pasillo");
+            Assert.IsTrue(iris, "el iris se queda mirando al frente");
 
             // el robot justo debajo: el iris baja, la gota no se inclina
             var blanco = new GameObject("Blanco").transform;
             blanco.position = ojo.transform.position + new Vector3(-1f, -4.5f, -Mathf.Sign(ojo.transform.position.z) * 1.5f);
             Tipo.GetMethod("Atacar").Invoke(ojo, new object[] { blanco });
-            for (float t = 0f; t < 0.8f; t += Time.deltaTime)     // en tiempo, no en fotogramas (en lote van muy deprisa)
+            // en tiempo, no en fotogramas (en lote van muy deprisa); cada ojo gira a su ritmo (variación al azar): hasta 2 s
+            float dot = -1f;
+            for (float t = 0f; t < 2f && dot < 0.9f; t += Time.deltaTime)
             {
                 yield return null;
                 Assert.Less(Vector3.Angle(ojo.transform.up, Vector3.up), 1f, "el cuerpo de tinta se inclina hacia el robot");
+                dot = Vector3.Dot(vision.forward, (blanco.position - vision.position).normalized);
             }
-            Assert.Greater(Vector3.Dot(vision.forward, (blanco.position - vision.position).normalized), 0.9f, "la visión no sigue al robot");
+            Assert.Greater(dot, 0.9f, "la visión no sigue al robot");
         }
 
         [UnityTest]
