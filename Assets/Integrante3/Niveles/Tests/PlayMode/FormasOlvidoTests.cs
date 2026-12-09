@@ -59,14 +59,23 @@ namespace Unit404.Integrante3.Tests
                 foreach (var e in estados[g]) Assert.IsTrue(anim.HasState(0, Animator.StringToHash(e)), g + " sin el clip " + e);
                 anim.Play("Idle", 0, 0f);
                 for (int i = 0; i < 5; i++) yield return null;
-                float pie = float.MaxValue;                          // de pie sobre el Libro en su Idle, ni flotando ni hundido
+                // de pie sobre las páginas en su Idle: nada se mete bajo ellas y algo las toca (no flota)
+                float holgura = float.MaxValue;
+                int entorno = LayerMask.GetMask("Entorno");
                 foreach (var smr in modelo.GetComponentsInChildren<SkinnedMeshRenderer>())
                 {
                     var m = new Mesh(); smr.BakeMesh(m, true);
-                    foreach (var v in m.vertices) pie = Mathf.Min(pie, smr.transform.TransformPoint(v).y);
+                    var vs = m.vertices;
+                    for (int i = 0; i < vs.Length; i += 3)
+                    {
+                        Vector3 p = smr.transform.TransformPoint(vs[i]);
+                        if (Physics.Raycast(p + Vector3.up * 3f, Vector3.down, out RaycastHit h, 6f, entorno, QueryTriggerInteraction.Ignore))
+                            holgura = Mathf.Min(holgura, p.y - h.point.y);
+                    }
                     Object.Destroy(m);
                 }
-                Assert.AreEqual(jefe.transform.position.y, pie, 0.3f, g + " no pisa el Libro en su Idle");
+                Assert.Greater(holgura, -0.06f, g + " se mete dentro del Libro");
+                Assert.Less(holgura, 0.3f, g + " flota sobre el Libro");
                 modelo.SetActive(false);
             }
         }
@@ -126,7 +135,7 @@ namespace Unit404.Integrante3.Tests
         }
 
         [UnityTest]
-        public IEnumerator Tezcatlipoca_RayoMasLentoYFinoQueElOriginal()
+        public IEnumerator Tezcatlipoca_RayoA12YFino()
         {
             yield return Cargar();
             var jefe = Jefe();
@@ -139,7 +148,7 @@ namespace Unit404.Integrante3.Tests
             }
             Assert.IsNotNull(rayo, "no lanza el rayo");
             var vel = (Vector3)T("ProyectilJefe").GetField("velocidad").GetValue(rayo);
-            Assert.Less(vel.magnitude, 14f, "el rayo va tan rápido o más que el de Tezcatlipoca (14 m/s)");
+            Assert.AreEqual(12f, vel.magnitude, 0.3f, "el rayo de su forma de Tezcatlipoca va a 12 m/s, también en la fase 2");
             Assert.Less(rayo.transform.localScale.x, 0.5f, "el rayo es más grueso que el del original");
         }
 

@@ -384,6 +384,9 @@ namespace Unit404.Integrante3.Herramientas
                 var animG = Animador(forma.modelo, dir + g.nombre + ".controller");
                 // de pie sobre el Libro en su Idle (Apofis alza el cuerpo en su Idle: medido en la pose del FBX flotaba)
                 forma.modelo.transform.position += Vector3.down * (PieEnReposo(forma.modelo, animG, "Idle") - olv.transform.position.y);
+                // el Libro está abierto: las páginas suben desde el lomo, así que lo que se extiende a los lados (las espiras de
+                // Apofis, la cola de Tiamat) se hundía en ellas; se sube lo justo para que nada quede bajo las páginas
+                forma.modelo.transform.position += Vector3.up * HundidoEnElLibro(forma.modelo, animG, "Idle");
                 Tinta(forma.modelo, g.alto, true, 1f);
                 forma.modelo.SetActive(false);
             }
@@ -1922,6 +1925,33 @@ namespace Unit404.Integrante3.Herramientas
 
         // Punto más bajo de un modelo en la pose de su clip de reposo (los límites del FBX son los de la pose de importación,
         // que no siempre coincide con la del juego).
+        // Cuánto se mete el modelo (en su pose de reposo) bajo la superficie de Entorno que tiene debajo: el mayor hundimiento.
+        static float HundidoEnElLibro(GameObject modelo, Animator anim, string reposo)
+        {
+            bool activo = modelo.activeSelf;
+            modelo.SetActive(true);
+            var clip = anim.runtimeAnimatorController.animationClips.FirstOrDefault(c => c.name.EndsWith(reposo));
+            if (clip != null) clip.SampleAnimation(anim.gameObject, 0f);
+            Physics.SyncTransforms();
+            int entorno = LayerMask.GetMask("Entorno");
+            float peor = 0f;
+            foreach (var smr in modelo.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var m = new Mesh();
+                smr.BakeMesh(m, true);
+                var vs = m.vertices;
+                for (int i = 0; i < vs.Length; i += 3)
+                {
+                    Vector3 p = smr.transform.TransformPoint(vs[i]);
+                    if (Physics.Raycast(p + Vector3.up * 3f, Vector3.down, out RaycastHit h, 6f, entorno, QueryTriggerInteraction.Ignore))
+                        peor = Mathf.Max(peor, h.point.y - p.y);
+                }
+                Object.DestroyImmediate(m);
+            }
+            modelo.SetActive(activo);
+            return Mathf.Min(peor + 0.02f, 1.5f);
+        }
+
         static float PieEnReposo(GameObject modelo, Animator anim, string reposo = "Reposo")
         {
             bool activo = modelo.activeSelf;

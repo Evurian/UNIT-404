@@ -41,8 +41,8 @@ namespace Unit404.Integrante3.Jefes
         [Tooltip("Alto de la forma real (fase 3), en metros: la del constructor. El collider crece con ella.")]
         public float altoFormaReal = 6.5f;
         public float velocidadFase2 = 1.5f;
-        /// <summary>Velocidad del rayo de humo de su forma de Tezcatlipoca (el de Tezcatlipoca va a 14).</summary>
-        public const float VelocidadRayoTezcatlipoca = 11f;
+        /// <summary>Velocidad del rayo de humo de su forma de Tezcatlipoca (el de Tezcatlipoca va a 11).</summary>
+        public const float VelocidadRayoTezcatlipoca = 12f;
         [Tooltip("Zona del Libro gigante: El Olvido pelea sobre él y no se baja (sus ataques sí llegan a toda la arena).")]
         public Bounds zonaLibro;
 
@@ -207,7 +207,7 @@ namespace Unit404.Integrante3.Jefes
                     yield return Esperar(0.6f / r);
                     yield return VolverAlLibro(10f * r);
                     break;
-                case "Tezcatlipoca":   // rayos de humo: algo más lentos que los del original (14 m/s) y sin acelerar en la fase 2
+                case "Tezcatlipoca":   // rayos de humo: a 12 m/s (Tezcatlipoca va a 11) y sin acelerar en la fase 2
                     for (int i = 0; i < 3; i++)
                     {
                         MirarJugador(); Animar("RayoHumo");

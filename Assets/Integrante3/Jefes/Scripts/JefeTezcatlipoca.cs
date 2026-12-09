@@ -18,7 +18,7 @@ namespace Unit404.Integrante3.Jefes
         public GameObject modeloJaguar;
         public Animator animadorGuerrero;
         public Animator animadorJaguar;
-        public float velocidadRayo = 14f;
+        public float velocidadRayo = 11f;
         public float velocidadEmbestida = 13f;
         [Tooltip("El jaguar rodea al robot a esta velocidad antes de cada embestida.")]
         public float velocidadAcecho = 6f;
