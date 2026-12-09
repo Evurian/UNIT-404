@@ -63,6 +63,31 @@ namespace Unit404.Integrante3.Tests
         }
 
         [UnityTest]
+        public IEnumerator Mirada_ElIrisVaConLaVisionYLaGotaNoSeInclina()
+        {
+            yield return CargarNivel();
+            var ojo = Ojo("Ojo_Tinta_2");
+            var vision = ojo.transform.Find("Vision");
+            var visual = ojo.GetComponentInChildren(System.Type.GetType("Unit404.Integrante3.OjoTinta, Assembly-CSharp"));
+            var globo = (Transform)visual.GetType().GetField("globo").GetValue(visual);
+            Quaternion reposo = globo.localRotation;
+            yield return new WaitForSeconds(1.5f);
+            Assert.Less(vision.forward.y, -0.3f, "la visión no baja hacia el pasillo");
+            Assert.Greater(Quaternion.Angle(reposo, globo.localRotation), 15f, "el iris se queda mirando al frente");
+
+            // el robot justo debajo: el iris baja, la gota no se inclina
+            var blanco = new GameObject("Blanco").transform;
+            blanco.position = ojo.transform.position + new Vector3(-1f, -4.5f, -Mathf.Sign(ojo.transform.position.z) * 1.5f);
+            Tipo.GetMethod("Atacar").Invoke(ojo, new object[] { blanco });
+            for (int i = 0; i < 30; i++)
+            {
+                yield return null;
+                Assert.Less(Vector3.Angle(ojo.transform.up, Vector3.up), 1f, "el cuerpo de tinta se inclina hacia el robot");
+            }
+            Assert.Greater(Vector3.Dot(vision.forward, (blanco.position - vision.position).normalized), 0.9f, "la visión no sigue al robot");
+        }
+
+        [UnityTest]
         public IEnumerator Dano_LoEncogeYDejaDeVigilar()
         {
             yield return CargarNivel();

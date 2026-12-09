@@ -61,7 +61,7 @@ namespace Unit404.Integrante3
         Quaternion visionBase;
         Transform vision, jugador;
         int sentido = -1;                  // -1: patrulla hacia -X (mirando hacia donde llega el robot)
-        float reloj, fase, ultimaVezVisto = -99f, buscarJugador, aturdidoHasta, pausaGiro, faseVaiven, ritmoVaiven, alturaBase;
+        float reloj, fase, ultimaVezVisto = -99f, buscarJugador, aturdidoHasta, pausaGiro, faseVaiven, ritmoVaiven, alturaBase, ritmoMirarArriba;
         int restantes;
 
         void Awake()
@@ -82,6 +82,7 @@ namespace Unit404.Integrante3
             alturaBase = origen.y;
             faseVaiven = Random.value * Mathf.PI * 2f;
             ritmoVaiven = Random.Range(0.25f, 0.45f);
+            ritmoMirarArriba = Random.Range(0.22f, 0.38f);
             vaiven *= Random.Range(0.6f, 1.4f);
             if (observador != null) { vision = observador.transform; visionBase = vision.localRotation; }
             if (personaje != null) escalaPersonaje = personaje.localScale;
@@ -147,12 +148,14 @@ namespace Unit404.Integrante3
         }
 
         // La mirada baja hacia el suelo del pasillo, un poco por delante, y barre a los lados: lo ve aunque pase por debajo.
+        // De vez en cuando levanta la vista (a las páginas que vuelan y a lo alto de las estanterías), cada ojo a su ritmo.
         void MirarPasillo(Vector3 dir)
         {
             if (vision == null) return;
             float t = (Time.time + fase) * Mathf.PI * 2f / periodoBarrido;
-            Vector3 suelo = new Vector3(transform.position.x + dir.x * miraAdelante, origen.y - 4.5f, 0f);
-            suelo.y = Mathf.Min(suelo.y, 0.8f);
+            float arriba = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Sin(Time.time * ritmoMirarArriba + fase * 1.7f) * 2.2f - 1.2f));
+            Vector3 suelo = new Vector3(transform.position.x + dir.x * miraAdelante, Mathf.Min(origen.y - 4.5f, 0.8f), 0f);
+            suelo.y = Mathf.Lerp(suelo.y, transform.position.y + 3.5f, arriba);
             Vector3 mirar = suelo - vision.position;
             if (mirar.sqrMagnitude < 0.01f) return;
             vision.rotation = Quaternion.AngleAxis(Mathf.Sin(t) * barrido, Vector3.up) * Quaternion.LookRotation(mirar)
@@ -172,6 +175,7 @@ namespace Unit404.Integrante3
         {
             if (objetivo == null) return;
             Vector3 d = objetivo.position - transform.position;
+            d.y = 0f;                                          // el cuerpo solo gira en horizontal (las gotas siguen colgando); el iris baja la mirada
             if (d.sqrMagnitude > 0.01f) GirarHacia(RotacionMirando(d.normalized), dt);
         }
 
