@@ -19,6 +19,7 @@ public static class SaveSystem
     const string KeyAchievements = Prefix + "logros";
     const string KeyRitualsInterrupted = Prefix + "ritualesInterrumpidos";
     const string KeyBosses = Prefix + "guardianes";
+    const string KeyMapSeen = Prefix + "mapaVisto";
 
     static string KeySeals(int level) => Prefix + "sellos.N" + level;
     static string KeyGlyphs(int level) => Prefix + "glifos.N" + level;
@@ -69,6 +70,13 @@ public static class SaveSystem
         bossDefeated = IsBossDefeated(level),
         score = BestScore(level),
     };
+
+    // Ultimo nivel completado que el mapa ya mostro: si LastCompletedLevel es mayor, el mapa anima el desbloqueo.
+    public static int MapSeenLevel
+    {
+        get => PlayerPrefs.GetInt(KeyMapSeen, 0);
+        set { PlayerPrefs.SetInt(KeyMapSeen, value); PlayerPrefs.Save(); }
+    }
 
     // Los 8 niveles en orden (indice 0 = nivel 1), para LevelMapRules y LevelMapCursor.
     public static LevelRecord[] GetAllRecords()
@@ -198,6 +206,7 @@ public static class SaveSystem
         PlayerPrefs.DeleteKey(KeyAchievements);
         PlayerPrefs.DeleteKey(KeyRitualsInterrupted);
         PlayerPrefs.DeleteKey(KeyBosses);
+        PlayerPrefs.DeleteKey(KeyMapSeen);
         for (int i = 1; i <= MaxLevels; i++)
         {
             PlayerPrefs.DeleteKey(KeyGlyphs(i));

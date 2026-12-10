@@ -1,0 +1,78 @@
+using Unit404.Integrante4.Core;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+// Fase 4 del selector de niveles: conecta el Mapa con el flujo de Integrante 4 sin modificar sus archivos.
+//  - "Continuar" en Inicio abre el Mapa en lugar del siguiente nivel.
+//  - Un nivel rejugado desde el Mapa vuelve al Mapa al pulsar Continuar en su resumen (sin transicion de cultura).
+//  - Jugar un nivel por primera vez sigue la historia como siempre.
+// Todo queda inactivo mientras "Mapa" no este en la lista de escenas del build: hasta que el grupo lo apruebe,
+// el juego se comporta exactamente como antes.
+public static class PuenteMapa
+{
+    public const string MapScene = "Mapa";
+
+    // Nivel que se esta rejugando desde el Mapa (0 = ninguno).
+    public static int ReplayLevel { get; private set; }
+
+    public static bool MapAvailable => Application.CanStreamedLevelBeLoaded(MapScene);
+
+    // Lo llama MapaNiveles al entrar a un nivel.
+    public static void EnterFromMap(int level, bool replay) => ReplayLevel = replay ? level : 0;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void Hook()
+    {
+        ReplayLevel = 0;
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (mode != LoadSceneMode.Single) return;
+        ReplayLevel = NextReplayState(scene.name, ReplayLevel);
+        if (!MapAvailable) return;
+
+        if (scene.name == SceneFlow.Start) RouteContinueToMap();
+        else if (ReplayLevel > 0 && IsReplayScene(scene.name, ReplayLevel)) ReturnToMapAfterLevel();
+    }
+
+    // ---------- Reglas (puras, con tests) ----------
+
+    // El nivel rejugado es la escena que SceneFlow da para ese nivel.
+    public static bool IsReplayScene(string sceneName, int replayLevel) =>
+        replayLevel > 0 && sceneName == SceneFlow.ContinueScene(replayLevel);
+
+    // La rejugada sigue viva en la pantalla de carga, en el propio nivel (reiniciar desde pausa) y en el Mapa;
+    // cualquier otra escena (Inicio, otro nivel, la historia) la termina.
+    public static int NextReplayState(string sceneName, int replayLevel)
+    {
+        if (replayLevel <= 0) return 0;
+        if (sceneName == SceneFlow.Loading || IsReplayScene(sceneName, replayLevel)) return replayLevel;
+        return 0;
+    }
+
+    // ---------- Enganches en escenas de Integrante 4 (solo en tiempo de juego) ----------
+
+    static void RouteContinueToMap()
+    {
+        var menu = Object.FindFirstObjectByType<StartMenu>();
+        var button = menu != null && menu.continueButton != null ? menu.continueButton.GetComponent<Button>() : null;
+        if (button == null) return;
+        // Se apagan las llamadas puestas en el inspector (StartMenu.Continue) y se abre el Mapa.
+        for (int i = 0; i < button.onClick.GetPersistentEventCount(); i++)
+            button.onClick.SetPersistentListenerState(i, UnityEventCallState.Off);
+        button.onClick.AddListener(() => SceneLoader.Go(MapScene));
+    }
+
+    static void ReturnToMapAfterLevel()
+    {
+        var narrator = Object.FindFirstObjectByType<LevelNarrator>();
+        if (narrator == null) return;
+        narrator.nextScene = MapScene;
+        narrator.transition = null;   // la transicion anunciaria la cultura siguiente: al Mapa se vuelve directo
+    }
+}
