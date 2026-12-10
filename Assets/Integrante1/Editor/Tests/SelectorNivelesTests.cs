@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
-// Selector de niveles, fases 1 y 2: guardado por nivel (SaveSystem) y logica del mapa (LevelMapRules, LevelMapCursor).
+// Selector de niveles: guardado por nivel (fase 1), logica del mapa (fase 2), puente con el flujo (fase 4)
+// y el recorrido completo de una partida con rejugada (fase 5).
 // Ejecutar: Window > General > Test Runner > EditMode > SelectorNivelesTests.
 // Los tests de guardado copian las claves "u404." antes de empezar y las restauran al final: no borran tu partida.
 public class SelectorNivelesTests
@@ -115,7 +116,7 @@ public class SelectorNivelesTests
     // ---------- Fase 1: guardado ----------
 
     const string Prefix = "u404.";
-    static readonly string[] IntKeys = { "ultimoNivel", "ritualesInterrumpidos", "guardianes" };
+    static readonly string[] IntKeys = { "ultimoNivel", "ritualesInterrumpidos", "guardianes", "mapaVisto" };
     static readonly string[] FloatKeys = { "combustibleSobrante" };
     static readonly string[] StringKeys = { "chips", "carpeta", "logros" };
     static readonly string[] IntLevelKeys = { "sellos.N", "glifos.N", "puntaje.N" };
@@ -243,5 +244,66 @@ public class SelectorNivelesTests
         Assert.AreEqual(1, LevelMapRules.TotalSeals(all));
         Assert.AreEqual(5, all[1].GlyphsMissing);
         Assert.AreEqual(3, LevelMapRules.StartLevel(all));
+    }
+
+    // ---------- Fase 4: puente con el flujo de Integrante 4 ----------
+
+    [Test]
+    public void Puente_ReconoceLaEscenaDelNivelRejugado()
+    {
+        Assert.IsTrue(PuenteMapa.IsReplayScene("Nivel1_Mesopotamia", 1));
+        Assert.IsTrue(PuenteMapa.IsReplayScene("Nivel6_Aztecas", 6));
+        Assert.IsFalse(PuenteMapa.IsReplayScene("Nivel2_Egipto", 1), "otro nivel no es la rejugada");
+        Assert.IsFalse(PuenteMapa.IsReplayScene("Nivel1_Mesopotamia", 0), "sin rejugada no hay nada que redirigir");
+    }
+
+    [Test]
+    public void Puente_LaRejugadaSigueEnCargaYAlReiniciar_YTerminaEnLoDemas()
+    {
+        Assert.AreEqual(2, PuenteMapa.NextReplayState("Carga", 2), "pantalla de carga camino al nivel");
+        Assert.AreEqual(2, PuenteMapa.NextReplayState("Nivel2_Egipto", 2), "el nivel, tambien al reiniciar desde pausa");
+        Assert.AreEqual(0, PuenteMapa.NextReplayState("Inicio", 2), "salir al inicio desde pausa");
+        Assert.AreEqual(0, PuenteMapa.NextReplayState("Mapa", 2), "de vuelta en el mapa");
+        Assert.AreEqual(0, PuenteMapa.NextReplayState("Transicion_3", 2));
+        Assert.AreEqual(0, PuenteMapa.NextReplayState("Nivel2_Egipto", 0));
+    }
+
+    // ---------- Fase 5: recorrido completo ----------
+
+    // Partida nueva -> completar el 1 -> el mapa abre el 2 -> rejugar el 1 con mas glifos
+    // -> sube el record del 1 y el combustible con el que empieza el 2 no cambia.
+    [Test]
+    public void Recorrido_PartidaNuevaCompletarRejugarYVolverAlMapa()
+    {
+        SaveSystem.NewGame();
+        var cursor = new LevelMapCursor(SaveSystem.GetAllRecords());
+        Assert.AreEqual(1, cursor.Selected, "partida nueva: el robot empieza en el 1");
+        Assert.IsFalse(cursor.IsReplay);
+        Assert.IsFalse(cursor.MoveNext(), "el 2 sigue bloqueado");
+
+        SaveSystem.CompleteLevel(1, 40f, 3, 500);   // primera vez: 3 de 8 glifos
+        var records = SaveSystem.GetAllRecords();
+        cursor = new LevelMapCursor(records);
+        Assert.AreEqual(2, cursor.Selected, "al volver, el robot espera en el nivel nuevo");
+        Assert.AreEqual(LevelNodeState.Disponible, LevelMapRules.StateOf(records[1]));
+        Assert.AreEqual(5, records[0].GlyphsMissing, "el mapa dice cuantos glifos faltan en el 1");
+        Assert.AreEqual(40f, SaveSystem.FuelCarryInto(2));
+
+        Assert.IsTrue(cursor.MovePrevious());
+        Assert.IsTrue(cursor.IsReplay, "el 1 ya completado se rejuega");
+        PuenteMapa.EnterFromMap(cursor.Selected, cursor.IsReplay);
+        Assert.AreEqual(1, PuenteMapa.ReplayLevel);
+        Assert.IsTrue(PuenteMapa.IsReplayScene("Nivel1_Mesopotamia", PuenteMapa.ReplayLevel), "al terminar vuelve al mapa");
+
+        SaveSystem.CompleteLevel(1, 10f, 7, 450);   // rejugada: mas glifos, menos combustible y puntaje
+        records = SaveSystem.GetAllRecords();
+        Assert.AreEqual(7, records[0].glyphs, "sube el record de glifos");
+        Assert.AreEqual(500, records[0].score, "el mejor puntaje se mantiene");
+        Assert.AreEqual(40f, SaveSystem.FuelCarryInto(2), "el combustible del 2 no cambia");
+        Assert.AreEqual(1, SaveSystem.LastCompletedLevel, "rejugar no adelanta ni atrasa la historia");
+        Assert.AreEqual(2, LevelMapRules.StartLevel(records));
+
+        PuenteMapa.EnterFromMap(2, false);   // el 2 por primera vez: sigue la historia
+        Assert.AreEqual(0, PuenteMapa.ReplayLevel);
     }
 }
