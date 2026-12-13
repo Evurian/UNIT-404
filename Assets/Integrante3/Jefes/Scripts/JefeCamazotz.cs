@@ -22,8 +22,8 @@ namespace Unit404.Integrante3.Jefes
         public float alturaMinima = 3.5f, alturaMaxima = 7f;
         [Tooltip("Distancia al robot desde la que empieza la picada y a la que lo rodea al planear.")]
         public float distanciaPicada = 7.5f;
-        public float velocidadVuelo = 7f;
-        public float velocidadPicada = 16f;
+        public float velocidadVuelo = 5.5f;
+        public float velocidadPicada = 12f;
         public float aturdidoTrasFallo = 3f;
         public Light luzArena;
         [Tooltip("Opacidad de la silueta en la fase 2 cuando no chilla ni está revelado.")]
@@ -43,10 +43,10 @@ namespace Unit404.Integrante3.Jefes
         public GameObject prefabMurcielago;
         [Tooltip("Grietas de las paredes de la caverna por las que salen (su eje Z apunta hacia la arena).")]
         public Transform[] grietas = new Transform[0];
-        public int murcielagosPorGrieta = 4;
+        public int murcielagosPorGrieta = 3;
         [Tooltip("Solo salen por grietas a esta distancia del robot o más: le da tiempo a verlos.")]
         public float distanciaMinima = 9f;
-        public int maximoMurcielagos = 10;
+        public int maximoMurcielagos = 7;
         public Color brilloGrieta = new Color(1f, 0.3f, 0.08f);
 
         /// <summary>Dónde empezó la última picada y cuántas lleva (para los tests y el panel de revisión).</summary>
@@ -166,10 +166,9 @@ namespace Unit404.Integrante3.Jefes
         IEnumerator Planear(float segundos)
         {
             float sentido = Random.value < 0.5f ? -1f : 1f, alto = Random.Range(alturaMinima + 0.5f, alturaMaxima - 0.5f);
-            // rodeando en sentido antihorario (visto desde arriba) el robot le queda a la izquierda: vira a la izquierda,
-            // con el ala de ese lado baja. Sin esos clips, el aleteo normal más lento.
-            string giro = sentido > 0f ? "Giro_Izq" : "Giro_Der";
-            if (TieneEstado(giro)) Animar(giro, 0.4f);
+            // planea con las alas abiertas y es el cuerpo entero el que se ladea hacia dentro de la curva (Orientar): los
+            // clips de giro quebraban las alas hacia un lado con el cuerpo recto. Sin Planeo, el aleteo normal más lento.
+            if (TieneEstado("Planeo")) Animar("Planeo", 0.4f);
             else { ritmoAlas = 0.55f; Animar("Vuelo_Idle"); }
             Vector3 d = transform.position - PosJugador; d.y = 0f;
             anguloRodeo = Mathf.Atan2(d.z, d.x);
@@ -216,7 +215,7 @@ namespace Unit404.Integrante3.Jefes
             float cabeceo = Mathf.Clamp(-Mathf.Atan2(movimiento.y, plano.magnitude) * Mathf.Rad2Deg, -25f, 50f);
             float giro = ultimaDireccion == Vector3.zero ? 0f : Vector3.SignedAngle(ultimaDireccion, plano, Vector3.up) / dt;
             ultimaDireccion = plano;
-            var objetivo = Quaternion.LookRotation(plano) * Quaternion.Euler(cabeceo, 0f, Mathf.Clamp(-giro * 0.15f, -25f, 25f));
+            var objetivo = Quaternion.LookRotation(plano) * Quaternion.Euler(cabeceo, 0f, Mathf.Clamp(-giro * 0.7f, -30f, 30f));   // al rodear al robot se ladea unos 18°
             transform.rotation = Quaternion.Slerp(transform.rotation, objetivo, 6f * dt);
         }
 
