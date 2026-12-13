@@ -15,6 +15,7 @@ Jefes 1 a 4 (Tiamat, Apofis, Cronos, Chiyou), Observadores y enemigos de los niv
 | Observadores (campo de visión) y barra de anomalía | `Scripts/Observador/Observador.cs`, `ObservadorVisual.cs`, `Anomalia.cs` | 5.4 |
 | Enemigos humanos (lanceros, arqueros, sacerdotes) | `Scripts/Enemigos/EnemigoHumano.cs` | 5.5, 7.2 |
 | Ritual de invocación y criaturas | `Scripts/Ritual/Ritual.cs`, `RitualSacerdote.cs`, `CriaturaInvocada.cs` | 4, 5.4 |
+| Retrato animado de Ada en el HUD | `Scripts/Ada/RetratoAda.cs`, `AnimacionAda.cs`, `Resources/Ada/` | 6 |
 | Escena de prueba y HUD de prueba | `Scenes/Test_Integrante2.unity`, `Scripts/Prueba/HudPruebaIntegrante2.cs` | — |
 
 Prefabs en `Prefabs/` (`Tiamat`, `Apofis`, `Cronos`, `Chiyou`, proyectiles, olas, columnas, antorcha) y `Prefabs/Observadores/` (un personaje por tipo, en versión hombre y mujer). Modelos en `Modelos/<Jefe>/` y `Modelos/Observadores/`.
@@ -97,6 +98,15 @@ Todo se puede correr en batchmode, por ejemplo: `Unity.exe -batchmode -quit -pro
 
 Golpes al jugador: los proyectiles y las estocadas usan triggers con tag `Enemigo` o `Jefe`; `DanoJugador` encuentra al jugador por su collider.
 
+### Retrato de Ada (HUD del Integrante 4)
+
+- Al cargar cada escena, `RetratoAda` busca el recuadro `RetratoAda` del HUD y le agrega dentro la imagen `ImagenAda` (detrás del nombre "ADA") y un aura `BrilloAda`. No cambia el prefab `HUD.prefab` ni `HudPrefabBuilder`: si se regenera el HUD, basta con que el recuadro conserve ese nombre.
+- `AnimacionAda` toma los cuadros de `Resources/Ada/ada_atlas.png` (3 inclinaciones × 7 giros de cabeza × 5 estados: ojos abiertos, medio parpadeo, cerrados, boca A y boca B).
+  - Sin hablar: mira al jugador (de frente) y respira: la imagen sube y baja, se ladea y se balancea unos píxeles (el recuadro recibe un `RectMask2D` para que no se salga). Parpadea al azar y cada 6-12 s echa un vistazo a UNIT-404 en la pantalla y vuelve a mirarte.
+  - Cuando cambia el texto `PanelAda/Mensaje` (lo pone `LevelNarrator` con `HudExtrasView.SetAdaMessage`): te mira, asiente al ritmo de la frase, mueve la boca según las vocales, da un pequeño salto y se enciende el aura. La frase dura entre 1,6 y 7 s según su largo; también dice la que ya está al empezar el nivel.
+  - Usa `Time.unscaledDeltaTime`: sigue animada con el juego en pausa.
+- Si falta el atlas, se muestra el retrato fijo `Resources/Ada/ada_retrato.png`.
+
 ## 8. Cómo integrar o regenerar los niveles 1-4
 
 1. Unir `integrante-2` en la rama de integración (`main`).
@@ -121,6 +131,7 @@ Las pruebas que entran en Play fijan el paso de tiempo a 1/60 s (`TiempoDePrueba
 | Tiamat | Procedural, con partes de un modelo de mujer descargado gratis (licencia por confirmar) |
 | Cronos | Base generada con IA y barda de hoplita procedural |
 | Chiyou | Cabeza, manos y pies generados con IA (Tripo); cuerpo de una escultura descargada (licencia por confirmar); hacha "Fantasy Axe" de TurboSquid (gratis) |
+| Ada (retrato del HUD) | Cara del mismo modelo de mujer descargado que Tiamat (licencia por confirmar), con retoques propios por código en Blender (piel con grietas de kintsugi, ojos ámbar, pelo plateado, túnica, diadema, anillo de glifos) |
 | Observadores y enemigos | Cuerpos de TurboSquid 1425443 "FreeM&F" (Royalty Free, permite juegos; falta confirmar que no sea de uso "Editorial") con vestuario procedural por cultura |
 
 Los archivos de Blender y los scripts que generan los modelos están fuera del repositorio, en la carpeta de trabajo del Integrante 2.
