@@ -97,6 +97,7 @@ namespace Unit404.Integrante3.Jefes
         {
             MirarJugador();
             Animar("Golpe");
+            AvisoEmpuje(transform.position, 9f, 0.5f);
             yield return Esperar(0.5f);
             float lado = Mathf.Sign(PosJugador.z - transform.position.z);
             if (lado == 0f) lado = 1f;

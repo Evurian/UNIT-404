@@ -221,6 +221,8 @@ namespace Unit404.Integrante3.Jefes
                     picada.y = SueloBajo(picada);
                     yield return CargaAerea(picada, 15f * r);
                     Animar("Chillido");
+                    AvisoEmpuje(transform.position, 9f, 0.35f / r);
+                    yield return Esperar(0.35f / r);
                     Empujar(transform.position, 9f, 12f);
                     yield return Esperar(0.6f / r);
                     yield return VolverAlLibro(10f * r);
@@ -277,6 +279,7 @@ namespace Unit404.Integrante3.Jefes
             yield return Marea();
 
             Animar("Pulso");
+            AvisoEmpuje(transform.position, 8f, 0.8f);
             yield return Esperar(0.8f);
             borrado = Mathf.Min(1f, borrado + pasoBorrado);   // BorradoInterfaz quita las piezas de una en una
             OnBorrarInterfaz?.Invoke(borrado);

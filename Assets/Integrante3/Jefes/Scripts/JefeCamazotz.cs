@@ -293,6 +293,7 @@ namespace Unit404.Integrante3.Jefes
             MirarJugador();
             Animar("Chillido");
             chillando = true;
+            AvisoEmpuje(transform.position, 10f, 0.5f);
             yield return Flotar(0.5f);
             Empujar(transform.position, 10f, 14f);
             yield return Flotar(0.9f);
