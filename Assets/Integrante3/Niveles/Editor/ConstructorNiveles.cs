@@ -462,6 +462,7 @@ namespace Unit404.Integrante3.Herramientas
             VidaAmbiente(nombre.Substring(nombre.IndexOf('_') + 1));
             DetallesSuelo(nombre.Substring(nombre.IndexOf('_') + 1));
             SombrasContacto();
+            SuelosPeligro(nombre.Substring(nombre.IndexOf('_') + 1));
             ParedesTransparentes();
             Interfaz(nivel, nombre);
 
@@ -1366,8 +1367,8 @@ namespace Unit404.Integrante3.Herramientas
             // Machu Picchu: el camino va por la cresta, sobre una meseta de roca; el valle del Urubamba queda 30 m abajo
             { "Incas", new Ambiente { suelo = -30f, terreno = "#5A7A3C", cielo = new Color(0.28f, 0.50f, 0.82f), bruma = new Color(0.84f, 0.88f, 0.94f), densidad = 0.0035f,
                                       meseta = -0.02f, roca = "#76735F", hierba = "#668A42", abismos = new[] { new Vector2(80.5f, 119.5f) } } },
-            // el Archivo no tiene cielo: suelo pulido oscuro y bruma violeta que se traga las estanterías
-            { "Archivo", new Ambiente { suelo = 0f, terreno = "#140F16", cielo = new Color(0.03f, 0.02f, 0.05f), bruma = new Color(0.10f, 0.08f, 0.14f), liso = 0.2f,
+            // el Archivo no tiene cielo; su suelo queda un poco por debajo del camino (que se vea dónde no se pisa): suelo pulido oscuro y bruma violeta que se traga las estanterías
+            { "Archivo", new Ambiente { suelo = -0.6f, terreno = "#140F16", cielo = new Color(0.03f, 0.02f, 0.05f), bruma = new Color(0.10f, 0.08f, 0.14f), liso = 0.2f,
                                         densidad = 0.010f, luz = new Color(0.24f, 0.21f, 0.30f), meseta = float.NegativeInfinity } },
         };
 
@@ -1617,12 +1618,12 @@ namespace Unit404.Integrante3.Herramientas
         // la vista de los Observadores ni frena la cámara.
         static void PeligroFuera(Transform padre, int n, float ax, float az, float bx, float bz, float superficie)
         {
-            const float encima = 0.3f, debajo = 2.5f, celda = 1f;
+            const float encima = 0.45f, debajo = 2.5f, celda = 1f;
             // nada donde el robot puede estar de pie a esa altura (el camino del Archivo va a ras del terreno, chinampas...):
-            // celdas de 1 m libres de suelos sólidos cuya cara de arriba quede dentro de la zona o justo encima
+            // celdas de 1 m libres de piezas sólidas a esa altura (el camino, senderos laterales, plazas...)
             Physics.SyncTransforms();
             var suelos = GameObject.Find("Nivel").GetComponentsInChildren<Collider>()
-                .Where(c => !c.isTrigger && c.bounds.max.y >= superficie - debajo && c.bounds.max.y <= superficie + encima + 0.5f)
+                .Where(c => !c.isTrigger && !c.name.StartsWith("Peligro") && c.bounds.max.y >= superficie - debajo && c.bounds.min.y <= superficie + 3f)
                 .Select(c => c.bounds).ToArray();
             int nx = Mathf.Max(1, Mathf.RoundToInt((bx - ax) / celda)), nz = Mathf.Max(1, Mathf.RoundToInt((bz - az) / celda));
             float dx = (bx - ax) / nx, dz = (bz - az) / nz;
@@ -1645,10 +1646,10 @@ namespace Unit404.Integrante3.Herramientas
                 go.transform.SetParent(padre, false);
                 float x0 = ax + tira.i0 * dx, x1 = ax + tira.i1 * dx, z0 = az + k0 * dz, z1 = az + k1 * dz;
                 go.transform.position = new Vector3((x0 + x1) / 2f, superficie + (encima - debajo) / 2f, (z0 + z1) / 2f);
-                PonerTag(go, "Contaminacion");
                 var caja = go.AddComponent<BoxCollider>();
                 caja.isTrigger = true;
                 caja.size = new Vector3(x1 - x0, encima + debajo, z1 - z0);
+                go.AddComponent<SueloPeligroso>().superficie = superficie;
             }
             for (int k = 0; k <= nz; k++)
             {
@@ -1664,6 +1665,77 @@ namespace Unit404.Integrante3.Herramientas
                 foreach (var t in abiertos.Keys.Where(t => !fila.Contains(t)).ToList()) { Cerrar(t, abiertos[t], k); abiertos.Remove(t); }
                 foreach (var t in fila) if (!abiertos.ContainsKey(t)) abiertos[t] = k;
             }
+        }
+
+        // Suelo que pisa el robot bajo cada zona de daño (se pone al final para que los detalles y las sombras, que miran
+        // hacia abajo buscando el terreno, no lo confundan con el camino). En el Archivo, además, rayos y chispas de tinta.
+        static void SuelosPeligro(string cultura)
+        {
+            var raiz = GameObject.Find("PeligroFuera");
+            if (raiz == null) return;
+            bool archivo = cultura == "Archivo";
+            Material chispas = null;
+            if (archivo)
+            {
+                MaterialBrillo();
+                chispas = MaterialParticulas("Assets/Integrante3/Niveles/Materiales/M_Chispas_Tinta.mat",
+                    AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "Camazotz/Texturas/T_Brillo.png"), true);
+            }
+            // donde el terreno queda por debajo de la zona de caída (el lago de los Aztecas) caer ya es perder: ahí no hace falta
+            var caida = GameObject.Find("ZonaCaida")?.GetComponent<Collider>();
+            foreach (var z in raiz.GetComponentsInChildren<SueloPeligroso>())
+            {
+                if (caida != null && z.superficie - 0.5f <= caida.bounds.max.y) { Object.DestroyImmediate(z.gameObject); continue; }
+                var caja = z.GetComponent<BoxCollider>();
+                var suelo = new GameObject("Peligro_Suelo") { layer = LayerMask.NameToLayer("Entorno") };
+                suelo.transform.SetParent(z.transform, false);
+                suelo.transform.position = new Vector3(z.transform.position.x, z.superficie - 0.25f, z.transform.position.z);
+                suelo.AddComponent<BoxCollider>().size = new Vector3(caja.size.x, 0.5f, caja.size.z);
+                if (archivo) Chispas(z.transform, caja.size.x, caja.size.z, z.superficie, chispas);
+            }
+            if (raiz.transform.childCount == 0) { Object.DestroyImmediate(raiz); return; }
+            if (!archivo) return;
+            var rayos = raiz.AddComponent<RayosSuelo>();
+            rayos.material = MaterialParticulas("Assets/Integrante3/Niveles/Materiales/M_Rayo_Tinta.mat", null, true);
+        }
+
+        static void Chispas(Transform zona, float ancho, float fondo, float y, Material mat)
+        {
+            var go = new GameObject("Peligro_Chispas");
+            go.transform.SetParent(zona, false);
+            go.transform.position = new Vector3(zona.position.x, y + 0.05f, zona.position.z);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = true; main.playOnAwake = true; main.prewarm = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.4f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.4f, 1.6f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.1f, 0.24f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.75f, 0.35f, 1f, 1f), new Color(1f, 0.3f, 0.6f, 1f));
+            main.gravityModifier = -0.05f;
+            main.maxParticles = 500;
+            var emision = ps.emission;
+            emision.rateOverTime = Mathf.Clamp(ancho * fondo * 0.08f, 4f, 260f);
+            var forma = ps.shape;
+            forma.shapeType = ParticleSystemShapeType.Box;
+            forma.scale = new Vector3(ancho, 0.02f, fondo);
+            forma.rotation = new Vector3(-90f, 0f, 0f);   // sale hacia arriba
+            forma.randomDirectionAmount = 0.4f;
+            var ruido = ps.noise;
+            ruido.enabled = true; ruido.strength = 0.6f; ruido.frequency = 1.5f;
+            var color = ps.colorOverLifetime;
+            color.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(0.8f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            color.color = g;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.renderMode = ParticleSystemRenderMode.Stretch;
+            r.velocityScale = 0.15f; r.lengthScale = 2f;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            r.sharedMaterial = mat;
         }
 
         static void Terreno(Transform padre, string nombre, Vector3 min, Vector3 max, Material mat)
