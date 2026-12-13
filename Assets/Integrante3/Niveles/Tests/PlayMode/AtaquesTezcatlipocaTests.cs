@@ -53,7 +53,8 @@ namespace Unit404.Integrante3.Tests
             Assert.IsFalse(rayo.GetComponent<Renderer>().enabled, "el rayo sigue siendo una esfera");
             Assert.IsNotNull(rayo.GetComponentInChildren<TrailRenderer>(), "el rayo sin núcleo");
             Vector3 desde = (Vector3)tipo.GetProperty("UltimoRayoDesde").GetValue(jefe);
-            Assert.Less(desde.y - jefeGo.transform.position.y, 1.3f, "el rayo no sale del espejo de la espinilla");
+            // a escala 1 la espinilla queda bajo 1,3 m (el pecho a 1,6 m): el jefe va agrandado, la medida crece con él
+            Assert.Less(desde.y - jefeGo.transform.position.y, 1.3f * jefeGo.transform.lossyScale.y, "el rayo no sale del espejo de la espinilla");
 
             // zarpazo: al acabar la acometida, el robot que tiene delante recibe el golpe (trigger tag Jefe)
             int antes = (int)tipo.GetProperty("ZarpazosHechos").GetValue(jefe);

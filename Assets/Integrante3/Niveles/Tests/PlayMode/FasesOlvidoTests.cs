@@ -63,7 +63,7 @@ namespace Unit404.Integrante3.Tests
                 smr.BakeMesh(m, true);
                 foreach (var v in m.vertices) pie = Mathf.Min(pie, smr.transform.TransformPoint(v).y);
             }
-            Assert.Less(pie - jefeGo.transform.position.y, 0.5f, "la forma real no flota sobre el Libro");
+            Assert.Less(pie - jefeGo.transform.position.y, 0.5f * jefeGo.transform.lossyScale.y, "la forma real no flota sobre el Libro");
             var cuerpo = jefeGo.GetComponent<CapsuleCollider>();
             Assert.GreaterOrEqual(cuerpo.height, 6f, "la forma real (fase 3) debe ser grande y su collider crecer con ella");
             // y ahí se queda: ya no camina hacia el robot
@@ -92,14 +92,16 @@ namespace Unit404.Integrante3.Tests
             // la próxima forma de la fase 2 es Camazotz (Chiyou, Camazotz, Tezcatlipoca, Supay)
             jefe.GetType().GetField("indice", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(jefe, 1);
 
+            // se para al tocar al robot: a su radio (crece con la escala del jefe) más 0,6 m
+            float llega = (float)Base.GetField("radio").GetValue(jefe) * jefeGo.transform.lossyScale.y + 0.7f;
             float masCerca = float.MaxValue;
-            for (float t = 0f; t < 20f && masCerca > 2.5f; t += Time.deltaTime)
+            for (float t = 0f; t < 20f && masCerca > llega; t += Time.deltaTime)
             {
                 Vector3 d = jugador.transform.position - jefeGo.transform.position; d.y = 0f;
                 masCerca = Mathf.Min(masCerca, d.magnitude);
                 yield return null;
             }
-            Assert.LessOrEqual(masCerca, 2.5f, "la picada de Camazotz se quedó en el Libro y no llegó al robot");
+            Assert.LessOrEqual(masCerca, llega, "la picada de Camazotz se quedó en el Libro y no llegó al robot");
             for (float t = 0f; t < 6f; t += Time.deltaTime) yield return null;
             Vector3 p = jefeGo.transform.position;
             Assert.IsTrue(p.x >= libro.min.x - 0.3f && p.x <= libro.max.x + 0.3f, "después de la picada vuelve al Libro");

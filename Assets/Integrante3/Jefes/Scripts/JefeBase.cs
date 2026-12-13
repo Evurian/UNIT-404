@@ -36,6 +36,12 @@ namespace Unit404.Integrante3.Jefes
         public Material materialOnda;
         public Color colorOnda = new Color(0.75f, 0.92f, 1f, 0.9f);
 
+        /// <summary>Escala del cuerpo (la de la raíz del jefe: el constructor los agranda, Supay crece en la fase 3). Las
+        /// distancias del cuerpo (radio, a qué altura dispara, hasta dónde llega un golpe) crecen con ella.</summary>
+        public float Escala => Mathf.Max(0.01f, transform.lossyScale.y);
+        /// <summary>Alcance de un ataque pensado para el jefe a escala 1: crece lo que crece su cuerpo.</summary>
+        protected float Alcance(float base1) => base1 + radio * (Escala - 1f);
+
         public float Vida { get; protected set; }
         public int Fase { get; private set; } = 1;
         public bool Vulnerable { get; protected set; }
@@ -120,14 +126,14 @@ namespace Unit404.Integrante3.Jefes
             return mejor;
         }
 
-        /// <summary>¿El robot está pegado al jefe (a menos de radio + 0.6 en planta y a su altura)?</summary>
+        /// <summary>¿El robot está pegado al jefe (a menos de radio + 0.6 en planta, a escala, y a su altura)?</summary>
         protected bool TocaAlJugador(Vector3 p)
         {
             if (jugador == null) return false;
             Vector3 d = jugador.position - p;
             float alto = d.y;
             d.y = 0f;
-            return d.magnitude < radio + 0.6f && alto > -1f && alto < 3f;
+            return d.magnitude < radio * Escala + 0.6f && alto > -1f && alto < 3f * Escala;
         }
 
         public bool EnArena(Vector3 p) => p.x >= arenaInicioX && p.x <= arenaFinX;
@@ -303,7 +309,7 @@ namespace Unit404.Integrante3.Jefes
             Golpear();
             Vector3 d = jugador.position - transform.position;
             d.y = 0f;
-            Empujar(transform.position, radio + 1.5f, 7f, (d.sqrMagnitude > 0.01f ? d.normalized : -transform.forward) + Vector3.up * 0.4f);
+            Empujar(transform.position, radio * Escala + 1.5f, 7f, (d.sqrMagnitude > 0.01f ? d.normalized : -transform.forward) + Vector3.up * 0.4f);
         }
 
         /// <summary>Golpe cuerpo a cuerpo: como el jefe se para antes de atravesar al robot, sus colliders no llegan a chocar.

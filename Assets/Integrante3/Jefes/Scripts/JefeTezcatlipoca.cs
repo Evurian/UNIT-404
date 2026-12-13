@@ -71,7 +71,7 @@ namespace Unit404.Integrante3.Jefes
                 if (humo != null) humo.Cargar(0.5f);
                 yield return Esperar(0.5f);                          // anuncio: alza el espejo, que brilla y junta humo
                 // sale de su espejo (el de la espinilla), no del pecho
-                Vector3 desde = humo != null ? humo.PuntoEspejo + transform.forward * 0.3f : transform.position + Vector3.up * 1.6f + transform.forward * 0.8f;
+                Vector3 desde = humo != null ? humo.PuntoEspejo + transform.forward * 0.3f * Escala : transform.position + (Vector3.up * 1.6f + transform.forward * 0.8f) * Escala;
                 espejos.RemoveAll(e => e == null);
                 Vector3 objetivo = aEspejos && espejos.Count > 0 ? espejos[i % espejos.Count].transform.position : PosJugador + Vector3.up * 0.5f;
                 var rayo = Proyectil(desde, (objetivo - desde).normalized * velocidadRayo, 0.5f, Humo);
@@ -86,16 +86,17 @@ namespace Unit404.Integrante3.Jefes
             MirarJugador();
             Animar("Garras");
             yield return Esperar(0.3f);
-            // acomete hasta quedar a un brazo del robot (5 m como mucho) y lanza el zarpazo
+            // acomete hasta quedar a un brazo del robot (5 m como mucho a escala 1) y lanza el zarpazo
             Vector3 robot = new Vector3(PosJugador.x, transform.position.y, PosJugador.z);
-            float hasta = Mathf.Min(5f, Mathf.Max(0f, Vector3.Distance(transform.position, robot) - 1.6f));
+            float brazo = 1.6f * Escala;
+            float hasta = Mathf.Min(5f * Mathf.Sqrt(Escala), Mathf.Max(0f, Vector3.Distance(transform.position, robot) - brazo));
             Vector3 destino = DentroDeArena(Vector3.MoveTowards(transform.position, robot, hasta));
             yield return Carga(destino, 10f);
             MirarJugador();
             ZarpazosHechos++;
-            if (humo != null) humo.Garras(transform.position + Vector3.up * 1.3f + transform.forward * 1.2f, transform.rotation);
+            if (humo != null) humo.Garras(transform.position + (Vector3.up * 1.3f + transform.forward * 1.2f) * Escala, transform.rotation);
             Vector3 d = PosJugador - transform.position; d.y = 0f;
-            if (d.magnitude < 2.6f && Vector3.Dot(transform.forward, d.normalized) > 0.2f) EmpujarAlTocar();   // arco al frente
+            if (d.magnitude < brazo + 1.2f && Vector3.Dot(transform.forward, d.normalized) > 0.2f) EmpujarAlTocar();   // arco al frente
             yield return Esperar(0.5f);
         }
 
@@ -135,7 +136,7 @@ namespace Unit404.Integrante3.Jefes
         IEnumerator Acechar(float segundos)
         {
             Animar("Correr");
-            float sentido = Random.value < 0.5f ? -1f : 1f, radio = Random.Range(5.5f, 7f);
+            float sentido = Random.value < 0.5f ? -1f : 1f, radio = Alcance(Random.Range(5.5f, 7f));
             // lejos (al empezar la fase o tras una embestida larga): primero se acerca corriendo
             for (float t = 0f; t < 3f; t += LocalTime.Delta(transform.position))
             {

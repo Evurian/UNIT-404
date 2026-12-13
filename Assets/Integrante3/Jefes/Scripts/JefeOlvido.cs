@@ -38,7 +38,7 @@ namespace Unit404.Integrante3.Jefes
             new Forma { guardian = "Chiyou" }, new Forma { guardian = "Camazotz" }, new Forma { guardian = "Tezcatlipoca" }, new Forma { guardian = "Supay" },
         };
         public float ventanaNucleo = 2f;
-        [Tooltip("Alto de la forma real (fase 3), en metros: la del constructor. El collider crece con ella.")]
+        [Tooltip("Alto de la forma real (fase 3) a escala 1 (se multiplica por la escala del jefe). El collider crece con ella.")]
         public float altoFormaReal = 6.5f;
         public float velocidadFase2 = 1.5f;
         [Tooltip("Cuánto de la interfaz borra cada pulso de la forma real (0..1): 0,2 = cinco pulsos, dos piezas por pulso.")]
@@ -86,7 +86,8 @@ namespace Unit404.Integrante3.Jefes
                 formaReal.SetActive(false);                           // antes de añadir la presencia: su Awake espera a que salga
                 presencia = formaReal.GetComponent<PresenciaFormaReal>();
                 if (presencia == null) presencia = formaReal.AddComponent<PresenciaFormaReal>();
-                presencia.alto = altoFormaReal;
+                presencia.alto = altoFormaReal * Escala;               // la presencia mide en metros del mundo
+                presencia.radioOrbita *= Escala;
                 presencia.colorNucleo = Color.Lerp(ColorNucleo, Color.white, 0.25f);
                 if (efectos != null) presencia.materialPagina = efectos.materialPagina;
             }
@@ -168,7 +169,7 @@ namespace Unit404.Integrante3.Jefes
         IEnumerator AtaqueDe(string guardian, float r)
         {
             MirarJugador();
-            Vector3 boca = transform.position + Vector3.up * 1.8f;
+            Vector3 boca = transform.position + Vector3.up * 1.8f * Escala;
             switch (guardian)
             {
                 case "Tiamat":         // chorros de agua en línea
@@ -191,7 +192,7 @@ namespace Unit404.Integrante3.Jefes
                     yield return Esperar(0.8f / r);
                     Vector3 hacia = PosJugador - transform.position; hacia.y = 0f;
                     if (hacia.sqrMagnitude < 0.01f) hacia = transform.forward;
-                    Vector3 salida = transform.position + hacia.normalized * 1.5f;
+                    Vector3 salida = transform.position + hacia.normalized * 1.5f * Escala;
                     salida.y = SueloBajo(salida);
                     if (efectos != null)
                         efectos.Ola(salida, hacia, Mathf.Min(arenaMedioZ * 2f, 14f), Mathf.Clamp(hacia.magnitude + 8f, 12f, 30f), 10f * r, ColorCronos);
@@ -215,15 +216,15 @@ namespace Unit404.Integrante3.Jefes
                     break;
                 case "Camazotz":       // picada y chillido: la picada sale del Libro y llega al robot esté donde esté
                     Animar("Picada");
-                    yield return CargaAerea(transform.position + Vector3.up * 5f, 8f * r);
+                    yield return CargaAerea(transform.position + Vector3.up * 3f * Escala, 8f * r);
                     yield return Esperar(0.4f / r);
                     Vector3 picada = EnLaArena(PosJugador);
                     picada.y = SueloBajo(picada);
                     yield return CargaAerea(picada, 15f * r);
                     Animar("Chillido");
-                    AvisoEmpuje(transform.position, 9f, 0.35f / r);
+                    AvisoEmpuje(transform.position, Alcance(9f), 0.35f / r);
                     yield return Esperar(0.35f / r);
-                    Empujar(transform.position, 9f, 12f);
+                    Empujar(transform.position, Alcance(9f), 12f);
                     yield return Esperar(0.6f / r);
                     yield return VolverAlLibro(10f * r);
                     break;
@@ -270,7 +271,7 @@ namespace Unit404.Integrante3.Jefes
             for (int i = 0; i < 10; i++)
             {
                 float a = i * Mathf.PI * 2f / 10f;
-                Vector3 desde = transform.position + new Vector3(Mathf.Cos(a) * 2.2f, altoFormaReal * 0.55f, Mathf.Sin(a) * 2.2f);   // del pecho
+                Vector3 desde = transform.position + new Vector3(Mathf.Cos(a) * 2.2f, altoFormaReal * 0.55f, Mathf.Sin(a) * 2.2f) * Escala;   // del pecho
                 Vestir(Proyectil(desde, (PosJugador + Vector3.up - desde).normalized * 9f + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 3f, 0.45f, new Color(0.88f, 0.82f, 0.68f)),
                        TintaAtaques.Tipo.Pagina, ColorPagina);
             }
@@ -279,12 +280,13 @@ namespace Unit404.Integrante3.Jefes
             yield return Marea();
 
             Animar("Pulso");
-            AvisoEmpuje(transform.position, 8f, 0.8f);
+            float pulso = Alcance(8f);
+            AvisoEmpuje(transform.position, pulso, 0.8f);
             yield return Esperar(0.8f);
             borrado = Mathf.Min(1f, borrado + pasoBorrado);   // BorradoInterfaz quita las piezas de una en una
             OnBorrarInterfaz?.Invoke(borrado);
             if (presencia != null) presencia.Pulso();
-            Empujar(transform.position, 8f, 10f);
+            Empujar(transform.position, pulso, 10f);
             if (presencia != null) presencia.Expuesto(true);
             yield return VentanaDeCastigo(ventanaNucleo);          // el núcleo queda al descubierto tras el pulso
             if (presencia != null) presencia.Expuesto(false);
@@ -375,7 +377,7 @@ namespace Unit404.Integrante3.Jefes
             for (float s = 0f; s < SubidaFormaReal; s += LocalTime.Delta(transform.position))
             {
                 float k = Mathf.SmoothStep(0f, 1f, s / SubidaFormaReal);
-                m.localPosition = baseFormaReal + Vector3.down * (altoFormaReal * 0.55f * (1f - k) / Mathf.Max(transform.lossyScale.y, 0.01f));
+                m.localPosition = baseFormaReal + Vector3.down * (altoFormaReal * 0.55f * (1f - k));   // local: crece con la escala del jefe
                 yield return null;
             }
             m.localPosition = baseFormaReal;

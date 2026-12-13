@@ -49,7 +49,7 @@ namespace Unit404.Integrante3.Tests
                 Assert.IsNotNull(modelo.GetComponent(System.Type.GetType("TintaOlvido, Assembly-CSharp")), g + " no está cubierto de tinta");
                 var r = modelo.GetComponentsInChildren<Renderer>(true).Where(x => !(x is ParticleSystemRenderer)).ToArray();
                 Bounds b = r[0].bounds; foreach (var x in r) b.Encapsulate(x.bounds);
-                Assert.That(b.size.y, Is.InRange(1.5f, 6f), g + ": tamaño raro");
+                Assert.That(b.size.y, Is.InRange(5f, 13f), g + ": tamaño raro (del tamaño de su jefe: de 6 a 12,4 m)");
                 Assert.Less(new Vector2(b.center.x - jefe.transform.position.x, b.center.z - jefe.transform.position.z).magnitude, 2.5f, g + " no está sobre El Olvido");
                 if (!estados.ContainsKey(g)) continue;
                 var anim = modelo.GetComponentInChildren<Animator>(true);
@@ -129,7 +129,8 @@ namespace Unit404.Integrante3.Tests
                 cerca = Mathf.Min(cerca, new Vector2(p.x - 131f, p.z - 3f).magnitude);
             }
             Assert.Greater(salio, 2f, "Chiyou no sale del Libro");
-            Assert.Less(cerca, 2.5f, "Chiyou no llega al robot");
+            float llega = (float)T("JefeOlvido").GetField("radio").GetValue(jefe) * jefe.transform.lossyScale.y + 0.7f;   // se para al tocarlo
+            Assert.Less(cerca, llega, "Chiyou no llega al robot");
             Vector3 fin = jefe.transform.position;
             Assert.IsTrue(fin.x >= libro.min.x - 0.1f && fin.x <= libro.max.x + 0.1f, "no vuelve al Libro");
         }
@@ -261,8 +262,8 @@ namespace Unit404.Integrante3.Tests
             {
                 Vector3 d = p.position - centro;
                 Assert.IsTrue(p.gameObject.activeInHierarchy, "una página no se ve");
-                Assert.That(new Vector2(d.x, d.z).magnitude, Is.InRange(2.5f, 7f), "página fuera de la órbita");
-                Assert.That(d.y, Is.InRange(1f, alto + 1.5f), "página a una altura rara");
+                Assert.That(new Vector2(d.x, d.z).magnitude, Is.InRange(2.5f * jefe.transform.lossyScale.y, 7f * jefe.transform.lossyScale.y), "página fuera de la órbita");
+                Assert.That(d.y, Is.InRange(1f, (alto + 1.5f) * jefe.transform.lossyScale.y), "página a una altura rara");
                 Assert.IsNotNull(p.GetComponent<Renderer>().sharedMaterial, "página sin material");
             }
 

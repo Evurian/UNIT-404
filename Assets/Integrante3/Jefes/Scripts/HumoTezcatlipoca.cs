@@ -27,6 +27,7 @@ namespace Unit404.Integrante3.Jefes
         float cargaHasta;
         JefeTezcatlipoca jefe;
 
+        float Escala => Mathf.Max(0.01f, transform.lossyScale.y);
         public ParticleSystem EspejoGuerrero => espejoGuerrero;
         public ParticleSystem EspejoJaguar => espejoJaguar;
 
@@ -36,7 +37,7 @@ namespace Unit404.Integrante3.Jefes
             get
             {
                 var ps = jefe != null && jefe.modeloJaguar != null && jefe.modeloJaguar.activeInHierarchy ? espejoJaguar : espejoGuerrero;
-                return ps != null ? ps.transform.position : transform.position + Vector3.up * 1.2f;
+                return ps != null ? ps.transform.position : transform.position + Vector3.up * 1.2f * Escala;
             }
         }
 
@@ -111,6 +112,7 @@ namespace Unit404.Integrante3.Jefes
         {
             var go = new GameObject("Marca_Garra");
             go.transform.SetPositionAndRotation(centro, orientacion);
+            go.transform.localScale = Vector3.one * Escala;
             var lr = go.AddComponent<LineRenderer>();
             lr.sharedMaterial = materialRayo;
             lr.useWorldSpace = false;
@@ -186,7 +188,7 @@ namespace Unit404.Integrante3.Jefes
             luz = go.AddComponent<Light>();
             luz.type = LightType.Point;
             luz.color = colorLuz;
-            luz.range = 3.5f;
+            luz.range = 3.5f * Escala;
             luz.intensity = 1.6f;
             luz.shadows = LightShadows.None;
             return ps;
@@ -197,7 +199,8 @@ namespace Unit404.Integrante3.Jefes
         {
             var go = new GameObject(nombre);
             go.transform.SetParent(padre, false);
-            go.transform.localScale = Vector3.one;
+            // tamaños en metros a escala 1: el humo del cuerpo crece con el jefe (los rayos sueltos no)
+            go.transform.localScale = Vector3.one * (padre != null && padre.IsChildOf(transform) ? Escala : 1f);
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var m = ps.main;

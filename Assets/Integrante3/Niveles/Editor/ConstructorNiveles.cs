@@ -20,6 +20,9 @@ namespace Unit404.Integrante3.Herramientas
         const string Carpeta = "Assets/Integrante3/Niveles/Escenas/";
         const string Jefes = "Assets/Integrante3/Jefes/";
         public const float ArenaInicioX = 120f, ArenaFinX = 160f;
+        // Tamaño de los jefes 5-8, como los de los niveles 1-4 (Tiamat, Apofis, Cronos y Chiyou van a escala 3, de 7 a 12 m):
+        // Camazotz 6 m (8,6 m de alas), Tezcatlipoca 7 m, Supay 7,5 m (11 m en la fase 3), El Olvido 6,6 m (14 m su forma real).
+        public const float EscalaCamazotz = 2f, EscalaTezcatlipoca = 2.2f, EscalaSupay = 2.15f, EscalaOlvido = 2.2f;
         public const float ArenaFondo = 26f;                  // ancho de la arena en Z: algo más del triple que el camino, para pelear con espacio
         const float Fondo = 8f;                               // ancho del camino principal en Z
         const float CuevaFondo = 30f, CuevaAlto = 20f;        // caverna de Camazotz (nivel 5): ancho en Z y alto del techo
@@ -131,7 +134,9 @@ namespace Unit404.Integrante3.Herramientas
                 EstalagmitasLava.Crear(r, "Estalagmita_" + (i + 1), new Vector3(xs[i], 0f, z), anchos[i], altos[i], false, i + 2, null, entorno);
             }
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(124f, 2f, 0f), new Vector3(1f, 4f, CuevaFondo), true);
-            var cmz = Comportamiento<JefeCamazotz>(Jefe(r, "Camazotz", "Camazotz/Modelos/Camazotz.fbx", new Vector3(148f, 0f, 0f), 3f), "Camazotz/Animacion/AC_Camazotz.controller");
+            var cmz = Comportamiento<JefeCamazotz>(Jefe(r, "Camazotz", "Camazotz/Modelos/Camazotz.fbx", new Vector3(148f, 0f, 0f), 3f, EscalaCamazotz), "Camazotz/Animacion/AC_Camazotz.controller");
+            // vuela más alto y rodea más lejos (es el doble de grande), sin rozar las estalactitas (desde 14,5 m)
+            cmz.alturaVuelo = 7f; cmz.alturaMinima = 5f; cmz.alturaMaxima = 8.5f; cmz.distanciaPicada = 10f;
             cmz.arenaMedioZ = CuevaFondo / 2f;   // vuela por toda la caverna, no solo por la franja del camino
             cmz.materialOjos = MaterialOjos(cmz.colorOjos);
             // ojos rojos con brillo suave desde la fase 1 (en la 2 se encienden del todo con materialOjos)
@@ -200,10 +205,11 @@ namespace Unit404.Integrante3.Herramientas
             for (int i = 0; i < 5; i++) Solido(r, "Escalinata_Templo_" + (i + 1), 121f + i * 2f, i + 1f, 2f, 2f * (i + 1), Muro);
             Solido(r, "Cima_Templo", 145f, 5f, 30f, 10f, Muro, 0f, ArenaFondo);
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(121f, 4f, 0f), new Vector3(1f, 4f, Fondo), true);
-            var tzc = Comportamiento<JefeTezcatlipoca>(Jefe(r, "Tezcatlipoca", "Tezcatlipoca/Modelos/Tezcatlipoca.fbx", new Vector3(150f, 10f, 0f), 3.2f), "Tezcatlipoca/Animacion/AC_Tezcatlipoca.controller");
+            var tzc = Comportamiento<JefeTezcatlipoca>(Jefe(r, "Tezcatlipoca", "Tezcatlipoca/Modelos/Tezcatlipoca.fbx", new Vector3(150f, 10f, 0f), 3.2f, EscalaTezcatlipoca), "Tezcatlipoca/Animacion/AC_Tezcatlipoca.controller");
+            tzc.separacionEspejos = 5.5f;
             tzc.modeloGuerrero = tzc.transform.Find("Modelo").gameObject;
             tzc.animadorGuerrero = tzc.animator;
-            tzc.modeloJaguar = ModeloExtra(tzc.transform, "Jaguar", "Tezcatlipoca/Modelos/Tezcatlipoca_Jaguar.fbx", 1.4f);
+            tzc.modeloJaguar = ModeloExtra(tzc.transform, "Jaguar", "Tezcatlipoca/Modelos/Tezcatlipoca_Jaguar.fbx", 1.4f * EscalaTezcatlipoca);
             tzc.animadorJaguar = Animador(tzc.modeloJaguar, "Tezcatlipoca/Animacion/AC_Jaguar.controller");
             tzc.modeloJaguar.SetActive(false);
             var efectos = tzc.gameObject.AddComponent<HumoTezcatlipoca>();
@@ -276,7 +282,7 @@ namespace Unit404.Integrante3.Herramientas
             Solido(r, "Plaza_Intihuatana", 140f, 2.5f, 40f, 5f, Piedra, 0f, ArenaFondo);
             Solido(r, "Columna_Intihuatana", 128f, 6.5f, 1f, 3f, Muro, 3f, 1f);
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(122f, 7f, 0f), new Vector3(1f, 4f, Fondo), true);
-            var spy = Comportamiento<JefeSupay>(Jefe(r, "Supay", "Supay/Modelos/Supay.fbx", new Vector3(148f, 5f, 0f), 3.5f), "Supay/Animacion/AC_Supay.controller");
+            var spy = Comportamiento<JefeSupay>(Jefe(r, "Supay", "Supay/Modelos/Supay.fbx", new Vector3(148f, 5f, 0f), 3.5f, EscalaSupay), "Supay/Animacion/AC_Supay.controller");
             spy.escalaFase3 = 1.5f;
             spy.prefabAmaru = PrefabAmaru();
             // fuego: puntas del tridente, bolas de fuego, rocas ardientes, ráfaga y brasas del Uku Pacha
@@ -349,7 +355,7 @@ namespace Unit404.Integrante3.Herramientas
             Solido(r, "Suelo_Centro_Archivo", 140f, -0.5f, 40f, 1f, null, 0f, ArenaFondo);
             var libro = LibroOlvido(r, new Vector3(148f, 0f, 0f));   // el Libro gigante (modelo 3D) bajo El Olvido
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(122f, 2.5f, 0f), new Vector3(1f, 4f, Fondo), true);
-            var olv = Comportamiento<JefeOlvido>(Jefe(r, "El_Olvido", "El_Olvido/Modelos/OLV_Masa.fbx", new Vector3(148f, 1f, 0f), 3f), "El_Olvido/Animacion/AC_Olvido_Masa.controller");
+            var olv = Comportamiento<JefeOlvido>(Jefe(r, "El_Olvido", "El_Olvido/Modelos/OLV_Masa.fbx", new Vector3(148f, 1f, 0f), 3f, EscalaOlvido), "El_Olvido/Animacion/AC_Olvido_Masa.controller");
             olv.masa = olv.transform.Find("Modelo").gameObject;
             var zona = libro.GetComponent<Renderer>().bounds;
             zona.Expand(new Vector3(-4f, 0f, -4f));   // margen para que el cuerpo no asome por el borde
@@ -367,31 +373,33 @@ namespace Unit404.Integrante3.Herramientas
             efectos.materialRoca = MaterialRocaTinta();
             efectos.materialMancha = MaterialManchaTinta();
             efectos.materialLetras = MaterialParticulas(Jefes + "El_Olvido/Materiales/M_Olvido_Letras.mat", TexturaLetras(), false);
-            Tinta(olv.masa, 3f, false, 1.4f);
-            olv.formaReal = ModeloExtra(olv.transform, "FormaReal", "El_Olvido/Modelos/OLV_Forma.fbx", olv.altoFormaReal);   // 6,5 m: el doble que la masa
+            Tinta(olv.masa, 3f * EscalaOlvido, false, 1.4f);
+            olv.formaReal = ModeloExtra(olv.transform, "FormaReal", "El_Olvido/Modelos/OLV_Forma.fbx", olv.altoFormaReal * EscalaOlvido);   // el doble que la masa (14 m)
             olv.animadorForma = Animador(olv.formaReal, "El_Olvido/Animacion/AC_Olvido_Forma.controller");
-            Tinta(olv.formaReal, 4f, true, 1f);
+            Tinta(olv.formaReal, 4f * EscalaOlvido, true, 1f);
             // la forma real apoya donde la masa: colocada con la pose del FBX quedaba medio metro por encima en su reposo
             olv.formaReal.transform.position += Vector3.down * (PieEnReposo(olv.formaReal, olv.animadorForma) - PieEnReposo(olv.masa, olv.animadorMasa));
             olv.formaReal.SetActive(false);
-            (string nombre, string fbx, string ac, string prefijo)[] guardianes =
+            // cada forma, del tamaño de su jefe (metros del mundo)
+            (string nombre, string fbx, string ac, string prefijo, float alto)[] guardianes =
             {
-                ("Camazotz", "Camazotz/Modelos/Camazotz.fbx", "Camazotz/Animacion/AC_Camazotz.controller", "CMZ_"),
-                ("Tezcatlipoca", "Tezcatlipoca/Modelos/Tezcatlipoca.fbx", "Tezcatlipoca/Animacion/AC_Tezcatlipoca.controller", "TZC_"),
-                ("Supay", "Supay/Modelos/Supay.fbx", "Supay/Animacion/AC_Supay.controller", "SPY_"),
+                ("Camazotz", "Camazotz/Modelos/Camazotz.fbx", "Camazotz/Animacion/AC_Camazotz.controller", "CMZ_", 3f * EscalaCamazotz),
+                ("Tezcatlipoca", "Tezcatlipoca/Modelos/Tezcatlipoca.fbx", "Tezcatlipoca/Animacion/AC_Tezcatlipoca.controller", "TZC_", 3.2f * EscalaTezcatlipoca),
+                ("Supay", "Supay/Modelos/Supay.fbx", "Supay/Animacion/AC_Supay.controller", "SPY_", 3.5f * EscalaSupay),
             };
             foreach (var g in guardianes)
             {
                 var forma = olv.formas.First(f => f.guardian == g.nombre);
-                forma.modelo = ModeloExtra(olv.transform, "Forma_" + g.nombre, g.fbx, 3f);
+                forma.modelo = ModeloExtra(olv.transform, "Forma_" + g.nombre, g.fbx, g.alto);
                 forma.prefijo = g.prefijo;
                 Animador(forma.modelo, g.ac);
-                Tinta(forma.modelo, 3f, true, 1f);
+                Tinta(forma.modelo, g.alto, true, 1f);
                 forma.modelo.SetActive(false);
             }
             // Tiamat, Apofis, Cronos y Chiyou: los modelos del Integrante 2 (solo se leen sus FBX, controladores y prefabs),
             // cubiertos de tinta y con sus propios clips (prefijo vacío: Idle, Chorro, Veneno, Coz, Tajo...).
-            (string nombre, float alto)[] ajenos = { ("Tiamat", 3.4f), ("Apofis", 2.8f), ("Cronos", 3.6f), ("Chiyou", 3.6f) };
+            // del tamaño con que salen en sus niveles (escala 3 en las escenas del Integrante 4)
+            (string nombre, float alto)[] ajenos = { ("Tiamat", 10.2f), ("Apofis", 12.4f), ("Cronos", 7.5f), ("Chiyou", 7.7f) };
             foreach (var g in ajenos)
             {
                 string dir = "Assets/Integrante2/Modelos/" + g.nombre + "/";
@@ -2578,6 +2586,7 @@ namespace Unit404.Integrante3.Herramientas
 
             var mat = MaterialBrillo();
             var res = new System.Collections.Generic.List<ParticleSystem>();
+            float k = modelo.transform.parent != null ? modelo.transform.parent.lossyScale.y : 1f;   // la escala del jefe
             foreach (float s in new[] { -1f, 1f })   // un ojo a cada lado del centro
             {
                 var isla = vs.Where(v => Vector3.Dot(v - centro, lado) * s > 0f).ToArray();
@@ -2586,12 +2595,12 @@ namespace Unit404.Integrante3.Herramientas
                 for (int i = 0; i + 2 < tris.Count; i += 3)
                 {
                     float h = Rayo(ojo, frente, tris[i], tris[i + 1], tris[i + 2]);
-                    if (h > 0f && h < 0.25f) d = Mathf.Max(d, h);
+                    if (h > 0f && h < 0.25f * k) d = Mathf.Max(d, h);
                 }
                 var go = new GameObject(s < 0f ? "Brillo_Ojo_L" : "Brillo_Ojo_R");
                 go.transform.SetParent(cabeza, false);
-                go.transform.position = ojo + frente * (d + 0.02f);
-                go.transform.localScale = Vector3.one;
+                go.transform.position = ojo + frente * (d + 0.02f * k);
+                go.transform.localScale = Vector3.one * k;                 // modo Local: el brillo crece con el jefe
                 var ps = go.AddComponent<ParticleSystem>();
                 ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 var main = ps.main;
@@ -2903,12 +2912,15 @@ namespace Unit404.Integrante3.Herramientas
         }
 
         // Jefe en su arena: objeto con tag Jefe y capa Jefe, collider de cápsula y el modelo real como hijo.
-        static GameObject Jefe(Transform p, string nombre, string fbx, Vector3 pies, float alto, float yaw = -90f)
+        // `alto` es su altura a escala 1 (la del collider en local); `escala` agranda la raíz entera: modelo, collider y todo lo
+        // que se le cuelgue después (las formas y modelos extra se miden en metros del mundo, ya con la escala puesta).
+        static GameObject Jefe(Transform p, string nombre, string fbx, Vector3 pies, float alto, float escala = 1f, float yaw = -90f)
         {
             var go = new GameObject(nombre);
             go.transform.SetParent(p, false);
             go.transform.position = pies;
             go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            go.transform.localScale = Vector3.one * escala;
             PonerTag(go, "Jefe");
             go.layer = Capa("Jefe");
             var col = go.AddComponent<CapsuleCollider>();
@@ -2921,7 +2933,7 @@ namespace Unit404.Integrante3.Herramientas
             var rs = inst.GetComponentsInChildren<Renderer>();
             if (rs.Length == 0) return go;
             Bounds b = rs[0].bounds; foreach (var rr in rs) b.Encapsulate(rr.bounds);
-            float s = alto / Mathf.Max(b.size.y, 0.01f);
+            float s = alto * escala / Mathf.Max(b.size.y, 0.01f);
             inst.transform.localScale *= s;
             inst.transform.position += Vector3.up * (pies.y - (b.min.y - pies.y) * s - pies.y);
             return go;
