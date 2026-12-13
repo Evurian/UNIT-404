@@ -50,6 +50,18 @@ namespace Unit404.Integrante3
 
         [Tooltip("0-1: oscuridad extra que pide un jefe (Camazotz apaga la caverna en su fase 2).")]
         [Range(0f, 1f)] public float oscuridad;
+        [Header("Oscuridad que pide un jefe")]
+        [Tooltip("Segundos que tarda la caverna en apagarse o en volver.")]
+        public float fundidoOscuridad = 1.2f;
+        [Tooltip("Postproceso de la oscuridad (menos exposición, viñeta cerrada): su peso es la oscuridad.")]
+        public Volume volumenOscuridad;
+        [Tooltip("Suelos que brillan (las grietas del acento de la losa de la arena): la oscuridad los apaga casi del todo.")]
+        public Renderer[] brilloSuelo = new Renderer[0];
+        Color[] emisionSuelo;
+        MaterialPropertyBlock bloque;
+
+        /// <summary>Oscuridad que se ve ahora (sigue a <see cref="oscuridad"/> con un fundido).</summary>
+        public float OscuridadVisible { get; private set; }
 
         /// <summary>0 = día, 1 = noche de la arena.</summary>
         public float Noche { get; private set; }
@@ -76,6 +88,8 @@ namespace Unit404.Integrante3
         {
             intensidadLuces = System.Array.ConvertAll(lucesArena, l => l != null ? l.intensity : 0f);
             alfaCielo = System.Array.ConvertAll(cielo, s => s != null ? s.color.a : 0f);
+            emisionSuelo = System.Array.ConvertAll(brilloSuelo, r => r != null && r.sharedMaterial != null && r.sharedMaterial.HasProperty("_EmissionColor")
+                ? r.sharedMaterial.GetColor("_EmissionColor") : Color.black);
             Aplicar(Noche = 0f);
         }
 
@@ -91,12 +105,14 @@ namespace Unit404.Integrante3
             }
             float objetivo = jugador != null && EsNoche(jugador.position.x, arenaInicioX, arenaFinX, jefeVencido) ? 1f : 0f;
             Noche = Mathf.MoveTowards(Noche, objetivo, Time.unscaledDeltaTime / Mathf.Max(0.01f, fundido));
+            OscuridadVisible = Mathf.MoveTowards(OscuridadVisible, oscuridad, Time.unscaledDeltaTime / Mathf.Max(0.01f, fundidoOscuridad));
             Aplicar(Noche);
         }
 
         /// <summary>Aplica el ambiente para t (0 = día, 1 = noche de la arena), sin fundido.</summary>
         public void Aplicar(float t)
         {
+            float oscuridad = OscuridadVisible;   // la que se ve, con fundido
             float luz = 1f - oscuridad * 0.9f;
             if (sol != null)
             {
@@ -125,6 +141,19 @@ namespace Unit404.Integrante3
             if (intensidadLuces != null)
                 for (int i = 0; i < lucesArena.Length; i++)
                     if (lucesArena[i] != null) lucesArena[i].intensity = intensidadLuces[i] * (1f - oscuridad * 0.9f);
+            if (volumenOscuridad != null) volumenOscuridad.weight = oscuridad;
+            if (emisionSuelo != null)
+            {
+                bloque ??= new MaterialPropertyBlock();
+                for (int i = 0; i < brilloSuelo.Length; i++)
+                {
+                    if (brilloSuelo[i] == null) continue;
+                    if (oscuridad <= 0.001f) { brilloSuelo[i].SetPropertyBlock(null); continue; }
+                    brilloSuelo[i].GetPropertyBlock(bloque);
+                    bloque.SetColor("_EmissionColor", emisionSuelo[i] * (1f - oscuridad * 0.9f));
+                    brilloSuelo[i].SetPropertyBlock(bloque);
+                }
+            }
         }
     }
 }
