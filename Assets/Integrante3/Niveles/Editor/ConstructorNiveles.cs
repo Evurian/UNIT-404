@@ -20,8 +20,12 @@ namespace Unit404.Integrante3.Herramientas
         const string Carpeta = "Assets/Integrante3/Niveles/Escenas/";
         const string Jefes = "Assets/Integrante3/Jefes/";
         public const float ArenaInicioX = 120f, ArenaFinX = 160f;
-        public const float ArenaFondo = 16f;                  // ancho de la arena en Z: el doble que el camino, para pelear con espacio
+        // Tamaño de los jefes 5-8, como los de los niveles 1-4 (Tiamat, Apofis, Cronos y Chiyou van a escala 3, de 7 a 12 m):
+        // Camazotz 6 m (8,6 m de alas), Tezcatlipoca 7 m, Supay 7,5 m (11 m en la fase 3), El Olvido 6,6 m (14 m su forma real).
+        public const float EscalaCamazotz = 2f, EscalaTezcatlipoca = 2.2f, EscalaSupay = 2.15f, EscalaOlvido = 2.2f;
+        public const float ArenaFondo = 26f;                  // ancho de la arena en Z: algo más del triple que el camino, para pelear con espacio
         const float Fondo = 8f;                               // ancho del camino principal en Z
+        const float CuevaFondo = 30f, CuevaAlto = 20f;        // caverna de Camazotz (nivel 5): ancho en Z y alto del techo
 
         static readonly Color Piedra = new Color(0.45f, 0.45f, 0.47f);
         static readonly Color Muro = new Color(0.56f, 0.53f, 0.48f);
@@ -61,12 +65,14 @@ namespace Unit404.Integrante3.Herramientas
             Fragmentos(r, 4f, 36f, 5, 1.5f, 0f);
             Anillo(r, 18f, 6f); Anillo(r, 27f, 7.5f); Anillo(r, 37f, 6f);
             SenderoLateral(r, "Selva", 26f, 1f, 11f);
+            Guardia(r, "Guerrero_Atlatl_6", new Vector3(30f, 1.5f, -3.5f));    // entre los troncos de la selva
 
             // 2. Plaza central (x 40-80): primer punto de control, guerreros con átlatl en lo alto
             Suelo(r, "Suelo_Plaza", 40f, 80f, 0f);
             for (int i = 0; i < 3; i++) Solido(r, "Terraza_Plaza_" + (i + 1), 62f, 1f + i * 2f, 10f - i * 3f, 2f, Muro, 2.5f, 3f - i * 0.4f);   // cada escalón algo más estrecho: sin caras coplanares
             Guardia(r, "Guerrero_Atlatl_1", new Vector3(62f, 7.5f, 2.5f));
             Guardia(r, "Guerrero_Atlatl_2", new Vector3(50f, 1.5f, -3f));
+            Guardia(r, "Guerrero_Atlatl_3", new Vector3(72f, 1.5f, -2f));
             Solido(r, "Estela_Plaza", 46f, 1.5f, 1f, 3f, Muro, -3f, 1f);
             Fragmentos(r, 42f, 76f, 4, 1.5f, -2f);
             Etiquetado(r, "Checkpoint_1", "Checkpoint", PrimitiveType.Cube, new Vector3(78f, 2f, 0f), new Vector3(1f, 4f, Fondo), true);
@@ -78,39 +84,60 @@ namespace Unit404.Integrante3.Herramientas
             Solido(r, "Muro_Cancha_N", 100f, 2f, 40f, 4f, Muro, -4.5f, 1f);
             Solido(r, "Muro_Cancha_S", 100f, 2f, 40f, 4f, Muro, 4.5f, 1f);
             Anillo(r, 88f, 3f); Anillo(r, 96f, 4f); Anillo(r, 112f, 3f);
+            Guardia(r, "Guerrero_Atlatl_4", new Vector3(90f, 5.5f, -4.5f));    // vigías sobre los muros de la cancha
+            Guardia(r, "Guerrero_Atlatl_5", new Vector3(110f, 5.5f, 4.5f));
             Movil(r, "Pelota_1", PrimitiveType.Sphere, new Vector3(92f, 0.6f, -3f), Vector3.one * 1.2f, new Vector3(0f, 0f, 6f), 3f);
             Movil(r, "Pelota_2", PrimitiveType.Sphere, new Vector3(115f, 0.6f, 3f), Vector3.one * 1.2f, new Vector3(0f, 0f, -6f), 3.5f);
             Fragmentos(r, 82f, 118f, 4, 1.5f, 0f);
 
             // 4. Casa de los Murciélagos, bajo la pirámide (x 120-160): segundo punto de control y arena de Camazotz
-            Solido(r, "Suelo_Casa_Murcielagos", 140f, -0.5f, 40f, 1f, Piedra, 0f, ArenaFondo);
-            Solido(r, "Techo_Caverna", 140f, 12.5f, 40f, 1f, Piedra, 0f, ArenaFondo + 4f);
+            // La caverna es amplia (CuevaFondo x CuevaAlto) para que la cámara 3D, que se acerca al chocar con un muro,
+            // tenga sitio detrás del robot: con 16 x 12 m quedaba pegada a él.
+            Solido(r, "Suelo_Casa_Murcielagos", 140f, -0.5f, 40f, 1f, Piedra, 0f, CuevaFondo);
+            Solido(r, "Techo_Caverna", 140f, CuevaAlto + 0.5f, 40f, 1f, Piedra, 0f, CuevaFondo + 4f);
             foreach (int lado in new[] { -1, 1 })   // paredes de roca de la caverna
-                Solido(r, "Muro_Caverna_" + (lado < 0 ? "S" : "N"), 140f, 6f, 40f, 12f, Muro, lado * (ArenaFondo / 2f + 0.5f), 1f);
-            for (int i = 0; i < 3; i++)   // antorchas de la caverna: iluminan las dos paredes por igual
+                Solido(r, "Muro_Caverna_" + (lado < 0 ? "S" : "N"), 140f, CuevaAlto / 2f, 40f, CuevaAlto, Muro, lado * (CuevaFondo / 2f + 0.5f), 1f);
+            // frentes de roca a la entrada y a la salida: cierran la caverna alrededor de la boca del camino
+            foreach (float xf in new[] { ArenaInicioX - 0.45f, ArenaFinX + 0.5f })
+            {
+                string n = xf < 140f ? "Entrada" : "Salida";
+                float anchoLado = CuevaFondo / 2f - Fondo / 2f - 0.5f, altoBoca = 8f;
+                foreach (int lado in new[] { -1, 1 })
+                    Solido(r, "Muro_Frente_Caverna_" + n + "_" + (lado < 0 ? "S" : "N"), xf, CuevaAlto / 2f, 1f, CuevaAlto, Muro, lado * (Fondo / 2f + 0.5f + anchoLado / 2f), anchoLado);
+                Solido(r, "Muro_Frente_Caverna_" + n + "_Dintel", xf, (altoBoca + CuevaAlto) / 2f, 1f, CuevaAlto - altoBoca, Muro, 0f, Fondo + 1f);
+            }
+            for (int i = 0; i < 6; i++)   // antorchas de la caverna en dos filas: iluminan las dos paredes por igual
             {
                 var luz = new GameObject("Luz_Caverna_" + (i + 1)).AddComponent<Light>();
                 luz.transform.SetParent(r, false);
-                luz.transform.position = new Vector3(127f + i * 13f, 8f, 0f);
+                luz.transform.position = new Vector3(127f + (i % 3) * 13f, 10f, (i < 3 ? -1f : 1f) * CuevaFondo / 4f);
                 luz.type = LightType.Point;
-                luz.range = 18f;
+                luz.range = 22f;
                 luz.intensity = 3f;
                 luz.color = new Color(1f, 0.78f, 0.55f);
             }
             float[] zs = { -5.5f, -1.5f, 2.5f, 6f, -3.5f, 0.5f, 4.5f, -6f, 1.5f, -2.5f };
-            for (int i = 0; i < 10; i++)   // estalactitas por todo el techo, de varios largos
+            // estalactitas y estalagmitas de roca volcánica con vetas de lava (EstalagmitasLava): irregulares y grandes,
+            // destacan en la oscuridad de la caverna
+            int entorno = Capa("Entorno");
+            for (int i = 0; i < 10; i++)   // estalactitas por todo el techo, de varios largos (bien arriba: no tapan la cámara)
             {
-                float largo = i % 3 == 0 ? 4f : 3f;
-                Etiquetado(r, "Estalactita_" + (i + 1), "Obstaculo", PrimitiveType.Cube, new Vector3(125f + i * 3.4f, 12f - largo / 2f, zs[i]), new Vector3(0.8f, largo, 0.8f), false, Piedra);
+                float largo = 3.5f + (i * 7 % 5) * 0.5f, ancho = 1.3f + (i % 3) * 0.2f;
+                EstalagmitasLava.Crear(r, "Estalactita_" + (i + 1), new Vector3(125f + i * 3.4f, CuevaAlto, zs[i] * CuevaFondo / 16f), ancho, largo, true, i, "Obstaculo", entorno);
             }
-            for (int i = 0; i < 8; i++)   // estalagmitas junto a las paredes (la misma pieza girada)
+            // estalagmitas junto a las paredes, entre las grietas de los murciélagos (S: x 127, 139, 151; N: 130, 142, 154)
+            float[] xs = { 124.5f, 126f, 133f, 136f, 145f, 148f, 157f, 157.5f };
+            float[] altos = { 4f, 5f, 5.5f, 3.6f, 3.5f, 6f, 6.5f, 4.5f }, anchos = { 2f, 2.2f, 2.6f, 1.8f, 1.8f, 2.6f, 2.8f, 2.2f };
+            for (int i = 0; i < xs.Length; i++)
             {
-                float alto = 1.5f + (i % 3) * 0.6f, z = (i % 2 == 0 ? -1f : 1f) * (ArenaFondo / 2f - 1f - (i % 3) * 0.6f);
-                var e = Solido(r, "Estalagmita_" + (i + 1), 124f + i * 4.6f, alto / 2f, 0.8f, alto, Piedra, z, 0.8f);
-                e.transform.rotation = Quaternion.Euler(180f, 0f, 0f);
+                float z = (i % 2 == 0 ? -1f : 1f) * (CuevaFondo / 2f - 0.6f - anchos[i] * 0.45f);
+                EstalagmitasLava.Crear(r, "Estalagmita_" + (i + 1), new Vector3(xs[i], 0f, z), anchos[i], altos[i], false, i + 2, null, entorno);
             }
-            Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(124f, 2f, 0f), new Vector3(1f, 4f, Fondo), true);
-            var cmz = Comportamiento<JefeCamazotz>(Jefe(r, "Camazotz", "Camazotz/Modelos/Camazotz.fbx", new Vector3(148f, 0f, 0f), 3f), "Camazotz/Animacion/AC_Camazotz.controller");
+            Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(124f, 2f, 0f), new Vector3(1f, 4f, CuevaFondo), true);
+            var cmz = Comportamiento<JefeCamazotz>(Jefe(r, "Camazotz", "Camazotz/Modelos/Camazotz.fbx", new Vector3(148f, 0f, 0f), 3f, EscalaCamazotz), "Camazotz/Animacion/AC_Camazotz.controller");
+            // vuela más alto y rodea más lejos (es el doble de grande), sin rozar las estalactitas (desde 14,5 m)
+            cmz.alturaVuelo = 7f; cmz.alturaMinima = 5f; cmz.alturaMaxima = 8.5f; cmz.distanciaPicada = 10f;
+            cmz.arenaMedioZ = CuevaFondo / 2f;   // vuela por toda la caverna, no solo por la franja del camino
             cmz.materialOjos = MaterialOjos(cmz.colorOjos);
             // ojos rojos con brillo suave desde la fase 1 (en la 2 se encienden del todo con materialOjos)
             OjosBrillantes(cmz.transform.Find("Modelo").gameObject, Jefes + "Camazotz/Materiales/M_Camazotz_Ojos_Suave.mat", cmz.colorOjos, 1.4f);
@@ -120,7 +147,7 @@ namespace Unit404.Integrante3.Herramientas
             var grietas = new System.Collections.Generic.List<Transform>();
             foreach (int lado in new[] { -1, 1 })
                 foreach (float gx in new[] { 127f, 139f, 151f })
-                    grietas.Add(Grieta(r, "Grieta_Murcielagos_" + (grietas.Count + 1), new Vector3(gx + (lado > 0 ? 3f : 0f), lado > 0 ? 6.5f : 7.2f, lado * (ArenaFondo / 2f - 0.03f)), lado));
+                    grietas.Add(Grieta(r, "Grieta_Murcielagos_" + (grietas.Count + 1), new Vector3(gx + (lado > 0 ? 3f : 0f), lado > 0 ? 6.5f : 7.2f, lado * (CuevaFondo / 2f - 0.03f)), lado));
             cmz.grietas = grietas.ToArray();
             cmz.prefabMurcielago = PrefabMurcielago(cmz.materialOjos);
             Fragmentos(r, 126f, 156f, 3, 1.5f, -3f);
@@ -155,6 +182,8 @@ namespace Unit404.Integrante3.Herramientas
             for (int i = 0; i < 4; i++)
                 Movil(r, "Canoa_" + (i + 1), PrimitiveType.Cube, new Vector3(46.5f + i * 7f, 0.3f, -4f), new Vector3(1.2f, 0.6f, 3.5f), new Vector3(0f, 0f, 8f), 2f + i * 0.3f, i * 0.25f);
             Solido(r, "Embarcadero", 77f, -0.5f, 6f, 1f, Piedra);
+            Guardia(r, "Guerrero_Aguila_7", new Vector3(50f, 1.5f, 1f));       // sobre las chinampas
+            Guardia(r, "Guerrero_Jaguar_8", new Vector3(64f, 1.5f, 1f));
             Fragmentos(r, 42f, 76f, 4, 1.5f, 0f);
             Anillo(r, 60f, 4f);
             Etiquetado(r, "Checkpoint_1", "Checkpoint", PrimitiveType.Cube, new Vector3(78f, 2f, 0f), new Vector3(1f, 4f, Fondo), true);
@@ -165,7 +194,7 @@ namespace Unit404.Integrante3.Herramientas
             {
                 float x = 84f + i * 6f, z = i % 2 == 0 ? -2.5f : 2.5f;
                 Solido(r, "Puesto_" + (i + 1), x, 0.75f, 3f, 1.5f, Madera, z, 2.5f);
-                Guardia(r, "Comerciante_" + (i + 1), new Vector3(x, 1.5f, -z));
+                Guardia(r, (i % 2 == 0 ? "Guerrero_Aguila_" : "Guerrero_Jaguar_") + (i + 1), new Vector3(x, 1.5f, -z));   // guerreros águila y jaguar vigilan el mercado
             }
             Contaminacion(r, "Humo_Copal_1", new Vector3(92f, 2f, 0f), new Vector3(6f, 4f, Fondo));
             Contaminacion(r, "Humo_Copal_2", new Vector3(110f, 2f, 0f), new Vector3(6f, 4f, Fondo));
@@ -176,10 +205,11 @@ namespace Unit404.Integrante3.Herramientas
             for (int i = 0; i < 5; i++) Solido(r, "Escalinata_Templo_" + (i + 1), 121f + i * 2f, i + 1f, 2f, 2f * (i + 1), Muro);
             Solido(r, "Cima_Templo", 145f, 5f, 30f, 10f, Muro, 0f, ArenaFondo);
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(121f, 4f, 0f), new Vector3(1f, 4f, Fondo), true);
-            var tzc = Comportamiento<JefeTezcatlipoca>(Jefe(r, "Tezcatlipoca", "Tezcatlipoca/Modelos/Tezcatlipoca.fbx", new Vector3(150f, 10f, 0f), 3.2f), "Tezcatlipoca/Animacion/AC_Tezcatlipoca.controller");
+            var tzc = Comportamiento<JefeTezcatlipoca>(Jefe(r, "Tezcatlipoca", "Tezcatlipoca/Modelos/Tezcatlipoca.fbx", new Vector3(150f, 10f, 0f), 3.2f, EscalaTezcatlipoca), "Tezcatlipoca/Animacion/AC_Tezcatlipoca.controller");
+            tzc.separacionEspejos = 5.5f;
             tzc.modeloGuerrero = tzc.transform.Find("Modelo").gameObject;
             tzc.animadorGuerrero = tzc.animator;
-            tzc.modeloJaguar = ModeloExtra(tzc.transform, "Jaguar", "Tezcatlipoca/Modelos/Tezcatlipoca_Jaguar.fbx", 1.4f);
+            tzc.modeloJaguar = ModeloExtra(tzc.transform, "Jaguar", "Tezcatlipoca/Modelos/Tezcatlipoca_Jaguar.fbx", 1.4f * EscalaTezcatlipoca);
             tzc.animadorJaguar = Animador(tzc.modeloJaguar, "Tezcatlipoca/Animacion/AC_Jaguar.controller");
             tzc.modeloJaguar.SetActive(false);
             var efectos = tzc.gameObject.AddComponent<HumoTezcatlipoca>();
@@ -218,6 +248,7 @@ namespace Unit404.Integrante3.Herramientas
             Fragmentos(r, 4f, 36f, 5, 7f, 0f);
             Movil(r, "Roca_Terrazas", PrimitiveType.Sphere, new Vector3(26f, 14f, -2f), Vector3.one * 1.4f, new Vector3(0f, -9f, 0f), 4f);
             SenderoLateral(r, "Terrazas", 20f, 3f, -11f);
+            Guardia(r, "Guerrero_Honda_6", new Vector3(36f, 6.5f, -2f));       // en la terraza más alta
 
             // 2. Sector urbano (x 40-80): casas de piedra, guerreros con honda, humo de ofrendas; primer punto de control
             Solido(r, "Suelo_Urbano", 60f, 2.5f, 40f, 5f, Piedra);
@@ -227,6 +258,8 @@ namespace Unit404.Integrante3.Herramientas
                 Solido(r, "Muro_Casa_" + (i + 1), x, 6.5f, 5f, 3f, Muro, z, 3f);
                 Guardia(r, "Guerrero_Honda_" + (i + 1), new Vector3(x, 9.5f, z));
             }
+            Guardia(r, "Guerrero_Honda_4", new Vector3(52.5f, 6.5f, 0f));     // en la calle, entre las casas
+            Guardia(r, "Guerrero_Honda_5", new Vector3(74f, 6.5f, 2f));
             Contaminacion(r, "Humo_Ofrenda", new Vector3(71f, 7f, 0f), new Vector3(5f, 4f, Fondo));
             Anillo(r, 64f, 11f);
             Fragmentos(r, 42f, 76f, 4, 6.5f, 0f);
@@ -249,7 +282,7 @@ namespace Unit404.Integrante3.Herramientas
             Solido(r, "Plaza_Intihuatana", 140f, 2.5f, 40f, 5f, Piedra, 0f, ArenaFondo);
             Solido(r, "Columna_Intihuatana", 128f, 6.5f, 1f, 3f, Muro, 3f, 1f);
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(122f, 7f, 0f), new Vector3(1f, 4f, Fondo), true);
-            var spy = Comportamiento<JefeSupay>(Jefe(r, "Supay", "Supay/Modelos/Supay.fbx", new Vector3(148f, 5f, 0f), 3.5f), "Supay/Animacion/AC_Supay.controller");
+            var spy = Comportamiento<JefeSupay>(Jefe(r, "Supay", "Supay/Modelos/Supay.fbx", new Vector3(148f, 5f, 0f), 3.5f, EscalaSupay), "Supay/Animacion/AC_Supay.controller");
             spy.escalaFase3 = 1.5f;
             spy.prefabAmaru = PrefabAmaru();
             // fuego: puntas del tridente, bolas de fuego, rocas ardientes, ráfaga y brasas del Uku Pacha
@@ -294,6 +327,8 @@ namespace Unit404.Integrante3.Herramientas
             Suelo(r, "Suelo_Sala_Paginas", 40f, 80f, 0f);
             for (int i = 0; i < 5; i++)
                 Movil(r, "Pagina_Voladora_" + (i + 1), PrimitiveType.Cube, new Vector3(44f + i * 7f, 2f + (i % 3) * 2f, -3f), new Vector3(1f, 1.4f, 0.05f), new Vector3(2f, 2f, 6f), 2.5f, i * 0.2f);
+            Guardia(r, "Ojo_Tinta_4", new Vector3(52f, 5.6f, 4.5f));          // ojos que rondan la sala de las páginas
+            Guardia(r, "Ojo_Tinta_5", new Vector3(68f, 7.1f, -4.5f));
             Viento(r, "Corriente_1", new Vector3(52f, 4f, 0f), new Vector3(6f, 8f, Fondo), new Vector3(0f, 8f, 0f));
             Viento(r, "Corriente_2", new Vector3(68f, 4f, 0f), new Vector3(6f, 8f, Fondo), new Vector3(0f, -6f, 0f));
             Anillo(r, 60f, 5f);
@@ -309,7 +344,7 @@ namespace Unit404.Integrante3.Herramientas
                 float x = 86f + i * 12f;
                 Decorado(r, "Charco_Tinta_" + (i + 1), new Vector3(x, 0.02f, i % 2 == 0 ? -1.5f : 1.5f), new Vector3(5f, 0.04f, 3f), tinta);
                 Contaminacion(r, "Charco_Tinta_Zona_" + (i + 1), new Vector3(x, 0.75f, i % 2 == 0 ? -1.5f : 1.5f), new Vector3(5f, 1.5f, 3f));
-                Guardia(r, "Ojo_Tinta_" + (i + 1), new Vector3(x + 4f, 5f, i % 2 == 0 ? 3.6f : -3.6f));
+                Guardia(r, "Ojo_Tinta_" + (i + 1), new Vector3(x + 4f + i * 0.7f, 4.4f + (i * 0.7f) % 1.2f, i % 2 == 0 ? 3.6f : -3.6f));   // alturas distintas
             }
             Movil(r, "Pagina_Voladora_6", PrimitiveType.Cube, new Vector3(94f, 3f, -2f), new Vector3(1f, 1.4f, 0.05f), new Vector3(0f, 2f, 4f), 2.5f);
             Movil(r, "Pagina_Voladora_7", PrimitiveType.Cube, new Vector3(110f, 4f, 2f), new Vector3(1f, 1.4f, 0.05f), new Vector3(0f, -2f, -4f), 2.8f);
@@ -320,7 +355,7 @@ namespace Unit404.Integrante3.Herramientas
             Solido(r, "Suelo_Centro_Archivo", 140f, -0.5f, 40f, 1f, null, 0f, ArenaFondo);
             var libro = LibroOlvido(r, new Vector3(148f, 0f, 0f));   // el Libro gigante (modelo 3D) bajo El Olvido
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(122f, 2.5f, 0f), new Vector3(1f, 4f, Fondo), true);
-            var olv = Comportamiento<JefeOlvido>(Jefe(r, "El_Olvido", "El_Olvido/Modelos/OLV_Masa.fbx", new Vector3(148f, 1f, 0f), 3f), "El_Olvido/Animacion/AC_Olvido_Masa.controller");
+            var olv = Comportamiento<JefeOlvido>(Jefe(r, "El_Olvido", "El_Olvido/Modelos/OLV_Masa.fbx", new Vector3(148f, 1f, 0f), 3f, EscalaOlvido), "El_Olvido/Animacion/AC_Olvido_Masa.controller");
             olv.masa = olv.transform.Find("Modelo").gameObject;
             var zona = libro.GetComponent<Renderer>().bounds;
             zona.Expand(new Vector3(-4f, 0f, -4f));   // margen para que el cuerpo no asome por el borde
@@ -329,26 +364,57 @@ namespace Unit404.Integrante3.Herramientas
             if (Physics.Raycast(new Vector3(148f, 5f, 0f), Vector3.down, out RaycastHit sobreLibro, 10f, LayerMask.GetMask("Entorno"), QueryTriggerInteraction.Ignore))
                 olv.transform.position = new Vector3(148f, sobreLibro.point.y, 0f);   // de pie sobre las páginas
             olv.animadorMasa = olv.animator;
-            Tinta(olv.masa, 3f, false, 1.4f);
-            olv.formaReal = ModeloExtra(olv.transform, "FormaReal", "El_Olvido/Modelos/OLV_Forma.fbx", 4f);
+            // sus ataques ya no son esferas: tinta, veneno, humo, rocas y páginas (TintaAtaques)
+            var efectos = olv.GetComponent<TintaAtaques>();
+            if (efectos == null) efectos = olv.gameObject.AddComponent<TintaAtaques>();
+            efectos.materialTinta = MaterialParticulas(Jefes + "El_Olvido/Materiales/M_Olvido_Particulas.mat", TexturaBocanada(Jefes + "Supay/Texturas/T_Bocanada.png"), false);
+            efectos.materialBrillo = MaterialBrillo();
+            efectos.materialPagina = MaterialPaginaVolando();
+            efectos.materialRoca = MaterialRocaTinta();
+            efectos.materialMancha = MaterialManchaTinta();
+            efectos.materialLetras = MaterialParticulas(Jefes + "El_Olvido/Materiales/M_Olvido_Letras.mat", TexturaLetras(), false);
+            efectos.materialRayo = MaterialParticulas("Assets/Integrante3/Niveles/Materiales/M_Rayo_Tinta.mat", null, true);   // tormenta de la fase 3
+            Tinta(olv.masa, 3f * EscalaOlvido, false, 1.4f);
+            olv.formaReal = ModeloExtra(olv.transform, "FormaReal", "El_Olvido/Modelos/OLV_Forma.fbx", olv.altoFormaReal * EscalaOlvido);   // el doble que la masa (14 m)
             olv.animadorForma = Animador(olv.formaReal, "El_Olvido/Animacion/AC_Olvido_Forma.controller");
-            Tinta(olv.formaReal, 4f, true, 1f);
+            Tinta(olv.formaReal, 4f * EscalaOlvido, true, 1f);
             // la forma real apoya donde la masa: colocada con la pose del FBX quedaba medio metro por encima en su reposo
             olv.formaReal.transform.position += Vector3.down * (PieEnReposo(olv.formaReal, olv.animadorForma) - PieEnReposo(olv.masa, olv.animadorMasa));
             olv.formaReal.SetActive(false);
-            (string nombre, string fbx, string ac, string prefijo)[] guardianes =
+            // cada forma, del tamaño de su jefe (metros del mundo)
+            (string nombre, string fbx, string ac, string prefijo, float alto)[] guardianes =
             {
-                ("Camazotz", "Camazotz/Modelos/Camazotz.fbx", "Camazotz/Animacion/AC_Camazotz.controller", "CMZ_"),
-                ("Tezcatlipoca", "Tezcatlipoca/Modelos/Tezcatlipoca.fbx", "Tezcatlipoca/Animacion/AC_Tezcatlipoca.controller", "TZC_"),
-                ("Supay", "Supay/Modelos/Supay.fbx", "Supay/Animacion/AC_Supay.controller", "SPY_"),
+                ("Camazotz", "Camazotz/Modelos/Camazotz.fbx", "Camazotz/Animacion/AC_Camazotz.controller", "CMZ_", 3f * EscalaCamazotz),
+                ("Tezcatlipoca", "Tezcatlipoca/Modelos/Tezcatlipoca.fbx", "Tezcatlipoca/Animacion/AC_Tezcatlipoca.controller", "TZC_", 3.2f * EscalaTezcatlipoca),
+                ("Supay", "Supay/Modelos/Supay.fbx", "Supay/Animacion/AC_Supay.controller", "SPY_", 3.5f * EscalaSupay),
             };
             foreach (var g in guardianes)
             {
                 var forma = olv.formas.First(f => f.guardian == g.nombre);
-                forma.modelo = ModeloExtra(olv.transform, "Forma_" + g.nombre, g.fbx, 3f);
+                forma.modelo = ModeloExtra(olv.transform, "Forma_" + g.nombre, g.fbx, g.alto);
                 forma.prefijo = g.prefijo;
                 Animador(forma.modelo, g.ac);
-                Tinta(forma.modelo, 3f, true, 1f);
+                Tinta(forma.modelo, g.alto, true, 1f);
+                forma.modelo.SetActive(false);
+            }
+            // Tiamat, Apofis, Cronos y Chiyou: los modelos del Integrante 2 (solo se leen sus FBX, controladores y prefabs),
+            // cubiertos de tinta y con sus propios clips (prefijo vacío: Idle, Chorro, Veneno, Coz, Tajo...).
+            // del tamaño con que salen en sus niveles (escala 3 en las escenas del Integrante 4)
+            (string nombre, float alto)[] ajenos = { ("Tiamat", 10.2f), ("Apofis", 12.4f), ("Cronos", 7.5f), ("Chiyou", 7.7f) };
+            foreach (var g in ajenos)
+            {
+                string dir = "Assets/Integrante2/Modelos/" + g.nombre + "/";
+                var forma = olv.formas.First(f => f.guardian == g.nombre);
+                forma.modelo = ModeloGuardian(olv.transform, "Forma_" + g.nombre, dir + g.nombre + ".fbx", "Assets/Integrante2/Prefabs/" + g.nombre + ".prefab", g.alto);
+                if (forma.modelo == null) continue;                  // sin el modelo, la masa de tinta hace su ataque
+                forma.prefijo = "";
+                var animG = Animador(forma.modelo, dir + g.nombre + ".controller");
+                // de pie sobre el Libro en su Idle (Apofis alza el cuerpo en su Idle: medido en la pose del FBX flotaba)
+                forma.modelo.transform.position += Vector3.down * (PieEnReposo(forma.modelo, animG, "Idle") - olv.transform.position.y);
+                // el Libro está abierto: las páginas suben desde el lomo, así que lo que se extiende a los lados (las espiras de
+                // Apofis, la cola de Tiamat) se hundía en ellas; se sube lo justo para que nada quede bajo las páginas
+                forma.modelo.transform.position += Vector3.up * HundidoEnElLibro(forma.modelo, animG, "Idle");
+                Tinta(forma.modelo, g.alto, true, 1f);
                 forma.modelo.SetActive(false);
             }
             Fragmentos(r, 128f, 156f, 3, 2.5f, -5f);
@@ -400,7 +466,13 @@ namespace Unit404.Integrante3.Herramientas
             Props(nombre.Substring(nombre.IndexOf('_') + 1));
             Vestir(nombre.Substring(nombre.IndexOf('_') + 1));
             Elementos(nombre.Substring(nombre.IndexOf('_') + 1));
+            CrearEnemigos.Insertar(nivel);          // personajes, visión y EnemigoHumano en las cápsulas Observador
             Paisaje(nombre.Substring(nombre.IndexOf('_') + 1));
+            VidaAmbiente(nombre.Substring(nombre.IndexOf('_') + 1));
+            DetallesSuelo(nombre.Substring(nombre.IndexOf('_') + 1));
+            SombrasContacto();
+            SuelosPeligro(nombre.Substring(nombre.IndexOf('_') + 1));
+            ParedesTransparentes();
             Interfaz(nivel, nombre);
 
             System.IO.Directory.CreateDirectory(Carpeta);
@@ -428,20 +500,358 @@ namespace Unit404.Integrante3.Herramientas
                 if (oido.gameObject != cam.gameObject) Object.DestroyImmediate(oido);
         }
 
-        // HUD y menú de pausa del Integrante 4 y su tarjeta de fin de nivel. La transición de cultura se quita
-        // porque CulturePalette solo conoce los niveles 1-4: sin ella el narrador pasa directo a la escena siguiente.
+        // Interfaz del Integrante 4, la misma que en los niveles 1-4 y que su "Completar interfaz de niveles 5-8": HUD,
+        // pausa, narradora Ada (hoja de resumen, mensajes de Ada en los puntos de control, logros y transición de cultura),
+        // pantalla "Sistema caído" con sus puntos de reaparición, barra de vida del jefe y minimapa. Así cada escena sale
+        // completa del constructor y no hay que pasarle herramientas después.
         static void Interfaz(int nivel, string nombre)
         {
             var hud = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabHud);
-            if (hud != null) PrefabUtility.InstantiatePrefab(hud);
-            FlowSceneBuilder.AddPauseMenu();
+            GameObject hudGo = hud != null ? (GameObject)PrefabUtility.InstantiatePrefab(hud) : null;
+            var pausa = FlowSceneBuilder.AddPauseMenu();
             FlowSceneBuilder.AddNarrator(nivel, Unit404.Integrante4.Core.SceneFlow.Next(nombre));
-            var narrador = Object.FindFirstObjectByType<LevelNarrator>();
-            if (narrador != null && narrador.transition != null)
+            // los diálogos de Ada del Integrante 4 solo llegan al nivel 4: los de 5 a 8 los dice AdaNiveles
+            var narrador = GameObject.Find("LevelNarrator");
+            if (narrador != null) narrador.AddComponent<AdaNiveles>().nivel = nivel;
+
+            var caida = FlowSceneBuilder.AddFallScreen(nivel);
+            caida.playerStart = GameObject.Find("PlayerStart").transform;
+            caida.checkpoints = GameObject.FindGameObjectsWithTag("Checkpoint").Select(c => c.transform).OrderBy(c => c.position.x).ToArray();
+            caida.arenaStartX = ArenaInicioX;
+            caida.arenaEndX = ArenaFinX;
+            var puerta = new GameObject("PuertaArena").transform;   // donde reaparece si cae dentro de la arena
+            Physics.SyncTransforms();
+            // el primer suelo de arriba abajo, saltando el techo de los límites y el de la caverna (si no, reaparecía encima)
+            float yPuerta = Physics.RaycastAll(new Vector3(ArenaInicioX + 2f, 60f, 0f), Vector3.down, 120f, LayerMask.GetMask("Entorno"), QueryTriggerInteraction.Ignore)
+                .Where(g => g.transform.root.name != "Limites" && !g.collider.name.StartsWith("Techo"))
+                .OrderBy(g => g.distance).Select(g => (float?)g.point.y).FirstOrDefault() ?? 0f;
+            puerta.position = new Vector3(ArenaInicioX + 2f, yPuerta + 1f, 0f);
+            caida.arenaDoor = puerta;
+            // encierro: mientras el jefe pelea no se puede salir de la arena (como el PuertaArena del Integrante 2)
+            var encierro = new GameObject("EncierroArena").AddComponent<Unit404.Integrante3.Jefes.EncierroArena>();
+            encierro.jefe = GameObject.FindWithTag("Jefe").GetComponent<Unit404.Integrante3.Jefes.JefeBase>();
+            encierro.materialBarrera = MaterialBarrera();
+            if (nivel == 5) { encierro.anchoCortina = Fondo + 1f; encierro.altoCortina = 9f; }   // la boca de la caverna (sin pisar la roca)
+            pausa.fallScreen = caida;
+
+            CanvasGroup grupo = null;
+            if (hudGo != null)
             {
-                Object.DestroyImmediate(narrador.transition.gameObject);
-                narrador.transition = null;
+                grupo = hudGo.GetComponent<CanvasGroup>();
+                if (grupo == null) grupo = hudGo.AddComponent<CanvasGroup>();   // la barra lo borra en la pelea final
+                if (nivel == 8) hudGo.AddComponent<Unit404.Integrante3.Jefes.BorradoInterfaz>();   // y El Olvido, pieza a pieza
             }
+            FlowSceneBuilder.AddBossBar(nivel, grupo);
+            Minimapa(nivel);
+
+            var circulo = GameObject.Find("CirculoLlegada");                    // color de la cultura, como ApplyPalette
+            if (circulo != null && ColorUtility.TryParseHtmlString(Unit404.Integrante4.Core.CulturePalette.AccentHex(nivel), out Color acento))
+            {
+                var m = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = "M_Circulo_Llegada" };
+                m.SetColor("_BaseColor", acento * 1.6f);
+                circulo.GetComponent<Renderer>().sharedMaterial = m;
+            }
+        }
+
+        // Vida ambiental como la de los niveles 1-4 (AmbientDrift del Integrante 4, que acompaña a la cámara y nunca toca el
+        // juego): aves cruzando a media distancia y motas en el aire, propias de cada cultura. Usa su sprite de ave y su
+        // material de motas ya generados (Integrante4/Art/Generado), sin volver a crearlos.
+        static void VidaAmbiente(string cultura)
+        {
+            var raiz = new GameObject("VidaAmbiente").transform;
+            var limite = GameObject.Find("Limites_Derecha");
+            float borde = limite != null ? limite.GetComponent<Collider>().bounds.min.z : 12f;
+            float cx = 95f;
+            var rnd = new System.Random(cultura.GetHashCode() & 0xFFFF);
+
+            // aves: guacamayas en la selva, garzas sobre el lago, cóndores sobre el valle; en el Archivo no hay cielo
+            var ave = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Integrante4/Art/Generado/Ave.png");
+            int aves = 0; Color color = Color.white; float tam = 2.4f, alto = 20f, aleteo = 0.45f, ritmo = 7f, vel = 3f;
+            switch (cultura)
+            {
+                case "Mayas": aves = 6; color = new Color(0.85f, 0.2f, 0.12f); tam = 1.8f; alto = 16f; ritmo = 9f; break;
+                case "Aztecas": aves = 5; color = new Color(0.95f, 0.95f, 0.92f); tam = 2.4f; alto = 14f; break;
+                case "Incas": aves = 3; color = new Color(0.12f, 0.11f, 0.12f); tam = 5f; alto = 26f; aleteo = 0.12f; ritmo = 2f; vel = 1.6f; break;
+            }
+            for (int i = 0; ave != null && i < aves; i++)
+            {
+                var go = new GameObject("Ave_" + (i + 1), typeof(SpriteRenderer), typeof(AmbientDrift));
+                go.transform.SetParent(raiz, false);
+                float lado = i % 2 == 0 ? 1f : -1f;
+                go.transform.position = new Vector3(cx - 60f + i * (120f / Mathf.Max(1, aves - 1)), alto + (float)rnd.NextDouble() * 10f, lado * (borde + 50f + (float)rnd.NextDouble() * 50f));
+                go.transform.localScale = new Vector3(tam, tam * 0.66f, 1f);
+                var sr = go.GetComponent<SpriteRenderer>();
+                sr.sprite = ave; sr.color = color; sr.sortingOrder = -10;
+                var d = go.GetComponent<AmbientDrift>();
+                d.followFactor = 0.9f; d.drift = vel + (float)rnd.NextDouble() * vel * 0.7f; d.wrapHalfWidth = 90f;
+                d.flapAmount = aleteo; d.flapSpeed = ritmo + (float)rnd.NextDouble() * 3f; d.faceCamera = true;
+            }
+
+            // motas: polen y luciérnagas en la selva, bruma del lago, polvo de la cresta y ceniza de páginas en el Archivo
+            Color mota; float t0, t1, caer, viento; int ritmoMotas;
+            switch (cultura)
+            {
+                case "Mayas": mota = new Color(0.85f, 1f, 0.55f, 0.7f); t0 = 0.04f; t1 = 0.1f; caer = 0f; viento = 0.3f; ritmoMotas = 35; break;
+                case "Aztecas": mota = new Color(0.9f, 0.95f, 1f, 0.45f); t0 = 0.05f; t1 = 0.12f; caer = 0f; viento = 0.9f; ritmoMotas = 30; break;
+                case "Incas": mota = new Color(0.92f, 0.85f, 0.7f, 0.5f); t0 = 0.03f; t1 = 0.08f; caer = 0f; viento = 2f; ritmoMotas = 55; break;
+                default: mota = new Color(0.7f, 0.6f, 0.95f, 0.6f); t0 = 0.04f; t1 = 0.11f; caer = 0.04f; viento = 0.15f; ritmoMotas = 40; break;
+            }
+            var aire = new GameObject("Aire");
+            aire.transform.SetParent(raiz, false);
+            aire.transform.position = new Vector3(cx, 5f, 0f);
+            var ps = aire.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.startLifetime = 14f; main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(t0, t1);
+            main.startColor = mota; main.maxParticles = 600; main.prewarm = true;
+            main.gravityModifier = caer; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emision = ps.emission; emision.rateOverTime = ritmoMotas;
+            var forma = ps.shape; forma.shapeType = ParticleSystemShapeType.Box; forma.scale = new Vector3(80f, 12f, 26f);
+            var v = ps.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World;
+            v.x = new ParticleSystem.MinMaxCurve(viento * 0.5f, viento * 1.4f);
+            v.y = new ParticleSystem.MinMaxCurve(-0.05f, 0.2f);
+            v.z = new ParticleSystem.MinMaxCurve(-0.1f, 0.1f);
+            var ruido = ps.noise; ruido.enabled = true; ruido.strength = 0.35f; ruido.frequency = 0.25f;
+            aire.GetComponent<ParticleSystemRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Integrante4/Art/Generado/Aire.mat");
+            var deriva = aire.AddComponent<AmbientDrift>();
+            deriva.followFactor = 1f; deriva.drift = 0f; deriva.wrapHalfWidth = 0f;
+
+            if (cultura != "Archivo") Cielo(raiz, cultura, borde, cx, rnd);
+        }
+
+        // Nubes en dos bandas a los dos lados y el sol bajo sobre el horizonte, como el SkyLife del Integrante 4 (sus sprites
+        // Nube y Sol, sin regenerarlos), teñidas hacia la bruma de la cultura para que se fundan con el fondo. Detrás de las
+        // montañas del paisaje lejano. La noche de la arena las desvanece (AmbienteArena.cielo).
+        static void Cielo(Transform raiz, string cultura, float borde, float cx, System.Random rnd)
+        {
+            const string gen = "Assets/Integrante4/Art/Generado/";
+            var nube = AssetDatabase.LoadAssetAtPath<Sprite>(gen + "Nube.png");
+            var solSprite = AssetDatabase.LoadAssetAtPath<Sprite>(gen + "Sol.png");
+            if (nube == null || !Ambientes.TryGetValue(cultura, out Ambiente amb)) return;
+            var sprites = new System.Collections.Generic.List<SpriteRenderer>();
+            float base0 = cultura == "Incas" ? 70f : 48f;        // en los Andes el cielo empieza por encima de la cordillera
+            foreach (int lado in new[] { 1, -1 })
+                for (int i = 0; i < 9; i++)
+                {
+                    var go = new GameObject("Nube_" + (lado > 0 ? "D" : "I") + "_" + i, typeof(SpriteRenderer), typeof(AmbientDrift));
+                    go.transform.SetParent(raiz, false);
+                    float w = 70f + (float)rnd.NextDouble() * 70f, banda = i % 2;
+                    go.transform.position = new Vector3(cx - 110f + i * (220f / 9f) + (float)rnd.NextDouble() * 12f, base0 + banda * 26f + (float)rnd.NextDouble() * 20f,
+                                                        lado * (borde + 320f + (float)rnd.NextDouble() * 80f));
+                    go.transform.localScale = new Vector3(w, w * 0.34f, 1f);
+                    go.transform.rotation = lado > 0 ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f);
+                    var sr = go.GetComponent<SpriteRenderer>();
+                    sr.sprite = nube; sr.sortingOrder = -20;
+                    sr.color = Color.Lerp(Color.white, amb.bruma, 0.3f + 0.2f * banda);
+                    sprites.Add(sr);
+                    var d = go.GetComponent<AmbientDrift>();
+                    d.followFactor = 0.93f; d.drift = 0.35f + (float)rnd.NextDouble() * 0.5f; d.wrapHalfWidth = 130f; d.faceCamera = true;
+                }
+            if (solSprite != null)
+            {
+                var sol = new GameObject("Sol_Decorado", typeof(SpriteRenderer), typeof(AmbientDrift));
+                sol.transform.SetParent(raiz, false);
+                sol.transform.position = new Vector3(cx + 55f, base0 + 22f, borde + 420f);
+                sol.transform.localScale = Vector3.one * 150f;
+                var ssr = sol.GetComponent<SpriteRenderer>();
+                ssr.sprite = solSprite; ssr.sortingOrder = -30;
+                ssr.color = new Color(1f, 0.96f, 0.85f);
+                sprites.Add(ssr);
+                var sd = sol.GetComponent<AmbientDrift>();
+                sd.followFactor = 0.985f; sd.drift = 0f; sd.wrapHalfWidth = 0f; sd.faceCamera = true;
+            }
+            var noche = Object.FindFirstObjectByType<AmbienteArena>();
+            if (noche != null) noche.cielo = sprites.ToArray();
+        }
+
+        // Detalles en el suelo visible fuera del camino, como el primer plano 3D del Integrante 4 (rocas, matojos con su malla
+        // Matojo y arbustos), pero propios de cada cultura: suelo de selva, lirios y tules sobre el lago, ichu dorado y rocas en
+        // el valle del Urubamba, pilas de libros y páginas sueltas en el Archivo. Sin colliders; nunca bajo una pieza del nivel
+        // ni delante de la primera capa del paisaje.
+        static void DetallesSuelo(string cultura)
+        {
+            if (!Ambientes.TryGetValue(cultura, out Ambiente amb)) return;
+            var limite = GameObject.Find("Limites_Derecha");
+            if (limite == null) return;
+            float borde = limite.GetComponent<Collider>().bounds.min.z;
+            var ini = GameObject.Find("Limites_Inicio").GetComponent<Collider>().bounds;
+            var fin = GameObject.Find("Limites_Fin").GetComponent<Collider>().bounds;
+            var raiz = new GameObject("Atmosfera_Suelo").transform;
+            var rnd = new System.Random(cultura.Length * 4421 + cultura[0]);
+            var matojo = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Integrante4/Art/Generado/Matojo.asset");
+            Physics.SyncTransforms();
+
+            Material Plano(string hex, bool dosCaras = false)
+            {
+                ColorUtility.TryParseHtmlString(hex, out Color c);
+                var m = Mat(c);
+                m.SetFloat("_Smoothness", cultura == "Archivo" ? 0.25f : 0f);
+                if (dosCaras) m.SetFloat("_Cull", 0f);
+                return m;
+            }
+            GameObject Pieza(string nombre, PrimitiveType tipo, Vector3 pos, Vector3 escala, Material m, float giro)
+            {
+                var go = GameObject.CreatePrimitive(tipo);
+                go.name = nombre;
+                Object.DestroyImmediate(go.GetComponent<Collider>());
+                go.transform.SetParent(raiz, false);
+                go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, giro, 0f));
+                go.transform.localScale = escala;
+                go.GetComponent<MeshRenderer>().sharedMaterial = m;
+                return go;
+            }
+            void Matojo(Vector3 pos, Material m, float s)
+            {
+                if (matojo == null) return;
+                var go = new GameObject("Det_Matojo", typeof(MeshFilter), typeof(MeshRenderer));
+                go.transform.SetParent(raiz, false);
+                go.GetComponent<MeshFilter>().sharedMesh = matojo;
+                var mr = go.GetComponent<MeshRenderer>();
+                mr.sharedMaterial = m; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                go.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, rnd.Next(360), 0f));
+                go.transform.localScale = new Vector3(s, s * (0.8f + (float)rnd.NextDouble() * 0.6f), s);
+            }
+            void Rocas(Vector3 pos, Material[] ms, float s)
+            {
+                int n = rnd.NextDouble() < 0.3 ? 3 : 1;
+                for (int i = 0; i < n; i++)
+                {
+                    float r = s * (0.35f + (float)rnd.NextDouble() * 0.45f) * (i == 0 ? 1f : 0.55f);
+                    // planas y ladeadas, medio hundidas: piedras asentadas, no huevos sobre la hierba
+                    var roca = Pieza("Det_Roca", PrimitiveType.Sphere, pos + new Vector3(i * r * 0.9f, r * 0.05f, (float)rnd.NextDouble() * r),
+                          new Vector3(r * (1.2f + (float)rnd.NextDouble() * 0.5f), r * (0.4f + (float)rnd.NextDouble() * 0.2f), r), ms[rnd.Next(ms.Length)], rnd.Next(360));
+                    roca.transform.rotation *= Quaternion.Euler(rnd.Next(-14, 14), 0f, rnd.Next(-14, 14));
+                }
+            }
+
+            bool conMeseta = amb.meseta > amb.suelo;
+            float y = amb.suelo, z0 = Fondo / 2f + 0.6f, z1 = borde + CapaHueco[0] - 0.5f, paso = 2f;
+            if (conMeseta) { z0 = borde + 1f; z1 = borde + 36f; paso = 2.6f; }   // en los Andes, el valle de abajo
+            // ¿alguna pieza del nivel en esa vertical? Encima (senderos laterales, puestos, muros) o debajo del suelo (el cenote
+            // y otros pozos, donde no hay terreno): ahí no se pone nada. Los límites invisibles no cuentan.
+            var limites = GameObject.Find("Limites");
+            bool Libre(Vector3 p) => !Physics.RaycastAll(p + Vector3.up * 80f, Vector3.down, 200f, ~0, QueryTriggerInteraction.Ignore)
+                .Any(h => limites == null || !h.transform.IsChildOf(limites.transform));
+
+            Material[] rocas, hierbas; Material arbusto, extra = null, extra2 = null;
+            switch (cultura)
+            {
+                case "Mayas":
+                    rocas = new[] { Plano("#5C604A"), Plano("#4E5A40"), Plano("#6A6A54") };   // caliza con musgo
+                    hierbas = new[] { Plano("#3F7A34", true), Plano("#4E8A3A", true), Plano("#2F6A30", true) };
+                    arbusto = Plano("#2E5E2C"); extra = Plano("#C9A030"); break;                         // flores amarillas
+                case "Aztecas":
+                    rocas = new[] { Plano("#6E5A50") };
+                    hierbas = new[] { Plano("#8A9A48", true), Plano("#7A8A3C", true) };                    // tules
+                    arbusto = Plano("#4F7F3A"); extra = Plano("#E8A0B8"); extra2 = Plano("#F2EEE6"); break;   // lirios y flores
+                case "Incas":
+                    rocas = new[] { Plano("#7E7A70"), Plano("#6A665C"), Plano("#8E8A80") };
+                    hierbas = new[] { Plano("#B8A860", true), Plano("#A89850", true), Plano("#C8B870", true) };   // ichu de la puna
+                    arbusto = Plano("#5E7D40"); break;
+                default:
+                    rocas = new[] { Plano("#6B2A24"), Plano("#2F4A36"), Plano("#263552"), Plano("#5A3A22"), Plano("#8A6A34") };   // lomos
+                    hierbas = new[] { Plano("#E2D6B8", true) };                                                                   // páginas
+                    arbusto = Plano("#3B2A1D"); extra = Plano("#E8E0C8"); break;                                                   // velas
+            }
+
+            int n = 0;
+            for (float x = ini.min.x - 6f; x < fin.max.x + 6f; x += paso)
+                foreach (int lado in new[] { 1, -1 })
+                    for (int k = 0; k < 2; k++)
+                    {
+                        var p = new Vector3(x + (float)rnd.NextDouble() * paso, y, lado * (z0 + (float)rnd.NextDouble() * (z1 - z0)));
+                        if (p.x > ArenaInicioX && p.x < ArenaFinX && rnd.NextDouble() < 0.5) continue;   // la arena queda más austera
+                        if (!Libre(p)) continue;
+                        double tirada = rnd.NextDouble();
+                        float s = (0.7f + (float)rnd.NextDouble() * 0.9f) * (conMeseta ? 1.7f : 1f);
+                        n++;
+                        if (cultura == "Aztecas")
+                        {
+                            p.y = amb.suelo + 0.02f;
+                            if (tirada < 0.55)                                                            // hojas de lirio
+                            {
+                                Pieza("Det_Lirio", PrimitiveType.Cylinder, p, new Vector3(0.9f * s, 0.01f, 0.9f * s), arbusto, rnd.Next(360));
+                                if (rnd.NextDouble() < 0.35) Pieza("Det_Flor", PrimitiveType.Sphere, p + Vector3.up * 0.08f, Vector3.one * 0.22f * s, rnd.NextDouble() < 0.6 ? extra : extra2, 0f);
+                            }
+                            else Matojo(p, hierbas[rnd.Next(hierbas.Length)], s * 1.3f);                  // tules a ras de agua
+                        }
+                        else if (cultura == "Archivo")
+                        {
+                            if (tirada < 0.45)                                                            // pila de libros
+                            {
+                                float alto = 0f; int libros = 2 + rnd.Next(4); float giro = rnd.Next(360);
+                                for (int i = 0; i < libros; i++)
+                                {
+                                    float h = 0.1f + (float)rnd.NextDouble() * 0.06f;
+                                    Pieza("Det_Libro", PrimitiveType.Cube, p + Vector3.up * (alto + h / 2f), new Vector3(0.5f + (float)rnd.NextDouble() * 0.3f, h, 0.35f + (float)rnd.NextDouble() * 0.2f),
+                                          rocas[rnd.Next(rocas.Length)], giro + rnd.Next(-20, 20));
+                                    alto += h;
+                                }
+                            }
+                            else if (tirada < 0.85)                                                       // página suelta
+                                Pieza("Det_Pagina", PrimitiveType.Cube, p + Vector3.up * 0.01f, new Vector3(0.3f, 0.005f, 0.42f), hierbas[0], rnd.Next(360));
+                            else                                                                          // vela apagada en su plato
+                            {
+                                Pieza("Det_Plato", PrimitiveType.Cylinder, p + Vector3.up * 0.01f, new Vector3(0.3f, 0.01f, 0.3f), arbusto, 0f);
+                                Pieza("Det_Vela", PrimitiveType.Cylinder, p + Vector3.up * 0.14f, new Vector3(0.08f, 0.13f, 0.08f), extra, 0f);
+                            }
+                        }
+                        else if (tirada < 0.5) Matojo(p, hierbas[rnd.Next(hierbas.Length)], s);
+                        else if (tirada < 0.88) Rocas(p, rocas, s);
+                        else
+                        {
+                            Pieza("Det_Arbusto", PrimitiveType.Sphere, p + Vector3.up * 0.25f * s, new Vector3(1.3f * s, 0.8f * s, 1.1f * s), arbusto, 0f);
+                            if (extra != null && rnd.NextDouble() < 0.5)
+                                for (int f = 0; f < 3; f++)
+                                    Pieza("Det_Flor", PrimitiveType.Sphere, p + new Vector3(((float)rnd.NextDouble() - 0.5f) * s, 0.55f * s, ((float)rnd.NextDouble() - 0.5f) * s), Vector3.one * 0.15f, extra, 0f);
+                        }
+                    }
+            foreach (var r in raiz.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Debug.Log("Integrante 3: " + n + " detalles en el suelo de " + cultura);
+        }
+
+        // Sombra suave bajo cada prop y puerta de cultura (como ContactShadows del Integrante 4, con su sprite Sombra), para
+        // que se asienten en el suelo en vez de parecer flotar.
+        static void SombrasContacto()
+        {
+            var sombra = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Integrante4/Art/Generado/Sombra.png");
+            var nivel = GameObject.Find("Nivel");
+            if (sombra == null || nivel == null) return;
+            var raiz = new GameObject("Atmosfera_Sombras").transform;
+            foreach (Transform t in nivel.transform)
+            {
+                if (!t.name.StartsWith("Kit_Prop_") && !t.name.StartsWith("Kit_Puerta")) continue;
+                var rs = t.GetComponentsInChildren<Renderer>();
+                if (rs.Length == 0) continue;
+                Bounds b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                var go = new GameObject("Sombra_" + t.name);
+                go.transform.SetParent(raiz, false);
+                go.transform.SetPositionAndRotation(new Vector3(b.center.x, b.min.y + 0.04f, b.center.z), Quaternion.Euler(90f, 0f, 0f));
+                go.transform.localScale = new Vector3(Mathf.Max(0.8f, b.size.x * 1.3f), Mathf.Max(0.8f, b.size.z * 1.3f), 1f);
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = sombra; sr.sortingOrder = -5;
+            }
+        }
+
+        // Minimapa del Integrante 4 (vista desde arriba en los niveles 3D): usa la imagen que ya horneó él
+        // (Integrante4/Art/Minimap/Minimapa_NivelN.png) con el mismo rectángulo que su BakeMinimap: del inicio - 12 m al
+        // portal + 12 m, ±32 m de fondo, a 10 px por metro. No se vuelve a hornear para no tocar su carpeta.
+        static void Minimapa(int nivel)
+        {
+            var mapa = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Integrante4/Art/Minimap/Minimapa_Nivel" + nivel + ".png");
+            if (mapa == null) { Debug.LogWarning("Integrante 3: falta la imagen del minimapa del nivel " + nivel + " (Integrante 4)"); return; }
+            const float margen = 12f, pxPorMetro = 10f, medioFondo = 32f;
+            float x0 = GameObject.Find("PlayerStart").transform.position.x - margen, x1 = GameObject.Find("PortalLlegada").transform.position.x + margen;
+            float v0 = -medioFondo, v1 = medioFondo;
+            x1 = x0 + Mathf.RoundToInt((x1 - x0) * pxPorMetro) / pxPorMetro;
+            v1 = v0 + Mathf.RoundToInt((v1 - v0) * pxPorMetro) / pxPorMetro;
+            var fuente = new GameObject("MinimapaFuente").AddComponent<MinimapSource>();
+            fuente.map = mapa;
+            fuente.worldMin = new Vector2(x0, v0);
+            fuente.worldMax = new Vector2(x1, v1);
+            fuente.topView = true;
+            fuente.level = nivel;
         }
 
         // Seis cajas sólidas invisibles alrededor de todo el nivel y una zona de caída bajo la superficie más baja.
@@ -483,8 +893,59 @@ namespace Unit404.Integrante3.Herramientas
             var go = new GameObject("Limites_" + nombre);
             go.transform.SetParent(padre, false);
             go.transform.position = (min + max) / 2f;
-            go.layer = Capa("Entorno");
+            go.layer = CapaIgnoreRaycast;   // frena al robot, pero no a la cámara 3D: un muro invisible no debe acercarla a él
             go.AddComponent<BoxCollider>().size = max - min;
+        }
+
+        const int CapaIgnoreRaycast = 2;
+        // Piezas de la caverna de Camazotz que se aclaran cuando tapan al robot (TransparenciaCamara) en vez de acercar la cámara.
+        static readonly string[] Transparentables = { "Muro_Caverna_", "Muro_Frente_Caverna_", "Techo_Caverna", "Estalactita_", "Estalagmita_" };
+
+        // Los muros de la caverna pasan a la capa que la cámara ignora (siguen frenando al robot) y se vuelven translúcidos
+        // al tapar al robot. Cada material opaco tiene un gemelo transparente guardado como asset.
+        static void ParedesTransparentes()
+        {
+            var nivel = GameObject.Find("Nivel");
+            if (nivel == null) return;
+            bool Es(string n) => Transparentables.Any(p => n.StartsWith(p) || n.StartsWith("Kit_" + p));
+            var piezas = new System.Collections.Generic.List<TransparenciaCamara.Pieza>();
+            var gemelos = new System.Collections.Generic.Dictionary<Material, Material>();
+            foreach (var t in nivel.GetComponentsInChildren<Transform>(true))
+            {
+                if (!Es(t.name)) continue;
+                if (t.GetComponent<Collider>() != null) t.gameObject.layer = CapaIgnoreRaycast;
+                var r = t.GetComponent<Renderer>();
+                if (r == null || !r.enabled || r is ParticleSystemRenderer) continue;
+                var opacos = r.sharedMaterials;
+                piezas.Add(new TransparenciaCamara.Pieza { render = r, opacos = opacos, transparentes = opacos.Select(m => Gemelo(m, gemelos)).ToArray() });
+            }
+            if (piezas.Count == 0) return;
+            var tc = new GameObject("TransparenciaCamara").AddComponent<TransparenciaCamara>();
+            tc.piezas = piezas.ToArray();
+        }
+
+        static Material Gemelo(Material opaco, System.Collections.Generic.Dictionary<Material, Material> hechos)
+        {
+            if (opaco == null) return null;
+            if (hechos.TryGetValue(opaco, out var hecho)) return hecho;
+            const string carpeta = "Assets/Integrante3/Niveles/Materiales/Transparentes";
+            if (!AssetDatabase.IsValidFolder("Assets/Integrante3/Niveles/Materiales")) AssetDatabase.CreateFolder("Assets/Integrante3/Niveles", "Materiales");
+            if (!AssetDatabase.IsValidFolder(carpeta)) AssetDatabase.CreateFolder("Assets/Integrante3/Niveles/Materiales", "Transparentes");
+            string nombre = AssetDatabase.Contains(opaco) ? opaco.name : "Bloque_" + ColorUtility.ToHtmlStringRGB(opaco.color);
+            string ruta = carpeta + "/" + nombre + "_T.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(opaco); AssetDatabase.CreateAsset(m, ruta); }
+            else m.CopyPropertiesFromMaterial(opaco);
+            m.SetFloat("_Surface", 1f);                                   // transparente, mezcla alfa
+            m.SetFloat("_Blend", 0f);
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(m);
+            hechos[opaco] = m;
+            return m;
         }
 
         // ======================= Arte: kits de Blender (skill unit404-niveles-blender) =======================
@@ -620,6 +1081,7 @@ namespace Unit404.Integrante3.Herramientas
                 case "Checkpoint": return "checkpoint";
             }
             string n = go.name;
+            if (n.StartsWith("AroVisual_")) return "ring";
             if (n.StartsWith("Pelota_")) return "ball";
             if (n.StartsWith("Estalactita_") || n.StartsWith("Estalagmita_")) return "stalactite";
             if (n.StartsWith("Liana_")) return "vine";
@@ -914,13 +1376,14 @@ namespace Unit404.Integrante3.Herramientas
             // Machu Picchu: el camino va por la cresta, sobre una meseta de roca; el valle del Urubamba queda 30 m abajo
             { "Incas", new Ambiente { suelo = -30f, terreno = "#5A7A3C", cielo = new Color(0.28f, 0.50f, 0.82f), bruma = new Color(0.84f, 0.88f, 0.94f), densidad = 0.0035f,
                                       meseta = -0.02f, roca = "#76735F", hierba = "#668A42", abismos = new[] { new Vector2(80.5f, 119.5f) } } },
-            // el Archivo no tiene cielo: suelo pulido oscuro y bruma violeta que se traga las estanterías
-            { "Archivo", new Ambiente { suelo = 0f, terreno = "#140F16", cielo = new Color(0.03f, 0.02f, 0.05f), bruma = new Color(0.10f, 0.08f, 0.14f), liso = 0.2f,
+            // el Archivo no tiene cielo; su suelo queda un poco por debajo del camino (que se vea dónde no se pisa): suelo pulido oscuro y bruma violeta que se traga las estanterías
+            { "Archivo", new Ambiente { suelo = -0.6f, terreno = "#140F16", cielo = new Color(0.03f, 0.02f, 0.05f), bruma = new Color(0.10f, 0.08f, 0.14f), liso = 0.2f,
                                         densidad = 0.010f, luz = new Color(0.24f, 0.21f, 0.30f), meseta = float.NegativeInfinity } },
         };
 
         static readonly string[] Capas = { "near", "mid", "far" };
         static readonly float[] CapaHueco = { 6.5f, 18f, 42f }, CapaBaja = { 0f, 0.4f, 0.9f }, CapaEscala = { 1f, 1.6f, 2.6f };
+        const float ArchivoMidBaja = 6f;
         public const float TiraPaisaje = 60f;   // largo de cada tira en backdrops.py
 
         static void Paisaje(string cultura)
@@ -937,6 +1400,7 @@ namespace Unit404.Integrante3.Herramientas
                 for (int i = 0; i < Capas.Length; i++)
                 {
                     string malla = prefijo + "_bg_" + Capas[i];
+                    if (cultura == "Archivo" && Capas[i] == "far") continue;   // su capa lejana son los Ecos de las siete culturas
                     var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(carpeta + malla + ".fbx");
                     if (prefab == null) { Debug.LogWarning("Integrante 3: falta el paisaje " + malla); continue; }
                     var mat = MaterialKit(cultura, malla);
@@ -947,7 +1411,9 @@ namespace Unit404.Integrante3.Herramientas
                         var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, raiz);
                         go.name = "Paisaje_" + Capas[i] + "_" + (lado > 0 ? "D" : "I") + "_" + (++k);
                         go.transform.localScale = Vector3.one * s;
-                        go.transform.position = new Vector3(x, amb.suelo - CapaBaja[i], z);
+                        // en el Archivo la segunda fila de estanterías se hunde un poco: deja ver los Ecos que flotan detrás
+                        float baja = CapaBaja[i] + (cultura == "Archivo" && Capas[i] == "mid" ? ArchivoMidBaja : 0f);
+                        go.transform.position = new Vector3(x, amb.suelo - baja, z);
                         go.transform.rotation = lado > 0 ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f);
                         // el borde delantero de la tira está en su origen: se gira si el paisaje quedara mirando al camino
                         if (lado * (go.GetComponent<Renderer>().bounds.center.z - z) < 0f) go.transform.rotation *= Quaternion.Euler(0f, 180f, 0f);
@@ -955,6 +1421,8 @@ namespace Unit404.Integrante3.Herramientas
                         foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     }
                 }
+
+            if (cultura == "Archivo") Ecos(raiz, amb, borde, x0, x1);
 
             // Terreno fuera del camino (a los lados y antes/después del recorrido), nunca debajo: el cenote y las caídas siguen viéndose.
             ColorUtility.TryParseHtmlString(amb.terreno, out Color ct);
@@ -978,7 +1446,12 @@ namespace Unit404.Integrante3.Herramientas
             void Dentro(float ax, float az, float bx, float bz)
             {
                 if (bx - ax < 0.3f || bz - az < 0.3f) return;
-                if (!conMeseta) { Terreno(raiz, "Terreno_Dentro_" + (++n), new Vector3(ax, y, az), new Vector3(bx, y, bz), mt); return; }
+                if (!conMeseta)
+                {
+                    Terreno(raiz, "Terreno_Dentro_" + (++n), new Vector3(ax, y, az), new Vector3(bx, y, bz), mt);
+                    PeligroFuera(raiz, n, ax, az, bx, bz, y);
+                    return;
+                }
                 var bloque = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 bloque.name = "Meseta_" + (++n);
                 bloque.transform.SetParent(raiz, false);
@@ -988,6 +1461,7 @@ namespace Unit404.Integrante3.Herramientas
                 bloque.transform.localScale = new Vector3(bx - ax, arriba - amb.suelo, bz - az);
                 bloque.GetComponent<MeshRenderer>().sharedMaterial = roca;
                 Terreno(raiz, "Meseta_Hierba_" + n, new Vector3(ax, amb.meseta + 0.1f, az), new Vector3(bx, amb.meseta + 0.1f, bz), hierba);
+                PeligroFuera(raiz, n, ax, az, bx, bz, amb.meseta + 0.1f);
             }
             var pozos = GameObject.Find("Nivel").GetComponentsInChildren<Collider>()
                 .Where(c => !c.isTrigger && c.bounds.max.y < (conMeseta ? amb.meseta : amb.suelo) - 0.1f).Select(c => c.bounds).ToList();
@@ -1065,6 +1539,36 @@ namespace Unit404.Integrante3.Herramientas
             a.ambienteNoche = Color.Lerp(new Color(0.03f, 0.03f, 0.04f), acento, 0.08f);
             a.brumaNoche = Color.Lerp(new Color(0.01f, 0.01f, 0.015f), acento, 0.06f);
             a.brumaNocheDensidad = 0.02f;
+
+            // la oscuridad que pide un jefe (Camazotz en su fase 2): postproceso propio y el suelo de la arena deja de brillar
+            if (cultura == "Mayas")
+            {
+                var osc = new GameObject("PostProceso_Oscuridad").AddComponent<UnityEngine.Rendering.Volume>();
+                osc.isGlobal = true; osc.weight = 0f; osc.priority = 2f; osc.sharedProfile = PerfilOscuridad(cultura);
+                a.volumenOscuridad = osc;
+                string losa = cultura.ToLowerInvariant() + "_arena_platform";
+                a.brilloSuelo = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
+                    .Where(r => r.sharedMaterial != null && r.sharedMaterial.name == losa && r.bounds.center.x > ArenaInicioX && r.bounds.center.x < ArenaFinX).ToArray();
+            }
+        }
+
+        // Caverna apagada: mucha menos exposición, algo desaturada y con la viñeta cerrada. Lo que brilla (ojos, vetas de lava,
+        // brasas) sigue viéndose gracias al bloom de la noche.
+        static UnityEngine.Rendering.VolumeProfile PerfilOscuridad(string cultura)
+        {
+            string ruta = Arte + cultura + "/Materiales/" + cultura.ToLowerInvariant() + "_oscuridad.asset";
+            AssetDatabase.DeleteAsset(ruta);
+            var p = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>();
+            AssetDatabase.CreateAsset(p, ruta);
+            var color = p.Add<UnityEngine.Rendering.Universal.ColorAdjustments>(true);
+            color.postExposure.Override(-1.4f);
+            color.saturation.Override(-10f);   // la lava y los ojos siguen siendo rojos
+            var vin = p.Add<UnityEngine.Rendering.Universal.Vignette>(true);
+            vin.intensity.Override(0.55f);
+            vin.smoothness.Override(0.5f);
+            foreach (var c in p.components) AssetDatabase.AddObjectToAsset(c, p);
+            EditorUtility.SetDirty(p);
+            return p;
         }
 
         static UnityEngine.Rendering.VolumeProfile Perfil(string cultura, bool deNoche)
@@ -1117,6 +1621,132 @@ namespace Unit404.Integrante3.Herramientas
             return go;
         }
 
+        // El terreno a los lados del camino se atravesaba sin más. Ahora, bajo su superficie, una zona de daño por permanencia
+        // (tag Contaminacion, el contrato del Integrante 1): rozarlo no pasa nada, quedarse dentro quita vida. Solo donde hay
+        // ese terreno: la boca de los pozos (el cenote del glifo) y los abismos quedan libres. Capa Ignore Raycast: no tapa
+        // la vista de los Observadores ni frena la cámara.
+        static void PeligroFuera(Transform padre, int n, float ax, float az, float bx, float bz, float superficie)
+        {
+            const float encima = 0.45f, debajo = 2.5f, celda = 1f;
+            // nada donde el robot puede estar de pie a esa altura (el camino del Archivo va a ras del terreno, chinampas...):
+            // celdas de 1 m libres de piezas sólidas a esa altura (el camino, senderos laterales, plazas...)
+            Physics.SyncTransforms();
+            var suelos = GameObject.Find("Nivel").GetComponentsInChildren<Collider>()
+                .Where(c => !c.isTrigger && !c.name.StartsWith("Peligro") && c.bounds.max.y >= superficie - debajo && c.bounds.min.y <= superficie + 3f)
+                .Select(c => c.bounds).ToArray();
+            int nx = Mathf.Max(1, Mathf.RoundToInt((bx - ax) / celda)), nz = Mathf.Max(1, Mathf.RoundToInt((bz - az) / celda));
+            float dx = (bx - ax) / nx, dz = (bz - az) / nz;
+            bool Libre(int i, int k)
+            {
+                float x0 = ax + i * dx, z0 = az + k * dz;
+                return !suelos.Any(b => b.max.x > x0 && b.min.x < x0 + dx && b.max.z > z0 && b.min.z < z0 + dz);
+            }
+            // tiras por filas, y filas iguales seguidas en un solo rectángulo
+            // fuera de Paisaje (que es sólo decorado, sin colliders): su propia raíz bajo el nivel
+            var nivel = GameObject.Find("Nivel").transform;
+            var raizPeligro = nivel.Find("PeligroFuera");
+            if (raizPeligro == null) { raizPeligro = new GameObject("PeligroFuera").transform; raizPeligro.SetParent(nivel, false); }
+            padre = raizPeligro;
+            var abiertos = new System.Collections.Generic.Dictionary<(int, int), int>();   // (i0, i1) -> fila donde empieza
+            int m = 0;
+            void Cerrar((int i0, int i1) tira, int k0, int k1)
+            {
+                var go = new GameObject("Peligro_Fuera_" + n + "_" + (++m)) { layer = CapaIgnoreRaycast };
+                go.transform.SetParent(padre, false);
+                float x0 = ax + tira.i0 * dx, x1 = ax + tira.i1 * dx, z0 = az + k0 * dz, z1 = az + k1 * dz;
+                go.transform.position = new Vector3((x0 + x1) / 2f, superficie + (encima - debajo) / 2f, (z0 + z1) / 2f);
+                var caja = go.AddComponent<BoxCollider>();
+                caja.isTrigger = true;
+                caja.size = new Vector3(x1 - x0, encima + debajo, z1 - z0);
+                go.AddComponent<SueloPeligroso>().superficie = superficie;
+            }
+            for (int k = 0; k <= nz; k++)
+            {
+                var fila = new System.Collections.Generic.HashSet<(int, int)>();
+                if (k < nz)
+                    for (int i = 0; i < nx;)
+                    {
+                        if (!Libre(i, k)) { i++; continue; }
+                        int i0 = i;
+                        while (i < nx && Libre(i, k)) i++;
+                        fila.Add((i0, i));
+                    }
+                foreach (var t in abiertos.Keys.Where(t => !fila.Contains(t)).ToList()) { Cerrar(t, abiertos[t], k); abiertos.Remove(t); }
+                foreach (var t in fila) if (!abiertos.ContainsKey(t)) abiertos[t] = k;
+            }
+        }
+
+        // Suelo que pisa el robot bajo cada zona de daño (se pone al final para que los detalles y las sombras, que miran
+        // hacia abajo buscando el terreno, no lo confundan con el camino). En el Archivo, además, rayos y chispas de tinta.
+        static void SuelosPeligro(string cultura)
+        {
+            var raiz = GameObject.Find("PeligroFuera");
+            if (raiz == null) return;
+            bool archivo = cultura == "Archivo";
+            Material chispas = null;
+            if (archivo)
+            {
+                MaterialBrillo();
+                chispas = MaterialParticulas("Assets/Integrante3/Niveles/Materiales/M_Chispas_Tinta.mat",
+                    AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "Camazotz/Texturas/T_Brillo.png"), true);
+            }
+            // donde el terreno queda por debajo de la zona de caída (el lago de los Aztecas) caer ya es perder: ahí no hace falta
+            var caida = GameObject.Find("ZonaCaida")?.GetComponent<Collider>();
+            foreach (var z in raiz.GetComponentsInChildren<SueloPeligroso>())
+            {
+                if (caida != null && z.superficie - 0.5f <= caida.bounds.max.y) { Object.DestroyImmediate(z.gameObject); continue; }
+                var caja = z.GetComponent<BoxCollider>();
+                var suelo = new GameObject("Peligro_Suelo") { layer = LayerMask.NameToLayer("Entorno") };
+                suelo.transform.SetParent(z.transform, false);
+                suelo.transform.position = new Vector3(z.transform.position.x, z.superficie - 0.25f, z.transform.position.z);
+                suelo.AddComponent<BoxCollider>().size = new Vector3(caja.size.x, 0.5f, caja.size.z);
+                if (archivo) Chispas(z.transform, caja.size.x, caja.size.z, z.superficie, chispas);
+            }
+            if (raiz.transform.childCount == 0) { Object.DestroyImmediate(raiz); return; }
+            if (!archivo) return;
+            var rayos = raiz.AddComponent<RayosSuelo>();
+            rayos.material = MaterialParticulas("Assets/Integrante3/Niveles/Materiales/M_Rayo_Tinta.mat", null, true);
+        }
+
+        static void Chispas(Transform zona, float ancho, float fondo, float y, Material mat)
+        {
+            var go = new GameObject("Peligro_Chispas");
+            go.transform.SetParent(zona, false);
+            go.transform.position = new Vector3(zona.position.x, y + 0.05f, zona.position.z);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = true; main.playOnAwake = true; main.prewarm = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.4f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.4f, 1.6f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.1f, 0.24f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.75f, 0.35f, 1f, 1f), new Color(1f, 0.3f, 0.6f, 1f));
+            main.gravityModifier = -0.05f;
+            main.maxParticles = 500;
+            var emision = ps.emission;
+            emision.rateOverTime = Mathf.Clamp(ancho * fondo * 0.08f, 4f, 260f);
+            var forma = ps.shape;
+            forma.shapeType = ParticleSystemShapeType.Box;
+            forma.scale = new Vector3(ancho, 0.02f, fondo);
+            forma.rotation = new Vector3(-90f, 0f, 0f);   // sale hacia arriba
+            forma.randomDirectionAmount = 0.4f;
+            var ruido = ps.noise;
+            ruido.enabled = true; ruido.strength = 0.6f; ruido.frequency = 1.5f;
+            var color = ps.colorOverLifetime;
+            color.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(0.8f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            color.color = g;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.renderMode = ParticleSystemRenderMode.Stretch;
+            r.velocityScale = 0.15f; r.lengthScale = 2f;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            r.sharedMaterial = mat;
+        }
+
         static void Terreno(Transform padre, string nombre, Vector3 min, Vector3 max, Material mat)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -1157,6 +1787,168 @@ namespace Unit404.Integrante3.Herramientas
 
         // Material Lit por juego de mapas horneados (como KitMaterial del Integrante 4): albedo con suavidad en el alfa,
         // normal, oclusión y, en la arena, emisión de las grietas.
+        // GDD, nivel 8: "Ecos de las siete culturas. Fondo: fragmentos de cada escenario anterior, a medio borrar."
+        // La capa lejana del Archivo son tiras de paisaje de los niveles 1-7 (las de Mesopotamia, Egipto, Grecia y China
+        // del Integrante 4, solo leídas; las de Mayas, Aztecas e Incas, propias) con el shader EcoBorrado: su albedo
+        // apagado y violeta, comido por manchas de tinta hacia las puntas y hacia arriba. Cada una flota algo torcida.
+        static readonly (string cultura, string carpeta)[] Culturas7 =
+        {
+            ("Mesopotamia", "Assets/Integrante4/Art/Mesopotamia/"), ("Egipto", "Assets/Integrante4/Art/Egipto/"),
+            ("Grecia", "Assets/Integrante4/Art/Grecia/"), ("China", "Assets/Integrante4/Art/China/"),
+            ("Mayas", Arte + "Mayas/"), ("Aztecas", Arte + "Aztecas/"), ("Incas", Arte + "Incas/"),
+        };
+        public const string ShaderEco = "UNIT404/Archivo/EcoBorrado";
+
+        static void Ecos(Transform raiz, Ambiente amb, float borde, float x0, float x1)
+        {
+            var shader = Shader.Find(ShaderEco);
+            if (shader == null) { Debug.LogWarning("Integrante 3: falta el shader " + ShaderEco); return; }
+            string matDir = Arte + "Archivo/Materiales";
+            if (!AssetDatabase.IsValidFolder(matDir)) AssetDatabase.CreateFolder(Arte + "Archivo", "Materiales");
+            var ecos = new GameObject("Ecos_Siete_Culturas").transform;
+            ecos.SetParent(raiz, false);
+            float s = CapaEscala[1], z0 = borde + CapaHueco[2];
+            // flotan por encima de las estanterías de la capa media: asoman como apariciones en la oscuridad
+            var medias = raiz.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Paisaje_mid")).ToArray();
+            float techo = medias.Length > 0 ? medias.Max(r => r.bounds.max.y) : amb.suelo + 20f;
+            var lados = new[] { 1, -1, 1, -1, 1, -1, 1 };
+            int porLado = 4;
+            for (int i = 0; i < Culturas7.Length; i++)
+            {
+                var (cultura, carpeta) = Culturas7[i];
+                string malla = cultura.ToLowerInvariant() + "_bg_mid";
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(carpeta + malla + ".fbx");
+                var albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(carpeta + malla + "_albedo.png");
+                if (prefab == null || albedo == null) { Debug.LogWarning("Integrante 3: falta el paisaje de " + cultura + " para su eco"); continue; }
+                int lado = lados[i], k = i / 2;                      // derecha: 0,2,4,6; izquierda: 1,3,5
+                int n = lado > 0 ? porLado : Culturas7.Length - porLado;
+                float x = x0 + (k + 0.5f) * (x1 - x0) / n;
+
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, ecos);
+                go.name = "Eco_" + cultura;
+                go.transform.localScale = Vector3.one * s;
+                go.transform.position = new Vector3(x, 0f, lado * (z0 + (i % 2) * 6f));
+                go.transform.rotation = lado > 0 ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f);   // su suelo, horizontal
+                if (lado * (go.GetComponent<Renderer>().bounds.center.z - go.transform.position.z) < 0f) go.transform.rotation *= Quaternion.Euler(0f, 180f, 0f);
+                var caja = go.GetComponent<Renderer>().bounds;     // flota entero sobre las estanterías
+                go.transform.position += Vector3.up * (techo + 7f + (i % 3) * 2.5f - caja.min.y);   // asoma también su roca
+
+                string ruta = matDir + "/eco_" + cultura.ToLowerInvariant() + ".mat";
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+                if (mat == null) { mat = new Material(shader); AssetDatabase.CreateAsset(mat, ruta); }
+                mat.shader = shader;
+                var b = go.GetComponent<Renderer>().bounds;
+                mat.SetTexture("_BaseMap", albedo);
+                mat.SetVector("_Tramo", new Vector4(b.min.x, b.max.x, b.min.y, b.size.y));
+                mat.SetFloat("_Borrado", 0.6f + (i % 3) * 0.03f);
+                EditorUtility.SetDirty(mat);
+                foreach (var r in go.GetComponentsInChildren<Renderer>())
+                {
+                    r.sharedMaterials = Enumerable.Repeat(mat, r.sharedMaterials.Length).ToArray();
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    r.receiveShadows = false;
+                }
+
+                // la tierra que se llevó consigo: una isla de roca arrancada bajo el fragmento y trozos sueltos que caen
+                string rutaBase = matDir + "/eco_base_" + cultura.ToLowerInvariant() + ".mat";
+                var mb = AssetDatabase.LoadAssetAtPath<Material>(rutaBase);
+                if (mb == null) { mb = new Material(shader); AssetDatabase.CreateAsset(mb, rutaBase); }
+                mb.shader = shader;
+                mb.SetTexture("_BaseMap", null);
+                mb.SetColor("_Tinte", RocaEco[i]);
+                mb.SetFloat("_Desaturar", 0.3f);
+                mb.SetFloat("_Luz", 0.25f);
+                mb.SetFloat("_Vetas", 1f);
+                mb.SetVector("_Tramo", new Vector4(b.min.x, b.max.x, b.min.y, b.size.y));
+                mb.SetFloat("_Borrado", 0.62f + (i % 3) * 0.03f);
+                EditorUtility.SetDirty(mb);
+                var rnd = new System.Random(1000 + i * 77);
+                float hondo = 10f + (float)rnd.NextDouble() * 6f;
+                // la tapa de la isla es la planta del suelo del fragmento (sus vértices más bajos), no una elipse
+                var suelo = Planta(go);
+                var isla = new GameObject("Eco_Base_" + cultura, typeof(MeshFilter), typeof(MeshRenderer));
+                isla.transform.SetParent(ecos, false);
+                isla.transform.position = new Vector3(suelo.center.x, suelo.min.y - 0.05f, suelo.center.z);
+                isla.GetComponent<MeshFilter>().sharedMesh = MallaIsla(suelo.extents.x, suelo.extents.z, hondo, rnd);
+                var ri = isla.GetComponent<MeshRenderer>();
+                ri.sharedMaterial = mb; ri.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; ri.receiveShadows = false;
+                for (int t2 = 0; t2 < 7; t2++)
+                {
+                    var trozo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    Object.DestroyImmediate(trozo.GetComponent<Collider>());
+                    trozo.name = "Eco_Trozo_" + cultura + "_" + (t2 + 1);
+                    trozo.transform.SetParent(ecos, false);
+                    float u = (float)rnd.NextDouble() * 2f - 1f, w = (float)rnd.NextDouble() * 2f - 1f;
+                    trozo.transform.position = isla.transform.position + new Vector3(u * suelo.extents.x * 0.4f, -hondo * (0.9f + (float)rnd.NextDouble() * 0.7f), w * suelo.extents.z * 0.35f);
+                    trozo.transform.rotation = Quaternion.Euler((float)rnd.NextDouble() * 360f, (float)rnd.NextDouble() * 360f, (float)rnd.NextDouble() * 360f);
+                    trozo.transform.localScale = Vector3.one * (0.8f + (float)rnd.NextDouble() * 2.2f);
+                    var rt = trozo.GetComponent<MeshRenderer>();
+                    rt.sharedMaterial = mb; rt.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; rt.receiveShadows = false;
+                }
+            }
+        }
+
+        // Roca bajo cada eco, del color de la tierra de su cultura (barro, arena, mármol, loess, selva, chinampa, granito).
+        static readonly Color[] RocaEco =
+        {
+            new Color(0.34f, 0.26f, 0.21f), new Color(0.44f, 0.36f, 0.26f), new Color(0.40f, 0.39f, 0.40f), new Color(0.36f, 0.29f, 0.24f),
+            new Color(0.26f, 0.23f, 0.19f), new Color(0.29f, 0.26f, 0.22f), new Color(0.33f, 0.32f, 0.30f),
+        };
+
+        // Planta del suelo de un fragmento (en el mundo): entre los 4 m más bajos, la franja de 0,4 m de alto más ancha.
+        // No vale la de los vértices más bajos: en Grecia una pieza baja casi 2 m por debajo del suelo de la tira.
+        static Bounds Planta(GameObject go)
+        {
+            var mf = go.GetComponentInChildren<MeshFilter>();
+            var vs = mf.sharedMesh.vertices.Select(v => mf.transform.TransformPoint(v)).ToArray();
+            float min = vs.Min(v => v.y);
+            Bounds mejor = default; float ancho = -1f;
+            for (float y = min; y < min + 4f; y += 0.2f)
+            {
+                var franja = vs.Where(v => v.y >= y && v.y < y + 0.4f).ToArray();
+                if (franja.Length < 4) continue;
+                var b = new Bounds(franja[0], Vector3.zero);
+                foreach (var v in franja) b.Encapsulate(v);
+                if (b.size.x > ancho + 0.5f) { ancho = b.size.x; mejor = b; }   // a igual ancho, la más baja
+            }
+            return mejor;
+        }
+
+        // Isla flotante: tapa = rectángulo redondeado de semiejes (ax, az) que calza con el suelo del fragmento, un borde de
+        // tierra casi vertical y por debajo roca que se estrecha irregular hasta una punta.
+        static Mesh MallaIsla(float ax, float az, float hondo, System.Random rnd)
+        {
+            const int lados = 56;
+            float[] alto = { 0f, -1.2f, -hondo * 0.3f, -hondo * 0.55f, -hondo * 0.78f, -hondo * 0.95f };
+            float[] cierra = { 1.02f, 1f, 0.8f, 0.55f, 0.32f, 0.14f };
+            var v = new System.Collections.Generic.List<Vector3> { new Vector3(0f, 0f, 0f) };
+            var tri = new System.Collections.Generic.List<int>();
+            for (int j = 0; j < alto.Length; j++)
+                for (int s = 0; s < lados; s++)
+                {
+                    float a = s * Mathf.PI * 2f / lados, c = Mathf.Cos(a), sn = Mathf.Sin(a);
+                    float x = Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), 0.25f) * ax, z = Mathf.Sign(sn) * Mathf.Pow(Mathf.Abs(sn), 0.25f) * az;   // rectángulo redondeado
+                    float ruido = j == 0 ? 1f : j == 1 ? 0.97f + (float)rnd.NextDouble() * 0.05f : 0.8f + (float)rnd.NextDouble() * 0.4f;
+                    float fx = cierra[j] * ruido, fz = Mathf.Min(1.02f, cierra[j] * 1.3f) * ruido;   // a lo largo se estrecha antes que a lo ancho
+                    float y = alto[j] + (j < 2 ? 0f : ((float)rnd.NextDouble() - 0.5f) * hondo * 0.1f);
+                    v.Add(new Vector3(x * fx, y, z * fz));
+                }
+            int punta = v.Count; v.Add(new Vector3(((float)rnd.NextDouble() - 0.5f) * ax * 0.1f, -hondo * 1.12f, 0f));
+            for (int s = 0; s < lados; s++) { int n = (s + 1) % lados; tri.AddRange(new[] { 0, 1 + n, 1 + s }); }
+            for (int j = 0; j < alto.Length - 1; j++)
+                for (int s = 0; s < lados; s++)
+                {
+                    int n = (s + 1) % lados, a0 = 1 + j * lados, a1 = 1 + (j + 1) * lados;
+                    tri.AddRange(new[] { a0 + s, a0 + n, a1 + n, a0 + s, a1 + n, a1 + s });
+                }
+            int ult = 1 + (alto.Length - 1) * lados;
+            for (int s = 0; s < lados; s++) { int n = (s + 1) % lados; tri.AddRange(new[] { ult + s, ult + n, punta }); }
+            var m = new Mesh { name = "IslaEco" };
+            m.SetVertices(v); m.SetTriangles(tri, 0); m.RecalculateNormals(); m.RecalculateBounds();
+            m.SetUVs(0, v.Select(p => new Vector2(p.x * 0.1f, p.y * 0.1f)).ToList());
+            return m;
+        }
+
         static Material MaterialKit(string cultura, string mapas)
         {
             string dir = Arte + cultura + "/", matDir = dir + "Materiales";
@@ -1267,10 +2059,20 @@ namespace Unit404.Integrante3.Herramientas
         // Anillo Propulsor de cara al recorrido (+X), para atravesarlo volando.
         static void Anillo(Transform p, float x, float y, float z = 0f)
         {
-            var go = Hacer(p, "AnilloPropulsor_" + x.ToString("0"), PrimitiveType.Cylinder, new Vector3(x, y, z), new Vector3(2.5f, 0.15f, 2.5f), new Color(1f, 0.6f, 0.1f), "Coleccionable");
-            go.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+            // Como Ring() del Integrante 4 (niveles 1-4): raíz con trigger esférico y PropulsorRing, que empuja hacia donde va
+            // el robot y suaviza el impulso; el aro de hijo no gira (el arte de la cultura se pone sobre el aro).
+            var go = new GameObject("AnilloPropulsor_" + x.ToString("0"));
+            go.transform.SetParent(p, false);
+            go.transform.position = new Vector3(x, y, z);
+            go.transform.up = Vector3.right;
+            go.layer = Capa("Coleccionable");
             PonerTag(go, "Propulsor");
-            go.GetComponent<Collider>().isTrigger = true;
+            var esfera = go.AddComponent<SphereCollider>();
+            esfera.radius = 1.25f; esfera.isTrigger = true;
+            var aro = Hacer(go.transform, "AroVisual_" + x.ToString("0"), PrimitiveType.Cylinder, go.transform.position, new Vector3(2.5f, 0.15f, 2.5f), new Color(1f, 0.6f, 0.1f), "Coleccionable");
+            Object.DestroyImmediate(aro.GetComponent<Collider>());
+            aro.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+            go.AddComponent<PropulsorRing>().visual = aro.transform;
         }
 
         static void Glifos(Transform p, Vector3[] pos)
@@ -1280,6 +2082,7 @@ namespace Unit404.Integrante3.Herramientas
                 var go = Hacer(p, "Glifo_" + (i + 1), PrimitiveType.Cube, pos[i], new Vector3(0.7f, 1f, 0.2f), new Color(0.95f, 0.9f, 0.6f), "Coleccionable");
                 PonerTag(go, "Glifo");
                 go.GetComponent<Collider>().isTrigger = true;
+                go.transform.rotation = Quaternion.Euler(0f, 90f, 0f);   // de cara al recorrido, como los aros (Integrante 4, T17)
             }
         }
 
@@ -1317,6 +2120,80 @@ namespace Unit404.Integrante3.Herramientas
             go.GetComponent<Collider>().isTrigger = true;
             go.GetComponent<Renderer>().enabled = false;
             go.AddComponent<ZonaViento>().fuerza = fuerza;
+            Rafagas(p, nombre, centro, tam, fuerza);
+        }
+
+        // Para que el viento se vea: rayas de aire que nacen en la cara de barlovento de la zona y la cruzan en la dirección
+        // en que empuja (partículas estiradas por su velocidad, que aparecen y se desvanecen).
+        static ParticleSystem Rafagas(Transform p, string nombre, Vector3 centro, Vector3 tam, Vector3 fuerza)
+        {
+            Vector3 dir = fuerza.normalized;
+            float largo = Mathf.Abs(Vector3.Dot(tam, new Vector3(Mathf.Abs(dir.x), Mathf.Abs(dir.y), Mathf.Abs(dir.z))));
+            Vector3 cara = Vector3.Scale(tam, Vector3.one - new Vector3(Mathf.Abs(dir.x), Mathf.Abs(dir.y), Mathf.Abs(dir.z))) + new Vector3(Mathf.Abs(dir.x), Mathf.Abs(dir.y), Mathf.Abs(dir.z)) * 0.2f;
+            float rapidez = Mathf.Clamp(fuerza.magnitude * 0.8f, 5f, 10f);
+
+            var go = new GameObject(nombre + "_Rafagas");
+            go.transform.SetParent(p, false);
+            go.transform.position = centro;
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = true;
+            main.playOnAwake = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(largo / rapidez * 0.8f, largo / rapidez * 1.05f);
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.22f);
+            main.startColor = new Color(0.92f, 0.97f, 1f, 0.75f);
+            main.maxParticles = 400;
+            main.prewarm = true;
+
+            var emision = ps.emission;
+            emision.rateOverTime = Mathf.Clamp(cara.x * cara.y * cara.z / 0.2f * 1.8f, 30f, 150f);
+            var forma = ps.shape;
+            forma.shapeType = ParticleSystemShapeType.Box;
+            forma.position = -dir * largo / 2f;
+            forma.scale = cara;
+
+            var vel = ps.velocityOverLifetime;
+            vel.enabled = true;
+            vel.space = ParticleSystemSimulationSpace.World;
+            vel.x = new ParticleSystem.MinMaxCurve(dir.x * rapidez * 0.85f, dir.x * rapidez * 1.15f);
+            vel.y = new ParticleSystem.MinMaxCurve(dir.y * rapidez * 0.85f, dir.y * rapidez * 1.15f);
+            vel.z = new ParticleSystem.MinMaxCurve(dir.z * rapidez * 0.85f, dir.z * rapidez * 1.15f);
+
+            var color = ps.colorOverLifetime;
+            color.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            color.color = g;
+
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.renderMode = ParticleSystemRenderMode.Stretch;
+            r.velocityScale = 0.3f;
+            r.lengthScale = 3f;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            r.sharedMaterial = MaterialViento();
+            ps.Play();
+            return ps;
+        }
+
+        // Anillos y flecha de los empujes de los jefes (OndaEmpuje): sin textura, el color lo dan los vértices de la línea.
+        static Material MaterialOnda()
+        {
+            const string carpeta = "Assets/Integrante3/Niveles/Materiales";
+            if (!AssetDatabase.IsValidFolder(carpeta)) AssetDatabase.CreateFolder("Assets/Integrante3/Niveles", "Materiales");
+            return MaterialParticulas(carpeta + "/M_Onda_Empuje.mat", null, false);
+        }
+
+        static Material MaterialViento()
+        {
+            MaterialBrillo();   // genera la textura radial suave si falta
+            const string carpeta = "Assets/Integrante3/Niveles/Materiales";
+            if (!AssetDatabase.IsValidFolder(carpeta)) AssetDatabase.CreateFolder("Assets/Integrante3/Niveles", "Materiales");
+            return MaterialParticulas(carpeta + "/M_Viento.mat", AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "Camazotz/Texturas/T_Brillo.png"), false);
         }
 
         // Humo de copal / ofrendas / charcos de tinta: zona de daño por permanencia (tag Contaminacion).
@@ -1376,11 +2253,38 @@ namespace Unit404.Integrante3.Herramientas
 
         // Punto más bajo de un modelo en la pose de su clip de reposo (los límites del FBX son los de la pose de importación,
         // que no siempre coincide con la del juego).
-        static float PieEnReposo(GameObject modelo, Animator anim)
+        // Cuánto se mete el modelo (en su pose de reposo) bajo la superficie de Entorno que tiene debajo: el mayor hundimiento.
+        static float HundidoEnElLibro(GameObject modelo, Animator anim, string reposo)
         {
             bool activo = modelo.activeSelf;
             modelo.SetActive(true);
-            var clip = anim.runtimeAnimatorController.animationClips.FirstOrDefault(c => c.name.EndsWith("Reposo"));
+            var clip = anim.runtimeAnimatorController.animationClips.FirstOrDefault(c => c.name.EndsWith(reposo));
+            if (clip != null) clip.SampleAnimation(anim.gameObject, 0f);
+            Physics.SyncTransforms();
+            int entorno = LayerMask.GetMask("Entorno");
+            float peor = 0f;
+            foreach (var smr in modelo.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var m = new Mesh();
+                smr.BakeMesh(m, true);
+                var vs = m.vertices;
+                for (int i = 0; i < vs.Length; i += 3)
+                {
+                    Vector3 p = smr.transform.TransformPoint(vs[i]);
+                    if (Physics.Raycast(p + Vector3.up * 3f, Vector3.down, out RaycastHit h, 6f, entorno, QueryTriggerInteraction.Ignore))
+                        peor = Mathf.Max(peor, h.point.y - p.y);
+                }
+                Object.DestroyImmediate(m);
+            }
+            modelo.SetActive(activo);
+            return Mathf.Min(peor + 0.02f, 1.5f);
+        }
+
+        static float PieEnReposo(GameObject modelo, Animator anim, string reposo = "Reposo")
+        {
+            bool activo = modelo.activeSelf;
+            modelo.SetActive(true);
+            var clip = anim.runtimeAnimatorController.animationClips.FirstOrDefault(c => c.name.EndsWith(reposo));
             if (clip != null) clip.SampleAnimation(anim.gameObject, 0f);
             float min = float.MaxValue;
             foreach (var smr in modelo.GetComponentsInChildren<SkinnedMeshRenderer>())
@@ -1480,6 +2384,117 @@ namespace Unit404.Integrante3.Herramientas
             return m;
         }
 
+        // Roca de la forma de Supay de El Olvido: la piedra de Supay teñida de tinta, con las grietas de fuego.
+        static Material MaterialRocaTinta()
+        {
+            string ruta = Jefes + "El_Olvido/Materiales/M_Olvido_Roca.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, ruta); }
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "Supay/Texturas/T_SPY_Cuerpo_Color.png"));
+            m.SetColor("_BaseColor", new Color(0.13f, 0.11f, 0.16f));
+            m.SetTexture("_EmissionMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "Supay/Texturas/T_SPY_Cuerpo_Emission.png"));
+            m.SetColor("_EmissionColor", new Color(3f, 1.1f, 0.3f));
+            m.EnableKeyword("_EMISSION");
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            m.SetFloat("_Smoothness", 0.35f);                       // tinta a medio secar
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // Página arrancada que vuela: el pergamino de las páginas de la forma real, con un brillo tenue para leerse en la
+        // penumbra del Archivo. Material aparte para no tocar el de la forma real.
+        static Material MaterialPaginaVolando()
+        {
+            string ruta = Jefes + "El_Olvido/Materiales/M_Olvido_Pagina_Volando.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, ruta); }
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "El_Olvido/Texturas/T_Olvido_Pagina.png");
+            m.SetTexture("_BaseMap", tex);
+            m.SetColor("_BaseColor", Color.white);
+            m.SetTexture("_EmissionMap", tex);
+            m.SetColor("_EmissionColor", new Color(0.55f, 0.48f, 0.38f));
+            m.EnableKeyword("_EMISSION");
+            // sin esto el editor de URP, al validar el material, lo da por "sin emisión" y le quita _EMISSION
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            m.SetFloat("_Smoothness", 0.1f);
+            m.SetFloat("_Cull", 2f);                                  // la malla ya trae las dos caras
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // Mancha de tinta en el suelo: borrón irregular con gotas satélite (alfa), Unlit transparente que se tiñe por objeto.
+        static Material MaterialManchaTinta()
+        {
+            string tex = Jefes + "El_Olvido/Texturas/T_Olvido_Mancha.png", ruta = Jefes + "El_Olvido/Materiales/M_Olvido_Mancha.mat";
+            if (!System.IO.File.Exists(tex))
+            {
+                const int n = 256;
+                var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                var rnd = new System.Random(8);
+                var gotas = new Vector3[14];
+                for (int i = 0; i < gotas.Length; i++)
+                {
+                    double a = rnd.NextDouble() * Mathf.PI * 2, d = 0.55 + rnd.NextDouble() * 0.35;
+                    gotas[i] = new Vector3((float)(System.Math.Cos(a) * d), (float)(System.Math.Sin(a) * d), 0.03f + (float)rnd.NextDouble() * 0.06f);
+                }
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        float u = (x + 0.5f) / n * 2f - 1f, v = (y + 0.5f) / n * 2f - 1f;
+                        float ang = Mathf.Atan2(v, u), r = Mathf.Sqrt(u * u + v * v);
+                        float borde = 0.42f + 0.1f * Mathf.PerlinNoise(Mathf.Cos(ang) * 2f + 5f, Mathf.Sin(ang) * 2f + 5f) + 0.06f * Mathf.Sin(ang * 7f + 1.3f) + 0.04f * Mathf.Sin(ang * 13f);
+                        float a = Mathf.Clamp01((borde - r) * 40f);
+                        foreach (var g in gotas) a = Mathf.Max(a, Mathf.Clamp01((g.z - Vector2.Distance(new Vector2(u, v), new Vector2(g.x, g.y))) * 60f));
+                        a *= 0.85f + 0.15f * Mathf.PerlinNoise(x * 0.05f, y * 0.05f);
+                        t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                    }
+                System.IO.File.WriteAllBytes(tex, t.EncodeToPNG());
+                Object.DestroyImmediate(t);
+                AssetDatabase.ImportAsset(tex);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(tex);
+                ti.alphaIsTransparency = true; ti.wrapMode = TextureWrapMode.Clamp;
+                ti.SaveAndReimport();
+            }
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Unlit")); AssetDatabase.CreateAsset(m, ruta); }
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tex));
+            m.SetColor("_BaseColor", new Color(0.03f, 0.025f, 0.05f, 0.9f));
+            m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f);
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // Letras sueltas para la estela de las páginas: los trazos (canal rojo) del atlas de glifos de la tinta, en blanco con alfa.
+        static Texture2D TexturaLetras()
+        {
+            string tex = Jefes + "El_Olvido/Texturas/T_Olvido_Letras.png";
+            if (!System.IO.File.Exists(tex))
+            {
+                var g = new Texture2D(2, 2);
+                g.LoadImage(System.IO.File.ReadAllBytes(Jefes + "El_Olvido/Texturas/T_Olvido_Glifos.png"));
+                const int n = 512;
+                var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        float r = g.GetPixelBilinear((x + 0.5f) / n, (y + 0.5f) / n).r;
+                        t.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 1f, (r - 0.35f) * 3f)));
+                    }
+                System.IO.File.WriteAllBytes(tex, t.EncodeToPNG());
+                Object.DestroyImmediate(t); Object.DestroyImmediate(g);
+                AssetDatabase.ImportAsset(tex);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(tex);
+                ti.alphaIsTransparency = true; ti.wrapMode = TextureWrapMode.Clamp;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(tex);
+        }
+
         // Bocanada suave: círculo de bordes difusos con ruido (humo y llamas). Se genera una vez.
         static Texture2D TexturaBocanada(string tex)
         {
@@ -1572,6 +2587,7 @@ namespace Unit404.Integrante3.Herramientas
 
             var mat = MaterialBrillo();
             var res = new System.Collections.Generic.List<ParticleSystem>();
+            float k = modelo.transform.parent != null ? modelo.transform.parent.lossyScale.y : 1f;   // la escala del jefe
             foreach (float s in new[] { -1f, 1f })   // un ojo a cada lado del centro
             {
                 var isla = vs.Where(v => Vector3.Dot(v - centro, lado) * s > 0f).ToArray();
@@ -1580,12 +2596,12 @@ namespace Unit404.Integrante3.Herramientas
                 for (int i = 0; i + 2 < tris.Count; i += 3)
                 {
                     float h = Rayo(ojo, frente, tris[i], tris[i + 1], tris[i + 2]);
-                    if (h > 0f && h < 0.25f) d = Mathf.Max(d, h);
+                    if (h > 0f && h < 0.25f * k) d = Mathf.Max(d, h);
                 }
                 var go = new GameObject(s < 0f ? "Brillo_Ojo_L" : "Brillo_Ojo_R");
                 go.transform.SetParent(cabeza, false);
-                go.transform.position = ojo + frente * (d + 0.02f);
-                go.transform.localScale = Vector3.one;
+                go.transform.position = ojo + frente * (d + 0.02f * k);
+                go.transform.localScale = Vector3.one * k;                 // modo Local: el brillo crece con el jefe
                 var ps = go.AddComponent<ParticleSystem>();
                 ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 var main = ps.main;
@@ -1614,6 +2630,26 @@ namespace Unit404.Integrante3.Herramientas
             Vector3 q = Vector3.Cross(t, e1);
             float v = Vector3.Dot(d, q) * inv; if (v < 0f || u + v > 1f) return -1f;
             return Vector3.Dot(e2, q) * inv;
+        }
+
+        // Cortina del encierro de la arena: dorada y translúcida (el mismo tono que la del Integrante 2), sin luz ni sombras.
+        static Material MaterialBarrera()
+        {
+            const string carpeta = "Assets/Integrante3/Niveles/Materiales", ruta = carpeta + "/M_Barrera_Arena.mat";
+            if (!AssetDatabase.IsValidFolder(carpeta)) AssetDatabase.CreateFolder("Assets/Integrante3/Niveles", "Materiales");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Unlit")); AssetDatabase.CreateAsset(m, ruta); }
+            m.SetColor("_BaseColor", new Color(1f, 0.8f, 0.35f, 0.18f));
+            m.SetFloat("_Surface", 1f);                                   // transparente, mezcla alfa
+            m.SetFloat("_Blend", 0f);
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.SetFloat("_Cull", 0f);                                      // se ve desde los dos lados
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         // Brillo suave y redondo (aditivo) para los ojos: textura radial generada una vez.
@@ -1732,7 +2768,8 @@ namespace Unit404.Integrante3.Herramientas
             return prefab;
         }
 
-        // Amaru de Supay (Conceptos/Jefes/7_Supay/amaru): serpiente con cabeza de llama, cresta de oro y cola de pez. Prefab
+        // Amaru de Supay (Conceptos/Jefes/7_Supay/amaru): serpiente con cabeza de llama, cresta de oro, alas de plumas (de
+        // adorno: no vuela) y cola de pez. Prefab
         // con el modelo (Reptar en bucle y Ataque), un trigger con tag Enemigo en la parte delantera y AmaruSupay; la piel
         // con las texturas horneadas (escamas, vientre ocre, grietas de lava) y los ojos encendidos.
         static GameObject PrefabAmaru()
@@ -1792,11 +2829,19 @@ namespace Unit404.Integrante3.Herramientas
             colmillo.SetColor("_BaseColor", new Color(0.85f, 0.8f, 0.66f)); colmillo.SetFloat("_Smoothness", 0.5f);
             var pupila = Mat("M_Amaru_Pupila", lit);
             pupila.SetColor("_BaseColor", new Color(0.01f, 0.008f, 0.008f)); pupila.SetFloat("_Smoothness", 0.8f);
+            var plumas = Mat("M_Amaru_Plumas", lit);              // alas de adorno: verde escama con puntas de ascuas
+            plumas.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "Supay/Texturas/T_AMR_Plumas.png"));
+            plumas.SetColor("_BaseColor", Color.white);
+            plumas.SetTexture("_EmissionMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "Supay/Texturas/T_AMR_Plumas_Emission.png"));
+            plumas.SetColor("_EmissionColor", Color.white * 3f);
+            plumas.EnableKeyword("_EMISSION");
+            plumas.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            plumas.SetFloat("_Smoothness", 0.25f);
             var ojos = Mat("M_Amaru_Ojos", Shader.Find("Universal Render Pipeline/Unlit"));
             ojos.SetColor("_BaseColor", new Color(1f, 0.42f, 0.06f) * 2.2f);
-            foreach (var m in new[] { piel, oro, colmillo, pupila, ojos }) EditorUtility.SetDirty(m);
+            foreach (var m in new[] { piel, oro, colmillo, pupila, ojos, plumas }) EditorUtility.SetDirty(m);
             foreach (var rend in modelo.GetComponentsInChildren<Renderer>())
-                rend.sharedMaterials = rend.sharedMaterials.Select(m => m == null ? null : m.name.Contains("Piel") ? piel : m.name.Contains("Oro") ? oro
+                rend.sharedMaterials = rend.sharedMaterials.Select(m => m == null ? null : m.name.Contains("Piel") ? piel : m.name.Contains("Plumas") ? plumas : m.name.Contains("Oro") ? oro
                     : m.name.Contains("Ojos") ? ojos : m.name.Contains("Pupila") ? pupila : m.name.Contains("Colmillo") ? colmillo : m).ToArray();
 
             if (!AssetDatabase.IsValidFolder(Jefes + "Supay/Prefabs")) AssetDatabase.CreateFolder(Jefes.TrimEnd('/') + "/Supay", "Prefabs");
@@ -1854,15 +2899,29 @@ namespace Unit404.Integrante3.Herramientas
             Etiquetado(p, "PortalLlegada", "Plataforma", PrimitiveType.Cube, new Vector3(x, sueloY - 0.18f, 0f), new Vector3(6f, 0.4f, 6f), false);
             var faro = Hacer(p, "PortalFaro", PrimitiveType.Cube, new Vector3(x, sueloY + 3.2f, 0f), new Vector3(0.4f, 5.6f, 0.4f), Color.white, "Default");
             Object.DestroyImmediate(faro.GetComponent<Collider>());
+            // Zona de llegada como en los niveles 1-4 (ArrivalZone del Integrante 4): entrar al centro completa el nivel, sin
+            // condición de velocidad; un círculo brillante (sin collider, color de la cultura en Interfaz) marca el sitio.
+            var zona = new GameObject("ZonaLlegada");
+            zona.transform.SetParent(p, false);
+            zona.transform.position = new Vector3(x, sueloY + 2.5f, 0f);
+            zona.layer = Capa("Entorno");
+            var caja = zona.AddComponent<BoxCollider>();
+            caja.isTrigger = true; caja.size = new Vector3(6f, 5f, 6f);
+            zona.AddComponent<ArrivalZone>();
+            var circulo = Hacer(p, "CirculoLlegada", PrimitiveType.Cylinder, new Vector3(x, sueloY + 0.05f, 0f), new Vector3(5f, 0.02f, 5f), Color.white, "Default");
+            Object.DestroyImmediate(circulo.GetComponent<Collider>());
         }
 
         // Jefe en su arena: objeto con tag Jefe y capa Jefe, collider de cápsula y el modelo real como hijo.
-        static GameObject Jefe(Transform p, string nombre, string fbx, Vector3 pies, float alto, float yaw = -90f)
+        // `alto` es su altura a escala 1 (la del collider en local); `escala` agranda la raíz entera: modelo, collider y todo lo
+        // que se le cuelgue después (las formas y modelos extra se miden en metros del mundo, ya con la escala puesta).
+        static GameObject Jefe(Transform p, string nombre, string fbx, Vector3 pies, float alto, float escala = 1f, float yaw = -90f)
         {
             var go = new GameObject(nombre);
             go.transform.SetParent(p, false);
             go.transform.position = pies;
             go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            go.transform.localScale = Vector3.one * escala;
             PonerTag(go, "Jefe");
             go.layer = Capa("Jefe");
             var col = go.AddComponent<CapsuleCollider>();
@@ -1875,7 +2934,7 @@ namespace Unit404.Integrante3.Herramientas
             var rs = inst.GetComponentsInChildren<Renderer>();
             if (rs.Length == 0) return go;
             Bounds b = rs[0].bounds; foreach (var rr in rs) b.Encapsulate(rr.bounds);
-            float s = alto / Mathf.Max(b.size.y, 0.01f);
+            float s = alto * escala / Mathf.Max(b.size.y, 0.01f);
             inst.transform.localScale *= s;
             inst.transform.position += Vector3.up * (pies.y - (b.min.y - pies.y) * s - pies.y);
             return go;
@@ -1897,10 +2956,32 @@ namespace Unit404.Integrante3.Herramientas
             return inst;
         }
 
+        // Guardián de otro integrante como forma de El Olvido: medido suelto (en la jerarquía escalada las mallas con huesos
+        // miden mal), con el giro que su prefab le da para mirar a -X pasado a +Z (el frente de El Olvido), centrado y de pie.
+        static GameObject ModeloGuardian(Transform jefe, string nombre, string fbx, string prefab, float alto)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(fbx);
+            if (asset == null) return null;
+            var p = AssetDatabase.LoadAssetAtPath<GameObject>(prefab);
+            var enPrefab = p != null ? p.transform.Find("Modelo") : null;
+            Quaternion giro = Quaternion.Euler(0f, 90f, 0f) * (enPrefab != null ? enPrefab.localRotation : Quaternion.identity);
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(asset);
+            inst.name = nombre;
+            inst.transform.SetPositionAndRotation(Vector3.zero, jefe.rotation * giro);
+            inst.transform.localScale = Vector3.one;
+            var rs = inst.GetComponentsInChildren<Renderer>();
+            Bounds b = rs[0].bounds; foreach (var rr in rs) b.Encapsulate(rr.bounds);
+            float s = alto / Mathf.Max(b.size.y, 0.01f);
+            inst.transform.localScale = Vector3.one * s;
+            inst.transform.position = jefe.position - new Vector3(b.center.x, b.min.y, b.center.z) * s;
+            inst.transform.SetParent(jefe, true);
+            return inst;
+        }
+
         static Animator Animador(GameObject modelo, string controlador)
         {
             var anim = modelo.GetComponentInChildren<Animator>() ?? modelo.AddComponent<Animator>();
-            anim.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(Jefes + controlador);
+            anim.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(controlador.StartsWith("Assets/") ? controlador : Jefes + controlador);
             anim.applyRootMotion = false;
             return anim;
         }
@@ -1920,6 +3001,7 @@ namespace Unit404.Integrante3.Herramientas
         {
             var j = go.AddComponent<T>();
             j.arenaInicioX = ArenaInicioX; j.arenaFinX = ArenaFinX; j.arenaMedioZ = ArenaFondo / 2f;
+            j.materialOnda = MaterialOnda();
             var anim = go.GetComponentInChildren<Animator>() ?? go.transform.Find("Modelo")?.gameObject.AddComponent<Animator>();
             if (anim != null)
             {

@@ -60,7 +60,7 @@ namespace Unit404.Integrante3.Jefes
             MirarJugador();
             Animar("Caminar");
             Vector3 hacia = new Vector3(PosJugador.x, suelo, PosJugador.z);
-            Vector3 destino = DentroDeArena(Vector3.MoveTowards(transform.position, hacia, Mathf.Max(0f, Vector3.Distance(transform.position, hacia) - 5f)));
+            Vector3 destino = DentroDeArena(Vector3.MoveTowards(transform.position, hacia, Mathf.Max(0f, Vector3.Distance(transform.position, hacia) - Alcance(5f))));
             yield return Carga(destino, 3f);
             Animar("Reposo");
         }
@@ -97,11 +97,13 @@ namespace Unit404.Integrante3.Jefes
         {
             MirarJugador();
             Animar("Golpe");
+            float alcance = Alcance(9f);
+            AvisoEmpuje(transform.position, alcance, 0.5f);
             yield return Esperar(0.5f);
             float lado = Mathf.Sign(PosJugador.z - transform.position.z);
             if (lado == 0f) lado = 1f;
-            Empujar(transform.position, 9f, 12f, new Vector3(0f, 0.25f, lado));    // hacia el borde: el abismo
-            if (fuego != null) fuego.Rafaga(new Vector3(0f, 0f, lado), 9f);
+            Empujar(transform.position, alcance, 12f, new Vector3(0f, 0.25f, lado));    // hacia el borde: el abismo
+            if (fuego != null) fuego.Rafaga(new Vector3(0f, 0f, lado), alcance);
             yield return Esperar(0.6f);
         }
 

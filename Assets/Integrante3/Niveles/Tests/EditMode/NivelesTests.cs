@@ -93,7 +93,30 @@ namespace Unit404.Integrante3.Tests
             Assert.IsNotNull(Object.FindFirstObjectByType(System.Type.GetType("PauseMenu, Assembly-CSharp")), "falta el menú de pausa");
             var narrador = Object.FindFirstObjectByType(System.Type.GetType("LevelNarrator, Assembly-CSharp"));
             Assert.IsNotNull(narrador, "falta la tarjeta de fin de nivel");
-            Assert.IsNull(narrador.GetType().GetField("transition").GetValue(narrador) as Object, "CultureTransition solo admite los niveles 1-4");
+            Assert.IsNotNull(narrador.GetType().GetField("transition").GetValue(narrador) as Object, "transición de cultura, como en los niveles 1-4");
+        }
+
+        // Paridad con los niveles 1-4 del Integrante 4: zona de llegada, mensajes de Ada, anillos con PropulsorRing,
+        // pantalla "Sistema caído", barra del jefe, minimapa y vida ambiental.
+        [TestCaseSource(nameof(Niveles))]
+        public void Nivel_TieneLaIntegracionDeLosNiveles1a4(string nivel)
+        {
+            Abrir(nivel);
+            System.Type T(string n) => System.Type.GetType(n + ", Assembly-CSharp");
+            var llegada = Object.FindFirstObjectByType(T("ArrivalZone")) as Component;
+            Assert.IsNotNull(llegada, "zona de llegada");
+            Assert.IsTrue(llegada.GetComponent<Collider>().isTrigger);
+            Assert.Less(Mathf.Abs(llegada.transform.position.x - GameObject.Find("PortalLlegada").transform.position.x), 0.1f, "sobre el portal");
+            Assert.AreEqual(2, Object.FindObjectsByType(T("AdaCheckpointMessage"), FindObjectsSortMode.None).Length, "Ada en los dos puntos de control");
+            foreach (var anillo in ConTag("Propulsor"))
+            {
+                Assert.IsNotNull(anillo.GetComponent(T("PropulsorRing")), anillo.name + " sin PropulsorRing");
+                Assert.IsInstanceOf<SphereCollider>(anillo.GetComponent<Collider>(), anillo.name);
+            }
+            Assert.IsNotNull(Object.FindFirstObjectByType(T("FallScreen")), "pantalla Sistema caído");
+            Assert.IsNotNull(Object.FindFirstObjectByType(T("BossBarView")), "barra del jefe");
+            Assert.IsNotNull(Object.FindFirstObjectByType(T("MinimapSource")), "minimapa");
+            Assert.Greater(Object.FindObjectsByType(T("AmbientDrift"), FindObjectsSortMode.None).Length, 0, "vida ambiental");
         }
 
         [TestCaseSource(nameof(Niveles))]

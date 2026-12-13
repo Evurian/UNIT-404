@@ -22,8 +22,11 @@ namespace Unit404.Integrante3.Jefes
         public float alturaMinima = 3.5f, alturaMaxima = 7f;
         [Tooltip("Distancia al robot desde la que empieza la picada y a la que lo rodea al planear.")]
         public float distanciaPicada = 7.5f;
-        public float velocidadVuelo = 7f;
-        public float velocidadPicada = 16f;
+        public float velocidadVuelo = 5.5f;
+        public float velocidadPicada = 10f;
+        [Tooltip("Segundos que anuncia la picada (se pliega y aparece la marca bajo el robot) antes de lanzarse.")]
+        public float anuncioPicada = 0.75f;
+        public Color colorMarca = new Color(1f, 0.25f, 0.15f, 0.95f);
         public float aturdidoTrasFallo = 3f;
         public Light luzArena;
         [Tooltip("Opacidad de la silueta en la fase 2 cuando no chilla ni está revelado.")]
@@ -43,10 +46,10 @@ namespace Unit404.Integrante3.Jefes
         public GameObject prefabMurcielago;
         [Tooltip("Grietas de las paredes de la caverna por las que salen (su eje Z apunta hacia la arena).")]
         public Transform[] grietas = new Transform[0];
-        public int murcielagosPorGrieta = 4;
+        public int murcielagosPorGrieta = 3;
         [Tooltip("Solo salen por grietas a esta distancia del robot o más: le da tiempo a verlos.")]
         public float distanciaMinima = 9f;
-        public int maximoMurcielagos = 10;
+        public int maximoMurcielagos = 7;
         public Color brilloGrieta = new Color(1f, 0.3f, 0.08f);
 
         /// <summary>Dónde empezó la última picada y cuántas lleva (para los tests y el panel de revisión).</summary>
@@ -166,10 +169,9 @@ namespace Unit404.Integrante3.Jefes
         IEnumerator Planear(float segundos)
         {
             float sentido = Random.value < 0.5f ? -1f : 1f, alto = Random.Range(alturaMinima + 0.5f, alturaMaxima - 0.5f);
-            // rodeando en sentido antihorario (visto desde arriba) el robot le queda a la izquierda: vira a la izquierda,
-            // con el ala de ese lado baja. Sin esos clips, el aleteo normal más lento.
-            string giro = sentido > 0f ? "Giro_Izq" : "Giro_Der";
-            if (TieneEstado(giro)) Animar(giro, 0.4f);
+            // planea con las alas abiertas y es el cuerpo entero el que se ladea hacia dentro de la curva (Orientar): los
+            // clips de giro quebraban las alas hacia un lado con el cuerpo recto. Sin Planeo, el aleteo normal más lento.
+            if (TieneEstado("Planeo")) Animar("Planeo", 0.4f);
             else { ritmoAlas = 0.55f; Animar("Vuelo_Idle"); }
             Vector3 d = transform.position - PosJugador; d.y = 0f;
             anguloRodeo = Mathf.Atan2(d.z, d.x);
@@ -198,7 +200,7 @@ namespace Unit404.Integrante3.Jefes
             for (float t = 0f; t < segundos;)
             {
                 t += LocalTime.Delta(transform.position);
-                Vector3 p = centro + Vector3.up * (Mathf.Sin(t * 5f) * 0.18f);
+                Vector3 p = centro + Vector3.up * (Mathf.Sin(t * 5f) * 0.18f * Escala);
                 float y = SueloEn(p, 1f);
                 if (!float.IsNaN(y) && p.y < y) p.y = y;
                 transform.position = p;
@@ -216,7 +218,7 @@ namespace Unit404.Integrante3.Jefes
             float cabeceo = Mathf.Clamp(-Mathf.Atan2(movimiento.y, plano.magnitude) * Mathf.Rad2Deg, -25f, 50f);
             float giro = ultimaDireccion == Vector3.zero ? 0f : Vector3.SignedAngle(ultimaDireccion, plano, Vector3.up) / dt;
             ultimaDireccion = plano;
-            var objetivo = Quaternion.LookRotation(plano) * Quaternion.Euler(cabeceo, 0f, Mathf.Clamp(-giro * 0.15f, -25f, 25f));
+            var objetivo = Quaternion.LookRotation(plano) * Quaternion.Euler(cabeceo, 0f, Mathf.Clamp(-giro * 0.7f, -30f, 30f));   // al rodear al robot se ladea unos 18°
             transform.rotation = Quaternion.Slerp(transform.rotation, objetivo, 6f * dt);
         }
 
@@ -247,7 +249,7 @@ namespace Unit404.Integrante3.Jefes
                 float a = Random.Range(0f, Mathf.PI * 2f);
                 inicio = DentroDeArena(PosJugador + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * Random.Range(distanciaPicada - 1.5f, distanciaPicada + 1.5f));
                 Vector3 d = inicio - PosJugador; d.y = 0f;
-                if (d.magnitude >= 4.5f) break;   // pegado a una pared el lado elegido puede quedar demasiado cerca: otro
+                if (d.magnitude >= Alcance(4.5f)) break;   // pegado a una pared el lado elegido puede quedar demasiado cerca: otro
             }
             inicio.y = suelo + Random.Range(alturaMinima, alturaMaxima);
             yield return Volar(inicio, velocidadVuelo * 1.3f);
@@ -258,7 +260,8 @@ namespace Unit404.Integrante3.Jefes
             Enderezar();
             MirarJugador();
             Animar("Picada");
-            yield return Flotar(0.45f);
+            if (jugador != null) OndaEmpuje.Marca(jugador, transform, anuncioPicada / Mathf.Max(0.01f, LocalTime.Scale(transform.position)), colorMarca, materialOnda);
+            yield return Flotar(anuncioPicada);
 
             // 3. baja en curva: en diagonal, rasante por donde está el robot y sigue hasta el suelo un poco más allá
             Vector3 p0 = transform.position, objetivo = PosJugador;
@@ -266,7 +269,7 @@ namespace Unit404.Integrante3.Jefes
             Vector3 dir = objetivo - p0; dir.y = 0f;
             dir = dir.sqrMagnitude > 0.01f ? dir.normalized : transform.forward;
             Vector3 p1 = objetivo - dir * 1.5f; p1.y = objetivo.y + 0.3f;
-            Vector3 p2 = DentroDeArena(objetivo + dir * 3f, 1f); p2.y = suelo;
+            Vector3 p2 = DentroDeArena(objetivo + dir * Alcance(3f), 1f); p2.y = suelo;
             bool acerto = false;
             yield return Recorrer(t => Bezier(p0, p1, p2, t), LargoBezier(p0, p1, p2), velocidadPicada, true, t => acerto = t);
 
@@ -274,8 +277,9 @@ namespace Unit404.Integrante3.Jefes
             {
                 // 4a. le dio: remonta en curva hacia delante, planeando con el impulso
                 Animar(TieneEstado("Planeo") ? "Planeo" : "Vuelo_Idle", 0.3f);
-                Vector3 r0 = transform.position, r1 = r0 + dir * 3f, r2 = r0 + dir * 5f;
-                r2.y = suelo + Random.Range(alturaMinima, alturaMaxima);
+                // sube enseguida (r1 ya a la altura final): pasa por encima del robot, no a través de él
+                Vector3 r0 = transform.position, r1 = r0 + dir * 3f * Escala, r2 = DentroDeArena(r0 + dir * 5f * Escala, 1f);
+                r2.y = r1.y = suelo + Random.Range(alturaMinima, alturaMaxima);
                 yield return Recorrer(t => Bezier(r0, r1, r2, t), LargoBezier(r0, r1, r2), velocidadVuelo * 1.4f);
             }
             else
@@ -293,8 +297,10 @@ namespace Unit404.Integrante3.Jefes
             MirarJugador();
             Animar("Chillido");
             chillando = true;
+            float alcance = Alcance(10f);
+            AvisoEmpuje(transform.position, alcance, 0.5f);
             yield return Flotar(0.5f);
-            Empujar(transform.position, 10f, 14f);
+            Empujar(transform.position, alcance, 14f);
             yield return Flotar(0.9f);
             chillando = false;
         }
@@ -304,7 +310,7 @@ namespace Unit404.Integrante3.Jefes
         {
             if (prefabMurcielago == null || grietas == null || grietas.Length == 0)
             {
-                for (int i = 0; i < 4; i++) Invocar(transform.position + Random.insideUnitSphere * 2f, new Color(0.15f, 0.1f, 0.15f), 4f);
+                for (int i = 0; i < 4; i++) Invocar(transform.position + Random.insideUnitSphere * 2f * Escala, new Color(0.15f, 0.1f, 0.15f), 4f);
                 yield break;
             }
             var lejos = grietas.Where(g => g != null && Vector3.Distance(g.position, PosJugador) >= distanciaMinima).ToList();

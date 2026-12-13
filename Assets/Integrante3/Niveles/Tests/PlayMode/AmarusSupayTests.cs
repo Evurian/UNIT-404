@@ -38,7 +38,10 @@ namespace Unit404.Integrante3.Tests
             }
             Assert.IsNotNull(a, "Supay no invocó amarus");
             Assert.IsNull(GameObject.Find("Esbirro"), "sigue invocando esferas");
-            Assert.IsNotNull(a.GetComponentInChildren<SkinnedMeshRenderer>(), "el amaru sin modelo");
+            var piel = a.GetComponentInChildren<SkinnedMeshRenderer>();
+            Assert.IsNotNull(piel, "el amaru sin modelo");
+            Assert.IsTrue(piel.sharedMaterials.Any(m => m != null && m.name == "M_Amaru_Plumas" && m.GetTexture("_BaseMap") != null), "el amaru sin alas");
+            Assert.IsTrue(piel.bones.Any(b => b.name == "ala.L") && piel.bones.Any(b => b.name == "ala.R"), "las alas sin huesos");
             var anim = a.GetComponentInChildren<Animator>();
             Assert.IsNotNull(anim.runtimeAnimatorController, "el amaru sin animaciones");
             CollectionAssert.IsSupersetOf(anim.runtimeAnimatorController.animationClips.Select(c => c.name).ToArray(), new[] { "AMR_Reptar", "AMR_Ataque" });
@@ -55,7 +58,7 @@ namespace Unit404.Integrante3.Tests
             }
             Assert.IsTrue(reptaEnSuelo, "no repta pegado al suelo");
             Assert.IsTrue(muerde, "no llega a morder al robot");
-            Assert.Less(Vector3.Distance(a.transform.position, jugador.transform.position), d0 - 2f, "no se acerca al robot");
+            Assert.Less(Vector3.Distance(a.transform.position, jugador.transform.position), Mathf.Max(d0 - 2f, 4f), "no se acerca al robot");   // puede emerger ya cerca
 
             // al reaparecer el robot la pelea se reinicia y los amarus desaparecen
             System.Type.GetType("GameEvents, Assembly-CSharp").GetMethod("RaisePlayerRespawned").Invoke(null, null);

@@ -67,6 +67,8 @@ namespace Unit404.Integrante3.Tests
             {
                 var primitiva = el.parent;
                 var col = primitiva.GetComponent<Collider>();
+                // el aro del anillo no tiene collider: el trigger esférico de PropulsorRing está en su raíz
+                if (col == null && primitiva.name.StartsWith("AroVisual_")) col = primitiva.parent.GetComponent<SphereCollider>();
                 Assert.IsNotNull(col, el.name + " no cuelga de una primitiva con collider");
                 Assert.IsFalse(primitiva.GetComponent<MeshRenderer>().enabled, primitiva.name + " sigue visible bajo su elemento");
                 Assert.IsNull(el.GetComponentInChildren<Collider>(), el.name + " no debe traer collider propio");
@@ -83,7 +85,8 @@ namespace Unit404.Integrante3.Tests
             Elementos(nivel);
             foreach (string tag in new[] { "Fragmento", "Glifo", "Propulsor", "Checkpoint" })
                 foreach (var go in GameObject.FindGameObjectsWithTag(tag))
-                    Assert.IsTrue(go.transform.Cast<Transform>().Any(t => t.name.StartsWith("Kit_")), go.name + " (" + tag + ") sigue siendo una primitiva de color");
+                    // el anillo lleva el arte en su aro (AroVisual), que no gira con el empuje de PropulsorRing
+                    Assert.IsTrue(go.GetComponentsInChildren<Transform>().Any(t => t.name.StartsWith("Kit_")), go.name + " (" + tag + ") sigue siendo una primitiva de color");
             Assert.IsNotNull(GameObject.Find("PortalArco"), "falta el arco del portal");
         }
 
@@ -98,11 +101,56 @@ namespace Unit404.Integrante3.Tests
             float borde = GameObject.Find("Limites_Derecha").GetComponent<Collider>().bounds.min.z;
             Assert.IsEmpty(paisaje.GetComponentsInChildren<Collider>(), "el paisaje no debe tener colliders");
             var tiras = paisaje.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Paisaje_")).ToArray();
-            foreach (string capa in new[] { "near", "mid", "far" })
+            bool archivo = nivel == "Nivel8_Archivo";          // su capa lejana son los Ecos de las siete culturas
+            foreach (string capa in archivo ? new[] { "near", "mid" } : new[] { "near", "mid", "far" })
                 foreach (string lado in new[] { "D", "I" })
                     Assert.IsTrue(tiras.Any(r => r.name.StartsWith("Paisaje_" + capa + "_" + lado + "_")), "falta la capa " + capa + " del lado " + lado);
             foreach (var r in tiras)
                 Assert.IsTrue(r.bounds.min.z > borde || r.bounds.max.z < -borde, r.name + " invade el camino");
+            if (!archivo) return;
+            var todo = paisaje.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Eco_")).ToArray();
+            var ecos = todo.Where(r => !r.name.StartsWith("Eco_Base_") && !r.name.StartsWith("Eco_Trozo_")).ToArray();
+            string[] culturas = { "Mesopotamia", "Egipto", "Grecia", "China", "Mayas", "Aztecas", "Incas" };
+            CollectionAssert.AreEquivalent(culturas.Select(c => "Eco_" + c).ToArray(), ecos.Select(r => r.name).ToArray(), "faltan ecos de alguna cultura");
+            foreach (var r in todo)
+            {
+                Assert.AreEqual("UNIT404/Archivo/EcoBorrado", r.sharedMaterial.shader.name, r.name + " no está a medio borrar");
+                Assert.IsTrue(r.bounds.min.z > borde || r.bounds.max.z < -borde, r.name + " invade el camino");
+            }
+            foreach (string c in culturas)                     // cada mundo flota sobre su trozo de tierra arrancada
+            {
+                var eco = ecos.First(r => r.name == "Eco_" + c).bounds;
+                var isla = todo.FirstOrDefault(r => r.name == "Eco_Base_" + c);
+                Assert.IsNotNull(isla, "el eco de " + c + " no tiene base");
+                Assert.Less(isla.bounds.max.y - eco.min.y, 3.5f, "la base de " + c + " no está pegada bajo su mundo");
+                Assert.Greater(isla.bounds.max.y - eco.min.y, -0.5f, "la base de " + c + " queda por debajo de su mundo");
+                Assert.IsTrue(isla.bounds.min.x > eco.min.x - 2f && isla.bounds.max.x < eco.max.x + 2f && isla.bounds.size.x > eco.size.x * 0.7f, "la base de " + c + " no está debajo");
+                Assert.GreaterOrEqual(todo.Count(r => r.name.StartsWith("Eco_Trozo_" + c + "_")), 5, c + ": sin trozos cayendo");
+            }
+        }
+
+        // ---- Ambientación como la del Integrante 4: detalles en el suelo, sombras de contacto, nubes y sol ----
+
+        [TestCaseSource(nameof(Niveles))]
+        public void Ambientacion_DetallesFueraDelCaminoSinCollidersYCieloQueSeApagaDeNoche(string nivel)
+        {
+            EditorSceneManager.OpenScene(Carpeta + nivel + ".unity");
+            var suelo = GameObject.Find("Atmosfera_Suelo");
+            Assert.IsNotNull(suelo, "faltan los detalles del suelo");
+            var detalles = suelo.GetComponentsInChildren<Renderer>();
+            Assert.Greater(detalles.Length, 60, "muy pocos detalles");
+            Assert.IsEmpty(suelo.GetComponentsInChildren<Collider>(), "los detalles no deben chocar");
+            foreach (var r in detalles)
+                Assert.Greater(Mathf.Abs(r.bounds.center.z), 4f, r.name + " está en el camino");
+            Assert.IsNotNull(GameObject.Find("Atmosfera_Sombras"), "faltan las sombras de contacto");
+            var arena = Object.FindFirstObjectByType(System.Type.GetType("Unit404.Integrante3.AmbienteArena, Assembly-CSharp"));
+            var cielo = (SpriteRenderer[])arena.GetType().GetField("cielo").GetValue(arena);
+            if (nivel == "Nivel8_Archivo") Assert.IsEmpty(cielo, "el Archivo no tiene cielo");
+            else
+            {
+                Assert.GreaterOrEqual(cielo.Length, 18, "nubes a los dos lados y el sol");
+                Assert.IsTrue(cielo.All(s => s != null), "sprite del cielo sin asignar");
+            }
         }
 
         // ---- Props de cultura (props_integrante3.py) y noche de la arena ----

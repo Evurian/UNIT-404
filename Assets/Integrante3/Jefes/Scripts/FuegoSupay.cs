@@ -44,6 +44,8 @@ namespace Unit404.Integrante3.Jefes
             }
         }
 
+        float Escala => Mathf.Max(0.01f, transform.lossyScale.y);
+
         void Awake()
         {
             var arma = GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(r => r.name.Contains("Arma"));
@@ -67,7 +69,7 @@ namespace Unit404.Integrante3.Jefes
             go.transform.SetParent(mano, false);
             go.transform.position = PuntoTridente;
             luzPuntas = go.AddComponent<Light>();
-            luzPuntas.type = LightType.Point; luzPuntas.color = colorLuz; luzPuntas.range = 5f; luzPuntas.shadows = LightShadows.None;
+            luzPuntas.type = LightType.Point; luzPuntas.color = colorLuz; luzPuntas.range = 5f * Escala; luzPuntas.shadows = LightShadows.None;
         }
 
         /// <summary>Las puntas del tridente se cargan de fuego durante `segundos` (anuncio de la Llamarada).</summary>
@@ -105,8 +107,9 @@ namespace Unit404.Integrante3.Jefes
             RafagasHechas++;
             direccion.y = 0f; direccion.Normalize();
             var ps = Sistema("Rafaga_Fuego", null, materialFuego, 400, true);
-            ps.transform.position = transform.position + Vector3.up * 1.2f * transform.localScale.y + direccion * 0.8f;
+            ps.transform.position = transform.position + (Vector3.up * 1.2f + direccion * 0.8f) * Escala;
             ps.transform.rotation = Quaternion.LookRotation(direccion);
+            ps.transform.localScale = Vector3.one * Escala;                 // llamas del tamaño del jefe
             var m = ps.main;
             float velocidad = alcance / 0.6f;
             m.startSpeed = new ParticleSystem.MinMaxCurve(velocidad * 0.7f, velocidad);
@@ -116,6 +119,7 @@ namespace Unit404.Integrante3.Jefes
             var f = ps.shape; f.enabled = true; f.shapeType = ParticleSystemShapeType.Cone; f.angle = 28f; f.radius = 0.6f;
             StartCoroutine(Pulsos(ps, 0.3f, 130));
             var humo = Sistema("Rafaga_Humo", ps.transform, materialHumo, 120, false);
+            humo.transform.localScale = Vector3.one * Escala;   // modo Local: solo cuenta su propia escala
             var hm = humo.main;
             hm.startSpeed = new ParticleSystem.MinMaxCurve(velocidad * 0.4f, velocidad * 0.7f);
             hm.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.2f);
@@ -132,6 +136,7 @@ namespace Unit404.Integrante3.Jefes
             var ps = Sistema("Estallido_Fuego", transform, materialFuego, 600, true);
             ps.transform.localPosition = Vector3.zero;
             ps.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);      // el cono hacia arriba
+            ps.transform.localScale = Vector3.one * Escala;
             var m = ps.main;
             m.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1f);
             m.startSize = new ParticleSystem.MinMaxCurve(0.8f, 1.6f);
@@ -141,13 +146,14 @@ namespace Unit404.Integrante3.Jefes
             f.radiusThickness = 0.3f;                                        // un anillo: no tapa al jefe por dentro
             StartCoroutine(Pulsos(ps, segundos, 260));
             var humo = Sistema("Estallido_Humo", ps.transform, materialHumo, 200, false);
+            humo.transform.localScale = Vector3.one * Escala;   // modo Local: solo cuenta su propia escala
             var hm = humo.main;
             hm.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 1.8f);
             hm.startSize = new ParticleSystem.MinMaxCurve(1.5f, 2.5f);
             hm.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 3f);
             var hf = humo.shape; hf.enabled = true; hf.shapeType = ParticleSystemShapeType.Cone; hf.angle = 15f; hf.radius = 1.6f;
             StartCoroutine(Pulsos(humo, segundos, 70));
-            StartCoroutine(Fogonazo(transform.position + Vector3.up * 2f, segundos));
+            StartCoroutine(Fogonazo(transform.position + Vector3.up * 2f * Escala, segundos));
             Destroy(ps.gameObject, segundos + 2.5f);
         }
 
@@ -222,6 +228,7 @@ namespace Unit404.Integrante3.Jefes
             var ps = Sistema(nombre, mano, materialFuego, 200, true);
             ps.transform.position = donde;
             ps.transform.rotation = Quaternion.LookRotation(eje);
+            ps.transform.localScale = Vector3.one * Escala;
             var m = ps.main;
             m.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.45f);
             m.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.22f);   // en calma (cargando crecen: Update)

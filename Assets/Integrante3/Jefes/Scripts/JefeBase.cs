@@ -32,6 +32,15 @@ namespace Unit404.Integrante3.Jefes
 
         [Header("Referencias")]
         public Animator animator;
+        [Tooltip("Material de los anillos de aviso y de la onda de los empujes (OndaEmpuje); lo pone el constructor de niveles.")]
+        public Material materialOnda;
+        public Color colorOnda = new Color(0.75f, 0.92f, 1f, 0.9f);
+
+        /// <summary>Escala del cuerpo (la de la raíz del jefe: el constructor los agranda, Supay crece en la fase 3). Las
+        /// distancias del cuerpo (radio, a qué altura dispara, hasta dónde llega un golpe) crecen con ella.</summary>
+        public float Escala => Mathf.Max(0.01f, transform.lossyScale.y);
+        /// <summary>Alcance de un ataque pensado para el jefe a escala 1: crece lo que crece su cuerpo.</summary>
+        protected float Alcance(float base1) => base1 + radio * (Escala - 1f);
 
         public float Vida { get; protected set; }
         public int Fase { get; private set; } = 1;
@@ -117,14 +126,14 @@ namespace Unit404.Integrante3.Jefes
             return mejor;
         }
 
-        /// <summary>¿El robot está pegado al jefe (a menos de radio + 0.6 en planta y a su altura)?</summary>
+        /// <summary>¿El robot está pegado al jefe (a menos de radio + 0.6 en planta, a escala, y a su altura)?</summary>
         protected bool TocaAlJugador(Vector3 p)
         {
             if (jugador == null) return false;
             Vector3 d = jugador.position - p;
             float alto = d.y;
             d.y = 0f;
-            return d.magnitude < radio + 0.6f && alto > -1f && alto < 3f;
+            return d.magnitude < radio * Escala + 0.6f && alto > -1f && alto < 3f * Escala;
         }
 
         public bool EnArena(Vector3 p) => p.x >= arenaInicioX && p.x <= arenaFinX;
@@ -300,7 +309,7 @@ namespace Unit404.Integrante3.Jefes
             Golpear();
             Vector3 d = jugador.position - transform.position;
             d.y = 0f;
-            Empujar(transform.position, radio + 1.5f, 7f, (d.sqrMagnitude > 0.01f ? d.normalized : -transform.forward) + Vector3.up * 0.4f);
+            Empujar(transform.position, radio * Escala + 1.5f, 7f, (d.sqrMagnitude > 0.01f ? d.normalized : -transform.forward) + Vector3.up * 0.4f);
         }
 
         /// <summary>Golpe cuerpo a cuerpo: como el jefe se para antes de atravesar al robot, sus colliders no llegan a chocar.
@@ -327,13 +336,19 @@ namespace Unit404.Integrante3.Jefes
         protected void Empujar(Vector3 centro, float radio, float fuerza, Vector3? direccion = null)
         {
             if (jugador == null) return;
+            OndaEmpuje.Onda(centro, radio, colorOnda, materialOnda);   // se ve de dónde sale y hasta dónde llega
             Vector3 d = jugador.position - centro;
             if (d.magnitude > radio) return;
             var rb = jugador.GetComponent<Rigidbody>();
             if (rb == null) return;
             Vector3 dir = (direccion ?? new Vector3(d.x, 0.3f, d.z)).normalized;
             rb.AddForce(dir * fuerza, ForceMode.VelocityChange);
+            OndaEmpuje.Flecha(jugador, dir, colorOnda, materialOnda);   // y hacia dónde sale el robot
         }
+
+        /// <summary>Aviso de un empuje: anillo en el suelo con el alcance que se llena durante `segundos` (la carga).</summary>
+        protected void AvisoEmpuje(Vector3 centro, float radio, float segundos)
+            => OndaEmpuje.Aviso(centro, radio, segundos / Mathf.Max(0.01f, LocalTime.Scale(centro)), colorOnda, materialOnda);
 
         /// <summary>Peligro del escenario: marca la zona `aviso` segundos y luego la vuelve dañina `duracion` segundos.</summary>
         protected AreaPeligro Peligro(Vector3 centro, Vector3 tamano, float aviso, float duracion, Color color)
