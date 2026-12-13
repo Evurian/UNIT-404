@@ -22,6 +22,7 @@ namespace Unit404.Integrante3.Herramientas
         public const float ArenaInicioX = 120f, ArenaFinX = 160f;
         public const float ArenaFondo = 16f;                  // ancho de la arena en Z: el doble que el camino, para pelear con espacio
         const float Fondo = 8f;                               // ancho del camino principal en Z
+        const float CuevaFondo = 30f, CuevaAlto = 20f;        // caverna de Camazotz (nivel 5): ancho en Z y alto del techo
 
         static readonly Color Piedra = new Color(0.45f, 0.45f, 0.47f);
         static readonly Color Muro = new Color(0.56f, 0.53f, 0.48f);
@@ -87,34 +88,46 @@ namespace Unit404.Integrante3.Herramientas
             Fragmentos(r, 82f, 118f, 4, 1.5f, 0f);
 
             // 4. Casa de los Murciélagos, bajo la pirámide (x 120-160): segundo punto de control y arena de Camazotz
-            Solido(r, "Suelo_Casa_Murcielagos", 140f, -0.5f, 40f, 1f, Piedra, 0f, ArenaFondo);
-            Solido(r, "Techo_Caverna", 140f, 12.5f, 40f, 1f, Piedra, 0f, ArenaFondo + 4f);
+            // La caverna es amplia (CuevaFondo x CuevaAlto) para que la cámara 3D, que se acerca al chocar con un muro,
+            // tenga sitio detrás del robot: con 16 x 12 m quedaba pegada a él.
+            Solido(r, "Suelo_Casa_Murcielagos", 140f, -0.5f, 40f, 1f, Piedra, 0f, CuevaFondo);
+            Solido(r, "Techo_Caverna", 140f, CuevaAlto + 0.5f, 40f, 1f, Piedra, 0f, CuevaFondo + 4f);
             foreach (int lado in new[] { -1, 1 })   // paredes de roca de la caverna
-                Solido(r, "Muro_Caverna_" + (lado < 0 ? "S" : "N"), 140f, 6f, 40f, 12f, Muro, lado * (ArenaFondo / 2f + 0.5f), 1f);
-            for (int i = 0; i < 3; i++)   // antorchas de la caverna: iluminan las dos paredes por igual
+                Solido(r, "Muro_Caverna_" + (lado < 0 ? "S" : "N"), 140f, CuevaAlto / 2f, 40f, CuevaAlto, Muro, lado * (CuevaFondo / 2f + 0.5f), 1f);
+            // frentes de roca a la entrada y a la salida: cierran la caverna alrededor de la boca del camino
+            foreach (float xf in new[] { ArenaInicioX - 0.45f, ArenaFinX + 0.5f })
+            {
+                string n = xf < 140f ? "Entrada" : "Salida";
+                float anchoLado = CuevaFondo / 2f - Fondo / 2f - 0.5f, altoBoca = 8f;
+                foreach (int lado in new[] { -1, 1 })
+                    Solido(r, "Muro_Frente_Caverna_" + n + "_" + (lado < 0 ? "S" : "N"), xf, CuevaAlto / 2f, 1f, CuevaAlto, Muro, lado * (Fondo / 2f + 0.5f + anchoLado / 2f), anchoLado);
+                Solido(r, "Muro_Frente_Caverna_" + n + "_Dintel", xf, (altoBoca + CuevaAlto) / 2f, 1f, CuevaAlto - altoBoca, Muro, 0f, Fondo + 1f);
+            }
+            for (int i = 0; i < 6; i++)   // antorchas de la caverna en dos filas: iluminan las dos paredes por igual
             {
                 var luz = new GameObject("Luz_Caverna_" + (i + 1)).AddComponent<Light>();
                 luz.transform.SetParent(r, false);
-                luz.transform.position = new Vector3(127f + i * 13f, 8f, 0f);
+                luz.transform.position = new Vector3(127f + (i % 3) * 13f, 10f, (i < 3 ? -1f : 1f) * CuevaFondo / 4f);
                 luz.type = LightType.Point;
-                luz.range = 18f;
+                luz.range = 22f;
                 luz.intensity = 3f;
                 luz.color = new Color(1f, 0.78f, 0.55f);
             }
             float[] zs = { -5.5f, -1.5f, 2.5f, 6f, -3.5f, 0.5f, 4.5f, -6f, 1.5f, -2.5f };
-            for (int i = 0; i < 10; i++)   // estalactitas por todo el techo, de varios largos
+            for (int i = 0; i < 10; i++)   // estalactitas por todo el techo, de varios largos (bien arriba: no tapan la cámara)
             {
                 float largo = i % 3 == 0 ? 4f : 3f;
-                Etiquetado(r, "Estalactita_" + (i + 1), "Obstaculo", PrimitiveType.Cube, new Vector3(125f + i * 3.4f, 12f - largo / 2f, zs[i]), new Vector3(0.8f, largo, 0.8f), false, Piedra);
+                Etiquetado(r, "Estalactita_" + (i + 1), "Obstaculo", PrimitiveType.Cube, new Vector3(125f + i * 3.4f, CuevaAlto - largo / 2f, zs[i] * CuevaFondo / 16f), new Vector3(0.8f, largo, 0.8f), false, Piedra);
             }
             for (int i = 0; i < 8; i++)   // estalagmitas junto a las paredes (la misma pieza girada)
             {
-                float alto = 1.5f + (i % 3) * 0.6f, z = (i % 2 == 0 ? -1f : 1f) * (ArenaFondo / 2f - 1f - (i % 3) * 0.6f);
+                float alto = 1.5f + (i % 3) * 0.6f, z = (i % 2 == 0 ? -1f : 1f) * (CuevaFondo / 2f - 1f - (i % 3) * 0.6f);
                 var e = Solido(r, "Estalagmita_" + (i + 1), 124f + i * 4.6f, alto / 2f, 0.8f, alto, Piedra, z, 0.8f);
                 e.transform.rotation = Quaternion.Euler(180f, 0f, 0f);
             }
-            Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(124f, 2f, 0f), new Vector3(1f, 4f, Fondo), true);
+            Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(124f, 2f, 0f), new Vector3(1f, 4f, CuevaFondo), true);
             var cmz = Comportamiento<JefeCamazotz>(Jefe(r, "Camazotz", "Camazotz/Modelos/Camazotz.fbx", new Vector3(148f, 0f, 0f), 3f), "Camazotz/Animacion/AC_Camazotz.controller");
+            cmz.arenaMedioZ = CuevaFondo / 2f;   // vuela por toda la caverna, no solo por la franja del camino
             cmz.materialOjos = MaterialOjos(cmz.colorOjos);
             // ojos rojos con brillo suave desde la fase 1 (en la 2 se encienden del todo con materialOjos)
             OjosBrillantes(cmz.transform.Find("Modelo").gameObject, Jefes + "Camazotz/Materiales/M_Camazotz_Ojos_Suave.mat", cmz.colorOjos, 1.4f);
@@ -124,7 +137,7 @@ namespace Unit404.Integrante3.Herramientas
             var grietas = new System.Collections.Generic.List<Transform>();
             foreach (int lado in new[] { -1, 1 })
                 foreach (float gx in new[] { 127f, 139f, 151f })
-                    grietas.Add(Grieta(r, "Grieta_Murcielagos_" + (grietas.Count + 1), new Vector3(gx + (lado > 0 ? 3f : 0f), lado > 0 ? 6.5f : 7.2f, lado * (ArenaFondo / 2f - 0.03f)), lado));
+                    grietas.Add(Grieta(r, "Grieta_Murcielagos_" + (grietas.Count + 1), new Vector3(gx + (lado > 0 ? 3f : 0f), lado > 0 ? 6.5f : 7.2f, lado * (CuevaFondo / 2f - 0.03f)), lado));
             cmz.grietas = grietas.ToArray();
             cmz.prefabMurcielago = PrefabMurcielago(cmz.materialOjos);
             Fragmentos(r, 126f, 156f, 3, 1.5f, -3f);
@@ -492,7 +505,10 @@ namespace Unit404.Integrante3.Herramientas
             caida.arenaEndX = ArenaFinX;
             var puerta = new GameObject("PuertaArena").transform;   // donde reaparece si cae dentro de la arena
             Physics.SyncTransforms();
-            float yPuerta = Physics.Raycast(new Vector3(ArenaInicioX + 2f, 60f, 0f), Vector3.down, out RaycastHit h, 120f, LayerMask.GetMask("Entorno"), QueryTriggerInteraction.Ignore) ? h.point.y : 0f;
+            // el primer suelo de arriba abajo, saltando el techo de los límites y el de la caverna (si no, reaparecía encima)
+            float yPuerta = Physics.RaycastAll(new Vector3(ArenaInicioX + 2f, 60f, 0f), Vector3.down, 120f, LayerMask.GetMask("Entorno"), QueryTriggerInteraction.Ignore)
+                .Where(g => g.transform.root.name != "Limites" && !g.collider.name.StartsWith("Techo"))
+                .OrderBy(g => g.distance).Select(g => (float?)g.point.y).FirstOrDefault() ?? 0f;
             puerta.position = new Vector3(ArenaInicioX + 2f, yPuerta + 1f, 0f);
             caida.arenaDoor = puerta;
             pausa.fallScreen = caida;
