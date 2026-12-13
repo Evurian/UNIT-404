@@ -149,6 +149,19 @@ Los 63 sonidos de los niveles 1-4 (jefes, ataques, enemigos, Observadores, ritua
 
 Para cambiar uno basta con reemplazar el `.wav` con el mismo nombre, o arrastrar otro clip al campo del componente (`JefeBase`, `AtaqueBase`, `EnemigoHumano`...): un campo lleno manda sobre la carpeta. El ambiente de la arena suena mientras dura la pelea y se apaga al vencer al jefe o al reaparecer. `SonidosI2.Volumen` baja todos a la vez.
 
+### Música de los jefes
+
+Cada jefe de los niveles 1-4 tiene su música de pelea, también **compuesta y sintetizada por código** (`Proyecto_IDSE/Musica/scripts/musica.py`, instrumentos en `instrumentos.py`), sin samples ni licencias externas: `<jefe>_musica` (fase 1) y `<jefe>_musica_fase2`, bucles de 37-42 s en `Resources/SonidosI2/`.
+
+| Jefe | Fase 1 | Fase 2 (se suma) |
+|---|---|---|
+| Tiamat | Mi frigio, 92 BPM: dron, lira, tambor de marco, coro grave, olas | tambores grandes, coro abierto, flauta ney con el tema |
+| Apofis | Re hiyaz, 104 BPM: darbuka (maqsum), sistro, arpa, dron, lamento de ney | siseos, darbuka doblada, metal grave, ney rápida |
+| Cronos | La dórico en 7/8: kithara, aulos, timbales, tic-tac de reloj | reloj al doble, metales y coro |
+| Chiyou | Pentatónica, 120 BPM: taikos, guzheng, erhu, gong | taikos dobles, platillos, dizi con el tema, erhu tenso |
+
+`MusicaJefe` (la crea `JefeBase` en la raíz de la escena) hace sonar las dos pistas a la vez y sincronizadas: entra con fundido al empezar la pelea, cruza a la de fase 2 en 2,5 s al cambiar de fase y se va al vencer al jefe o al reaparecer el jugador. Volumen en `JefeBase.volumenMusica` (0,4, por debajo de los efectos). Un jefe sin pistas con su clave (los del Integrante 3) no tiene música. Pruebas: `MusicaJefeTests`.
+
 ## 11. Lo que queda
 
 - **Integrante 4:** que `LevelSceneBuilder.BuildAll()` llame a `RegenerarNiveles.Insertar()` después de `InsertarJugador.Run()`, para que regenerar los niveles no borre jefes, Observadores ni barra común.
