@@ -28,6 +28,7 @@ namespace Unit404.Integrante3.Tests
         }
 
         static Component Ojo(string nombre) => GameObject.Find(nombre).GetComponent(Tipo);
+        static Transform Vision(Component ojo) => ((Component)Tipo.GetField("observador").GetValue(ojo)).transform;
 
         [UnityTest]
         public IEnumerator Patrulla_SeDesplazaPorLaEstanteria()
@@ -67,7 +68,7 @@ namespace Unit404.Integrante3.Tests
         {
             yield return CargarNivel();
             var ojo = Ojo("Ojo_Tinta_2");
-            var vision = ojo.transform.Find("Vision");
+            var vision = Vision(ojo);
             var visual = ojo.GetComponentInChildren(System.Type.GetType("Unit404.Integrante3.OjoTinta, Assembly-CSharp"));
             var globo = (Transform)visual.GetType().GetField("globo").GetValue(visual);
             Quaternion reposo = globo.localRotation;
@@ -102,11 +103,28 @@ namespace Unit404.Integrante3.Tests
         {
             yield return CargarNivel();
             var ojo = Ojo("Ojo_Tinta_3");
-            var vision = ojo.transform.Find("Vision").gameObject;
+            var vision = Vision(ojo).gameObject;
             Tipo.GetMethod("TakeDamage").Invoke(ojo, new object[] { 10f });
             yield return new WaitForSeconds(1.2f);
             Assert.IsFalse(vision.activeInHierarchy, "sigue vigilando");
             Assert.IsFalse(ojo.gameObject.activeSelf, "no desapareció");
+        }
+
+        // La visión es lo que ve, no su cuerpo: un disparo que la toca no le hace daño (el Pulso busca IDamageable en los padres).
+        [UnityTest]
+        public IEnumerator Vision_FueraDelCuerpoYSinDano()
+        {
+            yield return CargarNivel();
+            var dañable = System.Type.GetType("IDamageable, Assembly-CSharp");
+            foreach (Component ojo in Object.FindObjectsByType(Tipo, FindObjectsSortMode.None))
+            {
+                var vision = Vision(ojo);
+                Assert.IsFalse(vision.IsChildOf(ojo.transform), ojo.name + ": la visión cuelga del cuerpo");
+                Assert.IsNull(vision.GetComponentInParent(dañable), ojo.name + ": tocar la visión le haría daño");
+                Vector3 local = ojo.transform.InverseTransformPoint(vision.position);
+                yield return new WaitForSeconds(0.5f);
+                Assert.Less(Vector3.Distance(vision.position, ojo.transform.TransformPoint(local)), 0.15f, ojo.name + ": la visión no sigue al ojo");
+            }
         }
     }
 }

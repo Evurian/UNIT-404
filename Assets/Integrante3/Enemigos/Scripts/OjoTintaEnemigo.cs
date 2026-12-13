@@ -9,6 +9,8 @@ namespace Unit404.Integrante3
     /// como los de El Olvido (Jefes.ProyectilJefe vestido con TintaAtaques: estela, salpicadura y mancha; golpea al
     /// jugador y el Escudo espejo los devuelve). Recibe daño (IDamageable) y la Onda de eco
     /// lo aturde (IStunnable); al morir se encoge y deja de vigilar.
+    /// Su visión (un trigger grande) se saca del cuerpo al empezar y lo sigue en LateUpdate: si colgara de él, el Pulso
+    /// lo "golpearía" al tocar la visión (ChipDamage busca IDamageable en los padres), como en EnemigoHumano.
     /// </summary>
     public class OjoTintaEnemigo : MonoBehaviour, IDamageable, IStunnable
     {
@@ -59,6 +61,7 @@ namespace Unit404.Integrante3
 
         Vector3 origen, escalaPersonaje;
         Quaternion visionBase;
+        Vector3 offsetVision;              // posición de la visión en el espacio local del cuerpo
         Transform vision, jugador;
         int sentido = -1;                  // -1: patrulla hacia -X (mirando hacia donde llega el robot)
         float reloj, fase, ultimaVezVisto = -99f, buscarJugador, aturdidoHasta, pausaGiro, faseVaiven, ritmoVaiven, alturaBase, ritmoMirarArriba;
@@ -84,7 +87,14 @@ namespace Unit404.Integrante3
             ritmoVaiven = Random.Range(0.25f, 0.45f);
             ritmoMirarArriba = Random.Range(0.22f, 0.38f);
             vaiven *= Random.Range(0.6f, 1.4f);
-            if (observador != null) { vision = observador.transform; visionBase = vision.localRotation; }
+            if (observador != null)
+            {
+                vision = observador.transform;
+                visionBase = Quaternion.Inverse(transform.rotation) * vision.rotation;
+                offsetVision = transform.InverseTransformPoint(vision.position);
+                observador.cuerpo = transform;                      // su propio cuerpo no le tapa la vista
+                if (Application.isPlaying) vision.SetParent(transform.parent, true);
+            }
             if (personaje != null) escalaPersonaje = personaje.localScale;
             if (efectos == null) efectos = FindFirstObjectByType<Jefes.TintaAtaques>();
         }
@@ -128,7 +138,18 @@ namespace Unit404.Integrante3
             if (vision != null && (EstadoActual == Estado.Carga || EstadoActual == Estado.Espera) && jugador != null)
                 vision.rotation = Quaternion.Slerp(vision.rotation, Quaternion.LookRotation(jugador.position - vision.position), 1f - Mathf.Exp(-8f * dt));   // no lo pierde de vista
             else if (vision != null && EstadoActual == Estado.Aturdido)
-                vision.localRotation = Quaternion.Slerp(vision.localRotation, visionBase, 1f - Mathf.Exp(-6f * dt));
+                vision.rotation = Quaternion.Slerp(vision.rotation, transform.rotation * visionBase, 1f - Mathf.Exp(-6f * dt));
+        }
+
+        // La visión va suelta (ver la nota de arriba): sigue al cuerpo después de que este se mueva.
+        void LateUpdate()
+        {
+            if (vision != null && vision.parent != transform) vision.position = transform.TransformPoint(offsetVision);
+        }
+
+        void OnDestroy()
+        {
+            if (vision != null && vision.parent != transform) Destroy(vision.gameObject);
         }
 
         void Cambiar(Estado e) { EstadoActual = e; reloj = 0f; }
