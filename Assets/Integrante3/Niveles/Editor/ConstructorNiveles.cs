@@ -20,7 +20,7 @@ namespace Unit404.Integrante3.Herramientas
         const string Carpeta = "Assets/Integrante3/Niveles/Escenas/";
         const string Jefes = "Assets/Integrante3/Jefes/";
         public const float ArenaInicioX = 120f, ArenaFinX = 160f;
-        public const float ArenaFondo = 16f;                  // ancho de la arena en Z: el doble que el camino, para pelear con espacio
+        public const float ArenaFondo = 26f;                  // ancho de la arena en Z: algo más del triple que el camino, para pelear con espacio
         const float Fondo = 8f;                               // ancho del camino principal en Z
         const float CuevaFondo = 30f, CuevaAlto = 20f;        // caverna de Camazotz (nivel 5): ancho en Z y alto del techo
 
