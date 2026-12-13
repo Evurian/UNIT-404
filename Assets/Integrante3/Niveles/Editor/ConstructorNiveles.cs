@@ -1891,6 +1891,72 @@ namespace Unit404.Integrante3.Herramientas
             go.GetComponent<Collider>().isTrigger = true;
             go.GetComponent<Renderer>().enabled = false;
             go.AddComponent<ZonaViento>().fuerza = fuerza;
+            Rafagas(p, nombre, centro, tam, fuerza);
+        }
+
+        // Para que el viento se vea: rayas de aire que nacen en la cara de barlovento de la zona y la cruzan en la dirección
+        // en que empuja (partículas estiradas por su velocidad, que aparecen y se desvanecen).
+        static ParticleSystem Rafagas(Transform p, string nombre, Vector3 centro, Vector3 tam, Vector3 fuerza)
+        {
+            Vector3 dir = fuerza.normalized;
+            float largo = Mathf.Abs(Vector3.Dot(tam, new Vector3(Mathf.Abs(dir.x), Mathf.Abs(dir.y), Mathf.Abs(dir.z))));
+            Vector3 cara = Vector3.Scale(tam, Vector3.one - new Vector3(Mathf.Abs(dir.x), Mathf.Abs(dir.y), Mathf.Abs(dir.z))) + new Vector3(Mathf.Abs(dir.x), Mathf.Abs(dir.y), Mathf.Abs(dir.z)) * 0.2f;
+            float rapidez = Mathf.Clamp(fuerza.magnitude * 0.8f, 5f, 10f);
+
+            var go = new GameObject(nombre + "_Rafagas");
+            go.transform.SetParent(p, false);
+            go.transform.position = centro;
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = true;
+            main.playOnAwake = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(largo / rapidez * 0.8f, largo / rapidez * 1.05f);
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.22f);
+            main.startColor = new Color(0.92f, 0.97f, 1f, 0.75f);
+            main.maxParticles = 400;
+            main.prewarm = true;
+
+            var emision = ps.emission;
+            emision.rateOverTime = Mathf.Clamp(cara.x * cara.y * cara.z / 0.2f * 1.8f, 30f, 150f);
+            var forma = ps.shape;
+            forma.shapeType = ParticleSystemShapeType.Box;
+            forma.position = -dir * largo / 2f;
+            forma.scale = cara;
+
+            var vel = ps.velocityOverLifetime;
+            vel.enabled = true;
+            vel.space = ParticleSystemSimulationSpace.World;
+            vel.x = new ParticleSystem.MinMaxCurve(dir.x * rapidez * 0.85f, dir.x * rapidez * 1.15f);
+            vel.y = new ParticleSystem.MinMaxCurve(dir.y * rapidez * 0.85f, dir.y * rapidez * 1.15f);
+            vel.z = new ParticleSystem.MinMaxCurve(dir.z * rapidez * 0.85f, dir.z * rapidez * 1.15f);
+
+            var color = ps.colorOverLifetime;
+            color.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            color.color = g;
+
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.renderMode = ParticleSystemRenderMode.Stretch;
+            r.velocityScale = 0.3f;
+            r.lengthScale = 3f;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            r.sharedMaterial = MaterialViento();
+            ps.Play();
+            return ps;
+        }
+
+        static Material MaterialViento()
+        {
+            MaterialBrillo();   // genera la textura radial suave si falta
+            const string carpeta = "Assets/Integrante3/Niveles/Materiales";
+            if (!AssetDatabase.IsValidFolder(carpeta)) AssetDatabase.CreateFolder("Assets/Integrante3/Niveles", "Materiales");
+            return MaterialParticulas(carpeta + "/M_Viento.mat", AssetDatabase.LoadAssetAtPath<Texture2D>(Jefes + "Camazotz/Texturas/T_Brillo.png"), false);
         }
 
         // Humo de copal / ofrendas / charcos de tinta: zona de daño por permanencia (tag Contaminacion).
