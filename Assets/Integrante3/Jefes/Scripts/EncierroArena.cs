@@ -17,6 +17,8 @@ namespace Unit404.Integrante3.Jefes
         public Material materialBarrera;
         [Tooltip("Alto de la cortina sobre el suelo de cada lado.")]
         public float altoCortina = 16f;
+        [Tooltip("Ancho (Z) de la cortina; 0 = todo el ancho de la arena. En la caverna, el de la boca del camino.")]
+        public float anchoCortina = 0f;
 
         // Grosor de cada pared; el robot debe pasar este margen dentro de la arena para que se cierren.
         public const float Grosor = 2f, Margen = 1.5f;
@@ -71,9 +73,12 @@ namespace Unit404.Integrante3.Jefes
             Destroy(cortina.GetComponent<Collider>());
             cortina.layer = CapaIgnoreRaycast;
             cortina.transform.SetParent(go.transform, false);
-            const float grosorCortina = 0.3f;
-            cortina.transform.localPosition = new Vector3(haciaDentro * (Grosor - grosorCortina) / 2f, altoCortina / 2f - 1f, 0f);
-            cortina.transform.localScale = new Vector3(grosorCortina, altoCortina, Mathf.Max(2f, jefe.arenaMedioZ * 2f));
+            // delgada y un poco por delante de la pared, dentro de la arena: si quedara en el plano de un muro del nivel
+            // (los frentes de roca de la caverna) los dos se pisarían y parpadearía
+            const float grosorCortina = 0.08f, separacion = 0.2f;
+            float ancho = anchoCortina > 0f ? anchoCortina : Mathf.Max(2f, jefe.arenaMedioZ * 2f);
+            cortina.transform.localPosition = new Vector3(haciaDentro * (Grosor / 2f + separacion + grosorCortina / 2f), altoCortina / 2f - 1f, 0f);
+            cortina.transform.localScale = new Vector3(grosorCortina, altoCortina, ancho);
             var r = cortina.GetComponent<Renderer>();
             r.sharedMaterial = materialBarrera;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

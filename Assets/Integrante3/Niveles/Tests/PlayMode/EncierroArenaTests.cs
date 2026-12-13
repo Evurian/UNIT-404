@@ -80,7 +80,12 @@ namespace Unit404.Integrante3.Tests
             var cortina = entrada.transform.Find("Barrera").GetComponent<Renderer>().bounds;
             float medioZ = (float)Base.GetField("arenaMedioZ").GetValue(jefe);
             Assert.LessOrEqual(cortina.min.y, Suelo(x0 + 2f) + 0.05f, nivel + ": la cortina flota sobre el suelo");
-            Assert.GreaterOrEqual(cortina.size.z, medioZ * 2f - 0.05f, nivel + ": la cortina no cubre el ancho de la arena");
+            float ancho = (float)Tipo.GetField("anchoCortina").GetValue(encierro);
+            Assert.GreaterOrEqual(cortina.size.z, (ancho > 0f ? ancho : medioZ * 2f) - 0.05f, nivel + ": la cortina no cubre el paso");
+            // ni en el plano de un muro del nivel (se pisarían y parpadearía): por delante de la pared, dentro de la arena
+            Assert.Greater(cortina.min.x, x0 + 0.1f, nivel + ": la cortina de la entrada pisa el muro");
+            var cortinaSalida = salida.transform.Find("Barrera").GetComponent<Renderer>().bounds;
+            Assert.Less(cortinaSalida.max.x, x1 - 0.1f, nivel + ": la cortina de la salida pisa el muro");
         }
 
         [UnityTest]

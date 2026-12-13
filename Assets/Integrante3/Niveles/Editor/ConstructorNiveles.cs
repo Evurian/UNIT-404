@@ -515,6 +515,7 @@ namespace Unit404.Integrante3.Herramientas
             var encierro = new GameObject("EncierroArena").AddComponent<Unit404.Integrante3.Jefes.EncierroArena>();
             encierro.jefe = GameObject.FindWithTag("Jefe").GetComponent<Unit404.Integrante3.Jefes.JefeBase>();
             encierro.materialBarrera = MaterialBarrera();
+            if (nivel == 5) { encierro.anchoCortina = Fondo + 1f; encierro.altoCortina = 9f; }   // la boca de la caverna (sin pisar la roca)
             pausa.fallScreen = caida;
 
             CanvasGroup grupo = null;
