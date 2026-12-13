@@ -157,6 +157,7 @@ public class Apofis : JefeBase
     void ApagarAntorchas()
     {
         if (antorchas == null) return;
+        ReproducirSonido(SonidoPropio("antorchas_apagar"));
         foreach (Antorcha a in antorchas) if (a != null) a.Apagar();
     }
 

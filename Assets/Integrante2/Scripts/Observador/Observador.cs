@@ -97,8 +97,8 @@ public class Observador : MonoBehaviour
         if (jugadorCerca == null || !jugadorCerca.gameObject.activeInHierarchy) return;
         if (!PuedeVer(jugadorCerca)) return;
 
-        if (!ViendoAlJugador && sonidoAlerta != null)
-            AudioSource.PlayClipAtPoint(sonidoAlerta, transform.position);
+        if (!ViendoAlJugador)
+            SonidosI2.Reproducir(SonidosI2.O(sonidoAlerta, "observador_alerta"), transform.position, 0.8f);
 
         ultimaVezVisto = Time.time;
         Anomalia.Sumar(anomaliaPorSegundo * Time.fixedDeltaTime);

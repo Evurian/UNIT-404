@@ -18,6 +18,8 @@ public class ProyectilJefe : MonoBehaviour, IReflectable
     public float gravedad = 0f;
     [Tooltip("Efecto al chocar (rotura de la columna de Cronos), con la escala del proyectil. Vacio = nada.")]
     public GameObject efectoImpacto;
+    [Tooltip("Suena al chocar con el escenario (lo pone el ataque que lo lanza). Vacio = nada.")]
+    public AudioClip sonidoImpacto;
 
     public bool Reflejado { get; private set; }
     public Transform Dueno => dueno;      // quien lo disparo (el jefe)
@@ -107,6 +109,7 @@ public class ProyectilJefe : MonoBehaviour, IReflectable
 
     void Impactar()
     {
+        SonidosI2.Reproducir(sonidoImpacto, transform.position);
         if (efectoImpacto != null)
         {
             GameObject e = Instantiate(efectoImpacto, transform.position, Quaternion.identity);

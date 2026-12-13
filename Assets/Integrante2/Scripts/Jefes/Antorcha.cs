@@ -19,6 +19,7 @@ public class Antorcha : MonoBehaviour, IDamageable
     void Awake()
     {
         if (luz == null) luz = GetComponentInChildren<Light>(true);
+        if (sonidoEncender == null) sonidoEncender = SonidosI2.Clip("antorcha_encender");
         if (llama == null)
         {
             Transform t = transform.Find("Llama");
@@ -37,7 +38,7 @@ public class Antorcha : MonoBehaviour, IDamageable
     {
         if (Encendida) return;
         Poner(true);
-        if (sonidoEncender != null) AudioSource.PlayClipAtPoint(sonidoEncender, transform.position);
+        SonidosI2.Reproducir(sonidoEncender, transform.position);   // varias a la vez suenan una sola vez
     }
 
     public void Apagar()

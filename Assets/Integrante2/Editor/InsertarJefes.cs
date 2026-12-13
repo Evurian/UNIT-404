@@ -11,7 +11,8 @@ using UnityEngine.SceneManagement;
 //   - lo apoya en el suelo de la arena (lo mas alto del Entorno bajo esa x, como SurfaceTop del nivel);
 //   - pone un trigger PuertaArena ("ActivadorJefe") dentro del "PuertaArena" del nivel: una franja de
 //     LargoActivador m desde la puerta; al cruzarla, el jefe empieza a pelear; como alli reaparece el
-//     jugador (puerta y Checkpoint_2, x 124), al volver tras morir se reactiva.
+//     jugador (puerta y Checkpoint_2, x 124), al volver tras morir se reactiva;
+//   - pone la barra de vida comun de los jefes (BossBarView del Integrante 4) si la escena no la tiene.
 // Se puede correr las veces que haga falta: reemplaza el jefe y el activador que ya hubiera.
 // Para que no se pierdan al regenerar los niveles, LevelSceneBuilder.BuildAll puede llamar a
 // InsertarJefes.Run() despues de InsertarJugador.Run().
@@ -105,7 +106,23 @@ public static class InsertarJefes
         jefe.transform.position = new Vector3(sitio.Value.x, suelo + base_, 0f);
 
         ConectarPuerta(escena, jefe.GetComponent<JefeBase>());
+        PonerBarraComun(escena, j.nivel);
         return jefe;
+    }
+
+    // Barra de vida unica de los 8 jefes: la del Integrante 4 (BossBarView, hecha con su FlowSceneBuilder, en el
+    // color de la cultura). BarraVidaJefe la encuentra al empezar y la llena. Si ya hay una, no se toca.
+    public static BossBarView PonerBarraComun(Scene escena, int nivel)
+    {
+        foreach (GameObject go in escena.GetRootGameObjects())
+        {
+            var ya = go.GetComponentInChildren<BossBarView>(true);
+            if (ya != null) return ya;
+        }
+        Scene activa = SceneManager.GetActiveScene();
+        SceneManager.SetActiveScene(escena);             // AddBossBar crea el lienzo en la escena activa
+        try { return FlowSceneBuilder.AddBossBar(nivel, null); }   // sin interfaceGroup: solo lo usa El Olvido
+        finally { if (activa.IsValid() && activa != escena) SceneManager.SetActiveScene(activa); }
     }
 
     // Altura (mundo) de la parte mas baja del collider, calculada con su forma y su Transform.

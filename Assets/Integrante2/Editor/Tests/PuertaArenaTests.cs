@@ -139,4 +139,81 @@ public class PuertaArenaTests
         Object.Destroy(fuera); Object.Destroy(dentro);
         yield return null;
     }
+
+    // ---- Encierro: no se puede salir de la arena hasta derrotar al jefe ----
+
+    PuertaArena Puerta => zonaObj.GetComponent<PuertaArena>();
+
+    [UnityTest]
+    public IEnumerator FueraDeLaArena_LasParedesEstanAbiertas()
+    {
+        yield return Cuadros(3);
+        Assert.IsFalse(Puerta.Cerrada);
+        Assert.AreEqual(0f, Puerta.InicioArena, 0.01f, "la arena empieza en la puerta");
+        Assert.AreEqual(38f, Puerta.FinArena, 0.01f, "y mide largoArena");
+    }
+
+    [UnityTest]
+    public IEnumerator EnPelea_SeCierran_YAlDerrotarloSeAbren()
+    {
+        JefeBase jefe = jefeObj.GetComponent<JefeBase>();
+        jugador.transform.position = new Vector3(5f, 1.5f, 0f);
+        yield return Cuadros(3);
+        Assert.AreNotEqual(EstadoJefe.Inactivo, jefe.Estado);
+        Assert.IsTrue(Puerta.Cerrada, "pelea en curso: encerrado");
+
+        jefe.TakeDamage(jefe.vidaMaxima);
+        yield return Cuadros(3);
+        Assert.AreEqual(EstadoJefe.Derrotado, jefe.Estado);
+        Assert.IsFalse(Puerta.Cerrada, "jefe derrotado: se puede seguir");
+    }
+
+    // Recien entrado (aun sobre la puerta) no se cierra: la pared lo empujaria hacia fuera.
+    [UnityTest]
+    public IEnumerator EnLaPuerta_NoSeCierraHastaEstarDentro()
+    {
+        jugador.transform.position = new Vector3(0.5f, 1.5f, 0f);
+        yield return Cuadros(3);
+        Assert.AreNotEqual(EstadoJefe.Inactivo, jefeObj.GetComponent<JefeBase>().Estado, "el jefe ya pelea");
+        Assert.IsFalse(Puerta.Cerrada);
+        jugador.transform.position = new Vector3(3f, 1.5f, 0f);
+        yield return Cuadros(2);
+        Assert.IsTrue(Puerta.Cerrada);
+    }
+
+    [UnityTest]
+    public IEnumerator AlMorir_ElJefeSeReiniciaYLasParedesSeAbren()
+    {
+        JefeBase jefe = jefeObj.GetComponent<JefeBase>();
+        jugador.transform.position = new Vector3(5f, 1.5f, 0f);
+        yield return Cuadros(3);
+        Assert.IsTrue(Puerta.Cerrada);
+
+        GameEvents.RaisePlayerRespawned();
+        jugador.transform.position = new Vector3(-30f, 1f, 0f);     // reaparece fuera
+        yield return Cuadros(2);
+        Assert.AreEqual(EstadoJefe.Inactivo, jefe.Estado);
+        Assert.IsFalse(Puerta.Cerrada);
+    }
+
+    // Con fisica: volando hacia la entrada o hacia la salida, el jugador no sale de la arena.
+    [UnityTest]
+    public IEnumerator EnPelea_ElJugadorNoPuedeSalirPorNingunLado([Values(-1f, 1f)] float sentido)
+    {
+        var rb = jugador.AddComponent<Rigidbody>();
+        rb.useGravity = false;
+        rb.constraints = RigidbodyConstraints.FreezeRotation;
+        rb.position = new Vector3(sentido < 0f ? 4f : 34f, 1.5f, 0f);
+        jugador.transform.position = rb.position;
+        yield return Cuadros(3);
+        Assert.IsTrue(Puerta.Cerrada);
+
+        for (int i = 0; i < 60; i++)
+        {
+            rb.linearVelocity = new Vector3(12f * sentido, 0f, 0f);
+            yield return new WaitForFixedUpdate();
+        }
+        float x = rb.position.x;
+        Assert.That(x, Is.InRange(0f, 38f), "el jugador sigue dentro de la arena (x = " + x + ")");
+    }
 }

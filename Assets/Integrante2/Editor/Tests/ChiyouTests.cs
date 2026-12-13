@@ -513,4 +513,50 @@ public class ChiyouTests
         c.TakeDamage(1f);
         Assert.AreEqual(v - 1f, c.Vida, 0.001f, "pasado el cambio de fase vuelve a recibir dano");
     }
+
+    // QA 2026-12-07: en la noche de la arena del nivel 4 Chiyou quedaba en silueta negra.
+    [UnityTest]
+    public IEnumerator Luces_LlevaBraserosYUnFocoQueSeEnciendeAlEmpezarLaPelea()
+    {
+        Chiyou c = CrearChiyou();
+        yield return CuadrosDelJuego(2);
+        var luces = c.GetComponent<LucesChiyou>();
+        Assert.IsNotNull(luces, "Chiyou trae su luz de arena");
+        Assert.IsNotNull(luces.Raiz, "creada en juego");
+        Assert.IsFalse(luces.Raiz.IsChildOf(c.transform), "fuera de su jerarquia: la niebla no oculta los braseros");
+        Assert.AreEqual(4, luces.Raiz.GetComponentsInChildren<LlamaParpadeo>().Length, "cuatro braseros con llama");
+        Assert.IsTrue(luces.Raiz.GetComponentsInChildren<Collider>().Length == 0, "los braseros no estorban");
+        Assert.AreEqual(0f, luces.IntensidadClaveActual, 0.001f, "antes de la pelea el foco esta apagado");
+
+        c.pausaAlActivarse = 0f;
+        foreach (AtaqueBase a in c.GetComponents<AtaqueBase>()) a.enabled = false;
+        c.Activar();
+        yield return Esperar(0.8f);
+        Assert.Greater(luces.IntensidadClaveActual, luces.intensidadClave * 0.9f, "en la pelea lo ilumina");
+        Vector3 haciaJefe = c.transform.position - luces.LuzClave.transform.position;
+        Assert.Less(luces.LuzClave.transform.position.x, c.transform.position.x, "desde el lado del jugador");
+        Assert.Greater(Vector3.Dot(luces.LuzClave.transform.forward, haciaJefe.normalized), 0.8f, "y apuntandole");
+
+        Transform raiz = luces.Raiz;
+        Object.Destroy(objetoJefe);
+        yield return null;
+        Assert.IsTrue(raiz == null, "al destruir a Chiyou se van sus luces");
+    }
+
+    [UnityTest]
+    public IEnumerator Luces_EnLaNieblaElFocoNoLoDelataSalvoExpuesto()
+    {
+        Chiyou c = CrearChiyou();
+        var luces = c.GetComponent<LucesChiyou>();
+        yield return LlevarALaNiebla(c);
+        yield return Esperar(0.8f);
+        Assert.IsFalse(c.Expuesto);
+        Assert.Less(luces.IntensidadClaveActual, luces.intensidadClave * 0.15f, "dentro de la niebla casi no lo ilumina");
+
+        c.Stun(2f);
+        yield return Esperar(0.8f);
+        Assert.IsTrue(c.Expuesto, "preparacion: aturdido");
+        Assert.Greater(luces.IntensidadClaveActual, luces.intensidadClave * 0.9f, "expuesto se le ve");
+    }
 }
+

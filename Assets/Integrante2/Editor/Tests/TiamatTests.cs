@@ -21,6 +21,7 @@ public class TiamatTests
         // Escena vacia: si otra prueba dejo abierto un nivel, entraria en Play con su jugador y su jefe.
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
         yield return new EnterPlayMode();
+        TiempoDePrueba.Fijar();                 // mismo paso de juego con o sin foco en la ventana
         golpesAlJugador = 0;
         GameEvents.OnPlayerHit += ContarGolpe;
         jugador = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -37,6 +38,7 @@ public class TiamatTests
         Object.Destroy(jugador);
         foreach (ProyectilJefe p in Object.FindObjectsByType<ProyectilJefe>(FindObjectsSortMode.None))
             Object.Destroy(p.gameObject);
+        TiempoDePrueba.Soltar();
         yield return new ExitPlayMode();
     }
 

@@ -17,6 +17,10 @@ public abstract class AtaqueBase : MonoBehaviour
     public float tiempoAnuncio = 0.8f;
     public Color colorAnuncio = new Color(1f, 0.85f, 0.2f);
     public AudioClip sonidoAnuncio;
+    [Tooltip("Suena al soltar el golpe (y en cada repeticion). Vacio = <jefe>_<ataque>_golpe de SonidosI2.")]
+    public AudioClip sonidoGolpe;
+    [Tooltip("Suena cuando lo lanzado choca (columna rota, Tajo contra un mastil). Vacio = <jefe>_<ataque>_choque.")]
+    public AudioClip sonidoChoque;
     [Tooltip("Arma que brilla durante el anuncio (Chiyou). Opcional.")]
     public Renderer arma;
     // Emision (HDR) del arma mientras anuncia: se ve incluso en la niebla de Chiyou.
@@ -40,6 +44,7 @@ public abstract class AtaqueBase : MonoBehaviour
     // Multiplica el tiempo de anuncio solo en esta ejecucion (combinaciones mas rapidas en la fase 2).
     float escalaAnuncio = 1f;
     MaterialPropertyBlock bloque;
+    bool sonidosCargados;
 
     public IEnumerator Ejecutar(JefeBase jefe, Transform objetivo)
     {
@@ -49,23 +54,40 @@ public abstract class AtaqueBase : MonoBehaviour
     public IEnumerator Ejecutar(JefeBase jefe, Transform objetivo, float escalaDelAnuncio)
     {
         escalaAnuncio = escalaDelAnuncio;
+        CargarSonidos(jefe);
         Anunciando = true;
         PintarArma(true);
         yield return Anunciar(jefe, objetivo);
         PintarArma(false);
         Anunciando = false;
         if (objetivo == null) yield break;
+        jefe.ReproducirSonido(sonidoGolpe);
         yield return Golpear(jefe, objetivo);
 
         for (int i = 0; i < repeticiones && objetivo != null; i++)
         {
             yield return jefe.Esperar(retrasoRepeticion);
             jefe.Destello(colorRepeticion, 0.2f);
+            jefe.ReproducirSonido(sonidoGolpe);
             yield return Golpear(jefe, objetivo);
         }
     }
 
     protected float TiempoAnuncio => tiempoAnuncio * escalaAnuncio;
+
+    /// <summary>Prefijo de sus sonidos: "chiyou_hachazo" ("con eco" usa los del ataque normal).</summary>
+    public string ClaveSonido(JefeBase jefe) => jefe.ClaveSonido + "_" + SonidosI2.Clave(nombre);
+
+    // Los campos vacios toman <jefe>_<ataque>_<aviso|golpe|choque> de la carpeta (una sola vez).
+    public void CargarSonidos(JefeBase jefe)
+    {
+        if (sonidosCargados || jefe == null) return;
+        sonidosCargados = true;
+        string clave = ClaveSonido(jefe);
+        sonidoAnuncio = SonidosI2.O(sonidoAnuncio, clave + "_aviso");
+        sonidoGolpe = SonidosI2.O(sonidoGolpe, clave + "_golpe");
+        sonidoChoque = SonidosI2.O(sonidoChoque, clave + "_choque");
+    }
 
     protected virtual IEnumerator Anunciar(JefeBase jefe, Transform objetivo)
     {
