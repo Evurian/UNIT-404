@@ -133,7 +133,7 @@ Las pruebas que entran en Play fijan el paso de tiempo a 1/60 s (`TiempoDePrueba
 | Tiamat | Procedural, con partes de un modelo de mujer descargado gratis (licencia por confirmar) |
 | Cronos | Base generada con IA y barda de hoplita procedural |
 | Chiyou | Cabeza, manos y pies generados con IA (Tripo); cuerpo de una escultura descargada (licencia por confirmar); hacha "Fantasy Axe" de TurboSquid (gratis) |
-| Voz de Ada | Sintetizada con Piper TTS (programa libre, sin conexión), voz `es_ES-sharvard-medium`, hablante F, entrenada con el corpus Sharvard (Aubanel et al., Universidad de Edimburgo, CC BY 3.0: hay que citarlo), con un filtro propio (brillo, coro y sala) |
+| Voz de Ada | Sintetizada sin conexión con Kokoro TTS (modelo Kokoro-82M v1.0, de hexgrad, licencia Apache-2.0; se usó con kokoro-onnx), voz en español `ef_dora`, con un filtro propio suave (brillo y una sala corta) |
 | Ada (retrato del HUD) | Cara del mismo modelo de mujer descargado que Tiamat (licencia por confirmar), con retoques propios por código en Blender (piel con grietas de kintsugi, ojos ámbar, pelo plateado, túnica, diadema, anillo de glifos) |
 | Observadores y enemigos | Cuerpos de TurboSquid 1425443 "FreeM&F" (Royalty Free, permite juegos; falta confirmar que no sea de uso "Editorial") con vestuario procedural por cultura |
 
