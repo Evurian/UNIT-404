@@ -19,6 +19,7 @@ public static class ConstruirMapa
     const string MatFolder = "Assets/Integrante1/Materiales/Mapa";
     const string Art4 = "Assets/Integrante4/Art/";
     const string Art3 = "Assets/Integrante3/Art/";
+    const string ScreensFolder = Art4 + "Screens/";
     const string RobotPath = "Assets/Integrante1/Modelos/UNIT404";
     const string BodyFontPath = Art4 + "Fonts/Kenney Future SDF.asset";
     const string TitleFontPath = Art4 + "Fonts/Metamorphous SDF.asset";
@@ -45,12 +46,17 @@ public static class ConstruirMapa
         return pos;
     }
 
-    const float Pitch = 12f;                                             // camara frontal, apenas inclinada
+    // Cajas maximas (ancho/fondo x alto) de la decoracion; la plataforma mide ~5 de ancho.
+    const float MonumentXZ = 4.4f, MonumentY = 5.6f;
+    const float PropXZ = 2.3f, PropY = 3.2f;
+
+    const float Pitch = 12f;                                            // camara frontal, apenas inclinada
     static readonly Quaternion Facing = Quaternion.Euler(Pitch, 0f, 0f); // textos y candados miran a la camara
     static readonly Color Background = Hex("#16110D");
     static readonly Color PanelColor = Hex("#1B1510", 0.94f);
     static readonly Color BoxColor = Hex("#120E0A", 0.95f);
     static readonly Color Muted = Hex("#A8977A");
+    static readonly Color Label = Hex("#E4D8BF");   // etiquetas sobre la ilustracion: claras para leerse
     static readonly Color TextColor = Hex("#F4ECDD");
     static readonly Color Gold = Hex("#FFC233");
 
@@ -185,9 +191,11 @@ public static class ConstruirMapa
 
         var platform = Place(Prefix[i] + "_platform", root, Vector3.zero, 5f, 1.2f, 0f);
         float top = platform != null ? WorldBounds(platform).max.y - root.position.y : 0.5f;
-        var monument = Place(Prefix[i] + "_" + Monument[i], root, new Vector3(0f, top, 0.9f), 3.2f, 3.4f, 180f);
-        var propA = Place(Prefix[i] + "_" + Props[i][0], root, new Vector3(-1.7f, top, -0.1f), 1.3f, 1.6f, 160f);
-        var propB = Place(Prefix[i] + "_" + Props[i][1], root, new Vector3(1.7f, top, 0.4f), 1.3f, 1.6f, 200f);
+        // Decoracion a escala de la plataforma (como el selector de PvZ2): el monumento domina el fondo y
+        // los dos props flanquean al frente; entre los tres cubren casi toda la superficie.
+        var monument = Place(Prefix[i] + "_" + Monument[i], root, new Vector3(0f, top - 0.05f, 1.0f), MonumentXZ, MonumentY, 180f);
+        var propA = Place(Prefix[i] + "_" + Props[i][0], root, new Vector3(-1.55f, top - 0.05f, -0.2f), PropXZ, PropY, 160f);
+        var propB = Place(Prefix[i] + "_" + Props[i][1], root, new Vector3(1.55f, top - 0.05f, 0.1f), PropXZ, PropY, 200f);
 
         // Pedestal oscuro bajo la plataforma: separa cada isla del fondo.
         Cube(root, "Pedestal", new Vector3(0f, -3.4f, 0f), new Vector3(3.8f, 7f, 3.2f), mats.pedestal);
@@ -205,7 +213,7 @@ public static class ConstruirMapa
         stop.SetParent(root);
         stop.localPosition = new Vector3(0f, top + 0.1f, -1.4f);
 
-        var lockIcon = BuildLock(root, new Vector3(0f, top + 1.5f, -0.9f), mats.lockIcon);
+        var lockIcon = BuildLock(root, new Vector3(0f, top + 2.2f, -1.6f), mats.lockIcon);
 
         // Nombre encima de la isla (sobre el monumento), siempre de cara a la camara.
         float summit = WorldBounds(platform, monument, propA, propB).max.y - root.position.y;
@@ -325,41 +333,38 @@ public static class ConstruirMapa
         map.panelBorder = border;
         var panel = MakeImage(border.transform, "Panel", PanelColor, Stretch(3f)).transform;
 
-        // Izquierda: nivel, estado, cultura
-        map.levelLabel = MakeText(panel, "Nivel", "NIVEL 3 · 3D", 20, Muted, false, TL(32, -24, 220, 28), TextAlignmentOptions.TopLeft);
-        map.stateTagBack = MakeImage(panel, "Estado", MapaNiveles.Accent(3), TL(262, -20, 190, 34));
-        map.stateTag = MakeText(map.stateTagBack.transform, "Texto", "Completado", 18, Hex("#120E0A"), false, Stretch(0f), TextAlignmentOptions.Center);
-        map.cultureName = MakeText(panel, "Cultura", "Grecia", 54, TextColor, true, TL(32, -60, 440, 70), TextAlignmentOptions.TopLeft);
-        map.subtitle = MakeText(panel, "Subtitulo", "Guardián vencido · récord guardado", 19, Muted, false, TL(32, -140, 440, 28), TextAlignmentOptions.TopLeft);
-        FitOneLine(map.subtitle, 12f);
-        FitOneLine(map.stateTag, 11f);
-        FitOneLine(map.cultureName, 30f);
+        // Fondo: la ilustracion de la cultura cubre todo el panel; encima van el nivel, el nombre, el estado y los datos.
+        var artGo = Rect(panel, "Ilustracion", Stretch(0f));
+        artGo.gameObject.AddComponent<RectMask2D>();
+        var art = Rect(artGo, "Imagen", Stretch(0f)).gameObject.AddComponent<RawImage>();
+        art.raycastTarget = false;
+        map.cultureImage = art;
+        for (int i = 0; i < map.cultureArt.Length; i++)
+            map.cultureArt[i] = AssetDatabase.LoadAssetAtPath<Texture2D>(ScreensFolder + "Fondo_" + CulturePalette.CultureName(i + 1) + ".png");
+        var shade = MakeImage(artGo, "Sombra", new Color(0.04f, 0.03f, 0.02f, 0.78f), Stretch(0f));
+        shade.raycastTarget = false;
 
-        // Centro: glifos
-        var glyphBox = MakeImage(panel, "Glifos", BoxColor, TL(500, -20, 430, 168)).transform;
-        MakeText(glyphBox, "Etiqueta", "Glifos", 22, TextColor, false, TL(20, -16, 200, 30), TextAlignmentOptions.TopLeft);
-        map.glyphCount = MakeText(glyphBox, "Cuenta", "5 / 8", 32, Gold, false, Anchored(new Vector2(1f, 1f), new Vector2(-20f, -10f), new Vector2(180f, 40f), new Vector2(1f, 1f)), TextAlignmentOptions.TopRight);
+        map.levelLabel = MakeText(artGo, "Nivel", "NIVEL 3 · 3D", 24, Label, false, TL(32, -22, 400, 30), TextAlignmentOptions.TopLeft);
+        map.cultureName = MakeText(artGo, "Cultura", "Grecia", 76, TextColor, true, TL(32, -52, 480, 96), TextAlignmentOptions.Left);
+        map.stateTagBack = MakeImage(artGo, "Estado", MapaNiveles.Accent(3), TL(32, -152, 190, 34));
+        map.stateTag = MakeText(map.stateTagBack.transform, "Texto", "Completado", 18, Hex("#120E0A"), false, Stretch(0f), TextAlignmentOptions.Center);
+        FitOneLine(map.stateTag, 11f);
+        FitOneLine(map.cultureName, 36f);
+
+        // Centro: glifos (solo el titulo, la cuenta y los 8 rombos)
+        var glyphBox = Rect(panel, "Glifos", TL(572, -20, 480, 168));
+        MakeText(glyphBox, "Etiqueta", "GLIFOS", 22, Label, false, TL(20, -16, 200, 30), TextAlignmentOptions.TopLeft);
+        map.glyphCount = MakeText(glyphBox, "Cuenta", "5 / 8", 44, Gold, false, Anchored(new Vector2(1f, 1f), new Vector2(-20f, -8f), new Vector2(200f, 52f), new Vector2(1f, 1f)), TextAlignmentOptions.TopRight);
         for (int i = 0; i < 8; i++)
         {
-            var slot = MakeImage(glyphBox, "Glifo_" + (i + 1), Gold, TL(32 + i * 50, -74, 30, 30));
+            var slot = MakeImage(glyphBox, "Glifo_" + (i + 1), Gold, Anchored(new Vector2(0f, 1f), new Vector2(53f + i * 53f, -112f), new Vector2(38f, 38f), new Vector2(0.5f, 0.5f)));
             slot.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
             map.glyphSlots[i] = slot;
         }
-        map.glyphHint = MakeText(glyphBox, "Pista", "Faltan 3 glifos para el sello Coleccionista", 18, Gold, false, TL(20, -124, 390, 30), TextAlignmentOptions.TopLeft);
-        FitOneLine(map.glyphHint, 11f);
 
-        // Derecha: sellos, puntaje y boton
-        map.sealsText = StatBox(panel, "Sellos", "2 / 3", Anchored(new Vector2(1f, 1f), new Vector2(-592f, -20f), new Vector2(180f, 168f), new Vector2(1f, 1f)));
-        map.scoreText = StatBox(panel, "Mejor puntaje", "—", Anchored(new Vector2(1f, 1f), new Vector2(-396f, -20f), new Vector2(180f, 168f), new Vector2(1f, 1f)));
-
-        var buttonImage = MakeImage(panel, "BotonJugar", MapaNiveles.Accent(3), Anchored(new Vector2(1f, 0.5f), new Vector2(-32f, 0f), new Vector2(340f, 100f), new Vector2(1f, 0.5f)));
-        var button = buttonImage.gameObject.AddComponent<Button>();
-        button.targetGraphic = buttonImage;
-        UnityEventTools.AddVoidPersistentListener(button.onClick, map.EnterSelected);
-        map.enterButton = button;
-        map.enterButtonBack = buttonImage;
-        map.enterButtonText = MakeText(buttonImage.transform, "Texto", "Rejugar nivel  ·  Enter", 26, Hex("#120E0A"), true, Stretch(0f), TextAlignmentOptions.Center);
-        FitOneLine(map.enterButtonText, 16f);
+        // Datos: solo etiqueta y valor grande, centrados
+        map.sealsText = StatBox(panel, "SELLOS", "2 / 3", TL(1087, -20, 300, 168), TextColor);
+        map.scoreText = StatBox(panel, "MEJOR PUNTAJE", "—", TL(1422, -20, 340, 168), Gold);
 
         // Controles y avisos
         MakeText(ui, "Controles", "<color=#F4ECDD>A / D</color>  moverse por el camino      <color=#F4ECDD>Enter</color>  entrar al nivel      <color=#F4ECDD>Esc</color>  volver al inicio",
@@ -380,11 +385,15 @@ public static class ConstruirMapa
         return MakeText(box, "Valor", "0 / 0", 32, valueColor, false, Anchored(new Vector2(1f, 0f), new Vector2(-16f, 10f), new Vector2(160f, 42f), new Vector2(1f, 0f)), TextAlignmentOptions.BottomRight);
     }
 
-    static TMP_Text StatBox(Transform parent, string label, string value, RectSpec r)
+    static TMP_Text StatBox(Transform parent, string label, string value, RectSpec r, Color valueColor)
     {
-        var box = MakeImage(parent, "Dato_" + label, BoxColor, r).transform;
-        MakeText(box, "Etiqueta", label, 16, Muted, false, TL(16, -12, 180, 24), TextAlignmentOptions.TopLeft);
-        return MakeText(box, "Valor", value, 28, TextColor, false, TL(16, -42, 180, 38), TextAlignmentOptions.TopLeft);
+        var box = Rect(parent, "Dato_" + label, r);
+        var top = new RectSpec { anchorMin = new Vector2(0f, 1f), anchorMax = new Vector2(1f, 1f), pivot = new Vector2(0.5f, 1f), pos = new Vector2(0f, -16f), size = new Vector2(-20f, 26f) };
+        MakeText(box, "Etiqueta", label, 22, Label, false, top, TextAlignmentOptions.Top);
+        var body = new RectSpec { anchorMin = new Vector2(0f, 0f), anchorMax = new Vector2(1f, 0.72f), pivot = new Vector2(0.5f, 0.5f), pos = Vector2.zero, size = new Vector2(-20f, 0f) };
+        var v = MakeText(box, "Valor", value, 62, valueColor, false, body, TextAlignmentOptions.Center);
+        FitOneLine(v, 24f);
+        return v;
     }
 
     // ---------- Utilidades ----------

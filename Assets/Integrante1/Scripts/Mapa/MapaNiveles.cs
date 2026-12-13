@@ -42,6 +42,8 @@ public class MapaNiveles : MonoBehaviour
 
     [Header("Panel del nivel")]
     public Image panelBorder;
+    public RawImage cultureImage;                                  // ilustracion de la cultura, a la izquierda del panel
+    public Texture2D[] cultureArt = new Texture2D[8];              // una por nivel
     public TMP_Text levelLabel;
     public TMP_Text stateTag;
     public Image stateTagBack;
@@ -63,7 +65,7 @@ public class MapaNiveles : MonoBehaviour
     public TMP_Text message;
 
     static readonly Color Gold = new Color32(0xFF, 0xC2, 0x33, 0xFF);
-    static readonly Color EmptySlot = new Color32(0x4A, 0x3F, 0x33, 0xFF);
+    static readonly Color EmptySlot = new Color32(0x7A, 0x6E, 0x5C, 0xFF);
     static readonly Color Muted = new Color32(0x8A, 0x7D, 0x6C, 0xFF);
     static readonly Color TextColor = new Color32(0xF4, 0xEC, 0xDD, 0xFF);
     static readonly Color Ink = new Color32(0x12, 0x0E, 0x0A, 0xFF);
@@ -220,6 +222,7 @@ public class MapaNiveles : MonoBehaviour
         LevelNodeState state = cursor.CurrentState;
 
         if (panelBorder != null) panelBorder.color = accent;
+        ApplyCultureArt(n, state);
         if (levelLabel != null) levelLabel.text = "NIVEL " + n + (LevelUses3D(n) ? " · 3D" : " · 2.5D");
         if (cultureName != null) cultureName.text = CulturePalette.CultureName(n);
         if (stateTag != null) stateTag.text = StateLabel(state);
@@ -242,6 +245,22 @@ public class MapaNiveles : MonoBehaviour
         if (enterButtonText != null) enterButtonText.text = (cursor.IsReplay ? "Rejugar nivel" : "Jugar nivel") + "  ·  Enter";
         if (enterButtonBack != null) enterButtonBack.color = accent;
         if (enterButtonText != null) enterButtonText.color = Ink;
+    }
+
+    // Ilustracion de la cultura recortada (centrada) a la proporcion de su recuadro; apagada si el nivel esta bloqueado.
+    void ApplyCultureArt(int level, LevelNodeState state)
+    {
+        if (cultureImage == null) return;
+        var tex = cultureArt != null && level - 1 < cultureArt.Length ? cultureArt[level - 1] : null;
+        cultureImage.texture = tex;
+        cultureImage.enabled = tex != null;
+        if (tex == null) return;
+        Rect box = cultureImage.rectTransform.rect;
+        float boxAspect = box.height > 1f ? box.width / box.height : 2.5f;
+        float texAspect = (float)tex.width / Mathf.Max(1, tex.height);
+        float w = Mathf.Min(1f, boxAspect / texAspect), h = Mathf.Min(1f, texAspect / boxAspect);
+        cultureImage.uvRect = new Rect((1f - w) * 0.5f, (1f - h) * 0.5f, w, h);
+        cultureImage.color = state == LevelNodeState.Bloqueado ? new Color(0.3f, 0.3f, 0.3f, 1f) : Color.white;
     }
 
     void PlaceRobot(bool snap)
