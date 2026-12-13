@@ -26,6 +26,34 @@ namespace Unit404.Integrante3.Tests
         }
 
         [UnityTest]
+        public IEnumerator Picada_SeAnunciaConUnaMarcaBajoElRobot()
+        {
+            yield return Cargar();
+            var jugador = GameObject.FindWithTag("Player");
+            jugador.GetComponent<Rigidbody>().isKinematic = true;
+            foreach (var c in jugador.GetComponentsInChildren<Collider>()) c.enabled = false;   // que la picada no lo saque de sitio
+            jugador.transform.position = new Vector3(140f, 0.5f, 0f);
+            var jefe = GameObject.FindWithTag("Jefe").GetComponent(Base);
+            Assert.LessOrEqual((float)jefe.GetType().GetField("velocidadPicada").GetValue(jefe), 10f, "la picada sigue igual de rápida");
+            Assert.GreaterOrEqual((float)jefe.GetType().GetField("anuncioPicada").GetValue(jefe), 0.7f, "el anuncio es demasiado corto para verlo");
+
+            GameObject marca = null;
+            for (float t = 0f; t < 25f && marca == null; t += Time.deltaTime) { marca = GameObject.Find("MarcaPicada"); yield return null; }
+            Assert.IsNotNull(marca, "Camazotz se lanzó en picada sin marcar a dónde");
+            yield return null;
+            Vector3 m = marca.transform.position, r = jugador.transform.position;
+            Assert.Less(Vector2.Distance(new Vector2(m.x, m.z), new Vector2(r.x, r.z)), 0.1f, "la marca no está bajo el robot");
+            Assert.Less(m.y, r.y, "la marca no está en el suelo");
+            var linea = marca.GetComponentsInChildren<LineRenderer>().First(l => l.name == "Linea");
+            Assert.Less(Vector3.Distance(linea.GetPosition(0), jefe.transform.position), 0.5f, "la línea no sale del jefe");
+
+            float vida = 0f;
+            while (marca != null && vida < 3f) { vida += Time.deltaTime; yield return null; }
+            Assert.IsTrue(marca == null, "la marca no desaparece");
+            Assert.GreaterOrEqual(vida, 0.5f, "la marca dura muy poco para verla");
+        }
+
+        [UnityTest]
         public IEnumerator Estalagmitas_DeRocaConVetasDeLava()
         {
             yield return Cargar();

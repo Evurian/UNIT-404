@@ -13,13 +13,14 @@ namespace Unit404.Integrante3.Jefes
     /// </summary>
     public class OndaEmpuje : MonoBehaviour
     {
-        public enum Tipo { Aviso, Onda, Flecha }
+        public enum Tipo { Aviso, Onda, Flecha, Marca }
 
         const int Segmentos = 64;
         public Tipo tipo;
         public float radio, duracion;
         public Color color;
         public Vector3 direccion;
+        public Transform objetivo, fuente;   // Marca: sigue al robot y une al jefe con él
 
         float t;
         LineRenderer borde, relleno;
@@ -37,6 +38,17 @@ namespace Unit404.Integrante3.Jefes
             var f = Crear("FlechaEmpuje", Tipo.Flecha, robot.position + Vector3.up * 1.2f, 1f, 0.6f, color, material, direccion);
             f.transform.SetParent(robot, true);    // va con el robot mientras sale despedido
             return f;
+        }
+
+        /// <summary>Marca de un ataque dirigido (la picada de Camazotz): un anillo en el suelo bajo el robot que se cierra
+        /// sobre él durante `segundos` y una línea desde el jefe, para ver quién va a atacar y a dónde aunque vuele alto.</summary>
+        public static OndaEmpuje Marca(Transform robot, Transform jefe, float segundos, Color color, Material material)
+        {
+            var m = Crear("MarcaPicada", Tipo.Marca, AlSuelo(robot.position), 2.4f, Mathf.Max(0.05f, segundos), color, material, Vector3.zero);
+            m.objetivo = robot; m.fuente = jefe;
+            m.relleno = Linea(m.transform, "Linea", material);
+            m.Dibujar(0f);
+            return m;
         }
 
         static OndaEmpuje Crear(string nombre, Tipo tipo, Vector3 pos, float radio, float duracion, Color color, Material material, Vector3 dir)
@@ -100,6 +112,21 @@ namespace Unit404.Integrante3.Jefes
                 case Tipo.Onda:
                     float r = RadioBorde;
                     Circulo(borde, c, Mathf.Max(0.05f, r), Mathf.Lerp(0.9f, 0.15f, k), Alfa(color, 1f - k));
+                    break;
+                case Tipo.Marca:
+                    if (objetivo != null) transform.position = AlSuelo(objetivo.position);
+                    c = transform.position;
+                    // se cierra sobre el robot y parpadea cada vez más deprisa; la línea baja del jefe hasta él
+                    float pulso = 0.6f + 0.4f * Mathf.Abs(Mathf.Sin(t * Mathf.Lerp(8f, 26f, k)));
+                    Circulo(borde, c, Mathf.Lerp(radio, 0.9f, k), Mathf.Lerp(0.18f, 0.3f, k), Alfa(color, pulso));
+                    if (relleno != null && fuente != null && objetivo != null)
+                    {
+                        relleno.loop = false;
+                        relleno.positionCount = 2;
+                        relleno.SetPositions(new[] { fuente.position, objetivo.position + Vector3.up * 0.8f });
+                        relleno.widthMultiplier = 0.06f;
+                        Colorear(relleno, Alfa(color, 0.35f + 0.4f * k));
+                    }
                     break;
                 case Tipo.Flecha:
                     // punta de flecha (V) que avanza hacia donde sale el robot y se desvanece

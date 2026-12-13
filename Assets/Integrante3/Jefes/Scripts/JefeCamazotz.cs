@@ -23,7 +23,10 @@ namespace Unit404.Integrante3.Jefes
         [Tooltip("Distancia al robot desde la que empieza la picada y a la que lo rodea al planear.")]
         public float distanciaPicada = 7.5f;
         public float velocidadVuelo = 5.5f;
-        public float velocidadPicada = 12f;
+        public float velocidadPicada = 10f;
+        [Tooltip("Segundos que anuncia la picada (se pliega y aparece la marca bajo el robot) antes de lanzarse.")]
+        public float anuncioPicada = 0.75f;
+        public Color colorMarca = new Color(1f, 0.25f, 0.15f, 0.95f);
         public float aturdidoTrasFallo = 3f;
         public Light luzArena;
         [Tooltip("Opacidad de la silueta en la fase 2 cuando no chilla ni está revelado.")]
@@ -257,7 +260,8 @@ namespace Unit404.Integrante3.Jefes
             Enderezar();
             MirarJugador();
             Animar("Picada");
-            yield return Flotar(0.45f);
+            if (jugador != null) OndaEmpuje.Marca(jugador, transform, anuncioPicada / Mathf.Max(0.01f, LocalTime.Scale(transform.position)), colorMarca, materialOnda);
+            yield return Flotar(anuncioPicada);
 
             // 3. baja en curva: en diagonal, rasante por donde está el robot y sigue hasta el suelo un poco más allá
             Vector3 p0 = transform.position, objetivo = PosJugador;
