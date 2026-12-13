@@ -41,6 +41,17 @@ namespace Unit404.Integrante3.Jefes
         [Tooltip("Alto de la forma real (fase 3) a escala 1 (se multiplica por la escala del jefe). El collider crece con ella.")]
         public float altoFormaReal = 6.5f;
         public float velocidadFase2 = 1.5f;
+        [Tooltip("Tamaño de sus ataques de tinta (proyectiles, géiseres, rocas y sus zonas) respecto al original.")]
+        public float tamanoAtaques = 1.35f;
+        [Header("Fase 3: tormenta de rayos")]
+        [Tooltip("Rayos por tanda: el primero cae donde está el robot, los demás a su alrededor.")]
+        public int rayosPorTanda = 3;
+        public int tandasRayos = 2;
+        [Tooltip("Segundos de aviso (anillo en el suelo) antes de que caiga cada rayo: tiempo para apartarse.")]
+        public float avisoRayo = 1.3f;
+        public float radioRayo = 1.8f;
+        /// <summary>Rayos que lleva lanzados (para los tests y el panel de revisión).</summary>
+        public int RayosLanzados { get; private set; }
         [Tooltip("Cuánto de la interfaz borra cada pulso de la forma real (0..1): 0,2 = cinco pulsos, dos piezas por pulso.")]
         public float pasoBorrado = 0.2f;
         /// <summary>Velocidad del rayo de humo de su forma de Tezcatlipoca (el de Tezcatlipoca va a 11).</summary>
@@ -55,7 +66,8 @@ namespace Unit404.Integrante3.Jefes
         // Color de cada guardián en sus ataques de tinta (brillo, gotas y manchas).
         static readonly Color ColorTiamat = new Color(0.15f, 0.5f, 0.95f), ColorApofis = new Color(0.35f, 0.85f, 0.15f),
             ColorTezcatlipoca = new Color(0.6f, 0.25f, 0.95f), ColorSupay = new Color(1f, 0.38f, 0.06f), ColorPagina = new Color(1f, 0.85f, 0.6f),
-            ColorCronos = new Color(0.95f, 0.78f, 0.35f), ColorNucleo = new Color(0.55f, 0.2f, 0.95f);
+            ColorCronos = new Color(0.95f, 0.78f, 0.35f), ColorNucleo = new Color(0.55f, 0.2f, 0.95f),
+            ColorRayo = new Color(0.75f, 0.45f, 1f);
         TintaAtaques efectos;
         CapsuleCollider cuerpo;
         float altoBase, radioBase;
@@ -175,7 +187,7 @@ namespace Unit404.Integrante3.Jefes
                 case "Tiamat":         // chorros de agua en línea
                     Animar("Ataque"); Animar("Chorro");
                     yield return Esperar(0.5f / r);
-                    for (int i = 0; i < 4; i++) { Vestir(Proyectil(boca, (PosJugador + Vector3.up * 0.5f - boca).normalized * 13f * r, 0.5f, Tinta), TintaAtaques.Tipo.Chorro, ColorTiamat); yield return Esperar(0.25f / r); }
+                    for (int i = 0; i < 4; i++) { Vestir(Proyectil(boca, (PosJugador + Vector3.up * 0.5f - boca).normalized * 13f * r, 0.5f * tamanoAtaques, Tinta), TintaAtaques.Tipo.Chorro, ColorTiamat); yield return Esperar(0.25f / r); }
                     break;
                 case "Apofis":         // veneno en arco
                     Animar("Ataque"); Animar("Veneno");
@@ -183,7 +195,7 @@ namespace Unit404.Integrante3.Jefes
                     for (int i = 0; i < 3; i++)
                     {
                         Vector3 obj = PosJugador + new Vector3(UnityEngine.Random.Range(-2f, 2f), 0f, UnityEngine.Random.Range(-2f, 2f));
-                        Vestir(Proyectil(boca, (obj - boca) / 1.1f - 0.5f * Physics.gravity * 1.1f, 0.6f, ColorApofis, true), TintaAtaques.Tipo.Veneno, ColorApofis);
+                        Vestir(Proyectil(boca, (obj - boca) / 1.1f - 0.5f * Physics.gravity * 1.1f, 0.6f * tamanoAtaques, ColorApofis, true), TintaAtaques.Tipo.Veneno, ColorApofis);
                         yield return Esperar(0.3f / r);
                     }
                     break;
@@ -228,7 +240,7 @@ namespace Unit404.Integrante3.Jefes
                     yield return Esperar(0.6f / r);
                     yield return VolverAlLibro(10f * r);
                     break;
-                case "Tezcatlipoca":   // rayos de humo: a 12 m/s (Tezcatlipoca va a 11) y sin acelerar en la fase 2
+                case "Tezcatlipoca":   // rayos de humo: a 12 m/s (Tezcatlipoca va a 11), sin acelerar en la fase 2 y finos (no crecen)
                     for (int i = 0; i < 3; i++)
                     {
                         MirarJugador(); Animar("RayoHumo");
@@ -244,8 +256,8 @@ namespace Unit404.Integrante3.Jefes
                     {
                         Vector3 p = i % 2 == 0 ? PosJugador : PuntoAlAzarEnArena();
                         p.y = SueloBajo(p);
-                        Peligro(p + Vector3.up * 0.05f, new Vector3(2.5f, 0.1f, 2.5f), 0.9f / r, 0.5f, new Color(1f, 0.35f, 0.05f));
-                        Vestir(Proyectil(p + Vector3.up * 12f, Vector3.down * 13f, 0.9f, ColorSupay), TintaAtaques.Tipo.Roca, ColorSupay);
+                        Peligro(p + Vector3.up * 0.05f, new Vector3(2.5f, 0.1f, 2.5f) * tamanoAtaques, 0.9f / r, 0.5f, new Color(1f, 0.35f, 0.05f));
+                        Vestir(Proyectil(p + Vector3.up * 12f, Vector3.down * 13f, 0.9f * tamanoAtaques, ColorSupay), TintaAtaques.Tipo.Roca, ColorSupay);
                         yield return Esperar(0.35f / r);
                     }
                     break;
@@ -262,8 +274,8 @@ namespace Unit404.Integrante3.Jefes
             MirarJugador();
             Animar("Golpe");                                         // golpea el Libro y la tinta brota bajo el robot
             Vector3 bajo = PosJugador; bajo.y = SueloBajo(bajo);
-            if (efectos != null) efectos.Geiser(bajo, 1.3f, 0.9f, 0.5f, ColorNucleo);
-            else Peligro(bajo + Vector3.up, new Vector3(2.6f, 2f, 2.6f), 0.9f, 0.5f, new Color(0.25f, 0.1f, 0.45f));
+            if (efectos != null) efectos.Geiser(bajo, 1.3f * tamanoAtaques, 0.9f, 0.5f, ColorNucleo);
+            else Peligro(bajo + Vector3.up, new Vector3(2.6f, 2f, 2.6f) * tamanoAtaques, 0.9f, 0.5f, new Color(0.25f, 0.1f, 0.45f));
             yield return Esperar(1.4f);
 
             Animar("Lanzar_Paginas");
@@ -272,12 +284,14 @@ namespace Unit404.Integrante3.Jefes
             {
                 float a = i * Mathf.PI * 2f / 10f;
                 Vector3 desde = transform.position + new Vector3(Mathf.Cos(a) * 2.2f, altoFormaReal * 0.55f, Mathf.Sin(a) * 2.2f) * Escala;   // del pecho
-                Vestir(Proyectil(desde, (PosJugador + Vector3.up - desde).normalized * 9f + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 3f, 0.45f, new Color(0.88f, 0.82f, 0.68f)),
+                Vestir(Proyectil(desde, (PosJugador + Vector3.up - desde).normalized * 9f + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 3f, 0.45f * tamanoAtaques, new Color(0.88f, 0.82f, 0.68f)),
                        TintaAtaques.Tipo.Pagina, ColorPagina);
             }
             yield return Esperar(1.2f);
 
             yield return Marea();
+
+            yield return Tormenta();
 
             Animar("Pulso");
             float pulso = Alcance(8f);
@@ -290,6 +304,36 @@ namespace Unit404.Integrante3.Jefes
             if (presencia != null) presencia.Expuesto(true);
             yield return VentanaDeCastigo(ventanaNucleo);          // el núcleo queda al descubierto tras el pulso
             if (presencia != null) presencia.Expuesto(false);
+        }
+
+        // Tormenta de rayos (como la lluvia de rocas de Supay): alza los brazos y en cada tanda caen rayos donde está el robot
+        // y a su alrededor. Cada uno se anuncia con un anillo en el suelo `avisoRayo` segundos: hay tiempo de apartarse.
+        IEnumerator Tormenta()
+        {
+            MirarJugador();
+            Animar("Lanzar_Paginas");
+            yield return Esperar(0.5f);
+            for (int tanda = 0; tanda < tandasRayos; tanda++)
+            {
+                Vector3 robot = PosJugador;
+                for (int i = 0; i < rayosPorTanda; i++)
+                {
+                    Vector3 p = robot;
+                    if (i > 0)
+                    {
+                        Vector2 o = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(3f, 5.5f);
+                        p = EnLaArena(robot + new Vector3(o.x, 0f, o.y));
+                    }
+                    p.y = robot.y + 6f;
+                    p.y = SueloBajo(p);
+                    float radioR = radioRayo * tamanoAtaques;
+                    RayosLanzados++;
+                    if (efectos != null) efectos.RayoDelCielo(p, radioR, avisoRayo, ColorRayo, materialOnda);
+                    else Peligro(p + Vector3.up * 1.5f, new Vector3(radioR * 2f, 3f, radioR * 2f), avisoRayo, 0.25f, ColorRayo);
+                    yield return Esperar(0.25f);
+                }
+                yield return Esperar(avisoRayo + 0.3f);
+            }
         }
 
         /// <summary>Ancho de la marea de tinta: toda la arena de lado a lado.</summary>

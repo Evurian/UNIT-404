@@ -27,6 +27,8 @@ namespace Unit404.Integrante3.Jefes
         public Material materialMancha;
         [Tooltip("Letras sueltas (atlas 8x8 de glifos) para la estela de las páginas.")]
         public Material materialLetras;
+        [Tooltip("Rayos que caen del cielo en la fase 3 (aditivo, sin textura); lo pone el constructor de niveles.")]
+        public Material materialRayo;
 
         public static readonly Color Tinta = new Color(0.03f, 0.025f, 0.05f, 0.9f);
 
@@ -97,6 +99,70 @@ namespace Unit404.Integrante3.Jefes
             Mancha(suelo, Vector3.up, radio * 1.1f, Color.Lerp(Tinta, color, 0.45f), true);
             StartCoroutine(Brotar(area.transform, suelo, radio, aviso, color));
             return area;
+        }
+
+        /// <summary>
+        /// Rayo de tinta que cae del cielo (fase 3 de El Olvido, como la lluvia de rocas de Supay): durante `aviso` segundos
+        /// un anillo en el suelo marca dónde caerá y se va llenando; luego cae el rayo y la zona golpea un instante.
+        /// </summary>
+        public AreaPeligro RayoDelCielo(Vector3 suelo, float radio, float aviso, Color color, Material materialAviso)
+        {
+            var area = AreaPeligro.Crear(suelo + Vector3.up * 1.5f, new Vector3(radio * 2f, 3f, radio * 2f), aviso, 0.25f, color);
+            area.name = "Rayo_Tinta";
+            area.GetComponent<Renderer>().enabled = false;                       // se ve el aviso y el rayo, no la caja
+            OndaEmpuje.Aviso(suelo, radio, aviso / Mathf.Max(0.01f, LocalTime.Scale(suelo)), color, materialAviso);
+            StartCoroutine(CaerRayo(suelo, radio, aviso, color));
+            return area;
+        }
+
+        System.Collections.IEnumerator CaerRayo(Vector3 suelo, float radio, float aviso, Color color)
+        {
+            for (float t = 0f; t < aviso; t += LocalTime.Delta(suelo)) yield return null;
+            var go = new GameObject("Rayo_Cielo");
+            go.transform.position = suelo;
+            var lineas = new LineRenderer[2];
+            for (int i = 0; i < lineas.Length; i++)
+            {
+                var l = new GameObject(i == 0 ? "Rayo" : "Rama").AddComponent<LineRenderer>();
+                l.transform.SetParent(go.transform, false);
+                l.useWorldSpace = true;
+                l.sharedMaterial = materialRayo != null ? materialRayo : materialBrillo;
+                l.positionCount = 14;
+                l.numCapVertices = 2;
+                l.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                lineas[i] = l;
+            }
+            Destello(go.transform, color, radio * 4f);
+            Estallido(go.transform, Color.Lerp(Tinta, color, 0.5f), materialTinta, 30, radio * 0.5f, 9f, 0.7f, 1.2f);
+            Charco(suelo + Vector3.up * 0.5f, radio * 0.9f, Color.Lerp(Tinta, color, 0.45f));
+            const float dura = 0.35f;
+            Vector3 cielo = suelo + Vector3.up * 24f + new Vector3(Random.Range(-3f, 3f), 0f, Random.Range(-3f, 3f));
+            for (float t = 0f; t < dura; t += Time.deltaTime)
+            {
+                float k = t / dura;
+                // quebrado y vuelve a quebrarse cada frame: chisporrotea; la rama sale de la mitad
+                Zigzag(lineas[0], cielo, suelo, 1.1f);
+                Vector3 medio = Vector3.Lerp(cielo, suelo, Random.Range(0.35f, 0.6f));
+                Zigzag(lineas[1], medio, medio + new Vector3(Random.Range(-4f, 4f), -Random.Range(3f, 6f), Random.Range(-4f, 4f)), 0.6f);
+                Color c = Color.Lerp(Color.white, color, 0.35f); c.a = (1f - k * k) * Random.Range(0.7f, 1f);
+                lineas[0].widthMultiplier = Mathf.Lerp(0.55f, 0.15f, k) * Mathf.Max(1f, radio / 1.8f);
+                lineas[1].widthMultiplier = lineas[0].widthMultiplier * 0.45f;
+                foreach (var l in lineas) { l.startColor = c; l.endColor = c; }
+                yield return null;
+            }
+            foreach (var l in lineas) l.enabled = false;
+            Destroy(go, 1.5f);
+        }
+
+        static void Zigzag(LineRenderer l, Vector3 a, Vector3 b, float salto)
+        {
+            int n = l.positionCount;
+            Vector3 d = b - a, lado = Vector3.Cross(d, Vector3.forward).normalized, otro = Vector3.Cross(d, lado).normalized;
+            for (int i = 0; i < n; i++)
+            {
+                float u = i / (n - 1f), s = (i == 0 || i == n - 1) ? 0f : salto;
+                l.SetPosition(i, a + d * u + lado * Random.Range(-s, s) + otro * Random.Range(-s, s));
+            }
         }
 
         System.Collections.IEnumerator Brotar(Transform area, Vector3 suelo, float radio, float aviso, Color color)

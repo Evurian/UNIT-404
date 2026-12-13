@@ -373,6 +373,7 @@ namespace Unit404.Integrante3.Herramientas
             efectos.materialRoca = MaterialRocaTinta();
             efectos.materialMancha = MaterialManchaTinta();
             efectos.materialLetras = MaterialParticulas(Jefes + "El_Olvido/Materiales/M_Olvido_Letras.mat", TexturaLetras(), false);
+            efectos.materialRayo = MaterialParticulas("Assets/Integrante3/Niveles/Materiales/M_Rayo_Tinta.mat", null, true);   // tormenta de la fase 3
             Tinta(olv.masa, 3f * EscalaOlvido, false, 1.4f);
             olv.formaReal = ModeloExtra(olv.transform, "FormaReal", "El_Olvido/Modelos/OLV_Forma.fbx", olv.altoFormaReal * EscalaOlvido);   // el doble que la masa (14 m)
             olv.animadorForma = Animador(olv.formaReal, "El_Olvido/Animacion/AC_Olvido_Forma.controller");
