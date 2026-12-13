@@ -88,6 +88,24 @@ namespace Unit404.Integrante3.Tests
             Assert.Less(cortinaSalida.max.x, x1 - 0.1f, nivel + ": la cortina de la salida pisa el muro");
         }
 
+        // La cámara atraviesa las paredes: por fuera de una cortina, esta se funde para dejar ver la pelea.
+        [UnityTest]
+        public IEnumerator ConLaCamaraFuera_LaCortinaSeFunde([ValueSource(nameof(Niveles))] string nivel)
+        {
+            yield return Cargar(nivel);
+            yield return EntrarEnPelea(nivel);
+            var cam = Camera.main;
+            foreach (var m in cam.GetComponents<MonoBehaviour>()) if (m.GetType().Name != "UniversalAdditionalCameraData") m.enabled = false;
+            var metodo = Tipo.GetMethod("AlfaCortina");
+            cam.transform.position = new Vector3(x0 - 3f, Suelo(x0 + 2f) + 4f, 0f);
+            yield return new WaitForSeconds(0.6f);
+            Assert.Less((float)metodo.Invoke(encierro, new object[] { 0 }), 0.5f, nivel + ": con la cámara fuera la cortina de la entrada tapa la pelea");
+            Assert.Greater((float)metodo.Invoke(encierro, new object[] { 1 }), 0.95f, nivel + ": la cortina de la salida no debe fundirse");
+            cam.transform.position = new Vector3(x0 + 6f, Suelo(x0 + 6f) + 4f, 0f);
+            yield return new WaitForSeconds(0.6f);
+            Assert.Greater((float)metodo.Invoke(encierro, new object[] { 0 }), 0.95f, nivel + ": con la cámara dentro la cortina no se ve");
+        }
+
         [UnityTest]
         public IEnumerator AlVencerAlJefe_SeAbre([ValueSource(nameof(Niveles))] string nivel)
         {

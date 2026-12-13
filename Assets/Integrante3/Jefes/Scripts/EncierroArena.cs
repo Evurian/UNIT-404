@@ -8,7 +8,8 @@ namespace Unit404.Integrante3.Jefes
     /// pelea, dos paredes (entrada y salida) impiden saltarse la pelea. Se cierran solo cuando el robot ya está bien dentro,
     /// para no empujarlo, y se abren si el jefe se reinicia (el robot murió) o cae derrotado.
     /// Una cortina dorada translúcida marca cada pared. Las paredes van en la capa Ignore Raycast: chocan con el robot, pero
-    /// la cámara 3D (que se acerca al chocar con un muro) no se pega a él cuando pelea junto a la entrada.
+    /// la cámara 3D (que se acerca al chocar con un muro) no se pega a él cuando pelea junto a la entrada. Cuando la cámara
+    /// queda por fuera de una cortina, esa cortina casi desaparece: se ve la pelea y no una pantalla amarilla.
     /// </summary>
     public class EncierroArena : MonoBehaviour
     {
@@ -19,6 +20,8 @@ namespace Unit404.Integrante3.Jefes
         public float altoCortina = 16f;
         [Tooltip("Ancho (Z) de la cortina; 0 = todo el ancho de la arena. En la caverna, el de la boca del camino.")]
         public float anchoCortina = 0f;
+        [Tooltip("Opacidad de la cortina cuando la cámara queda por fuera de ella (la de dentro usa la del material).")]
+        [Range(0f, 1f)] public float alfaConCamaraFuera = 0.03f;
 
         // Grosor de cada pared; el robot debe pasar este margen dentro de la arena para que se cierren.
         public const float Grosor = 2f, Margen = 1.5f;
@@ -28,6 +31,9 @@ namespace Unit404.Integrante3.Jefes
 
         GameObject paredes;
         Transform jugador;
+        readonly System.Collections.Generic.List<(Renderer r, float x, float haciaDentro, float alfa)> cortinas = new();
+        MaterialPropertyBlock bloque;
+        static readonly int ColorBase = Shader.PropertyToID("_BaseColor");
         float buscarJugador;
 
         public bool Cerrada => paredes != null && paredes.activeSelf;
@@ -83,7 +89,32 @@ namespace Unit404.Integrante3.Jefes
             r.sharedMaterial = materialBarrera;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
+            cortinas.Add((r, cortina.transform.position.x, haciaDentro, 1f));
         }
+
+        // La cámara pasa a través de las paredes: la cortina que queda entre ella y la pelea se funde (suave, sin saltos).
+        void LateUpdate()
+        {
+            if (!Cerrada || cortinas.Count == 0 || materialBarrera == null) return;
+            var cam = Camera.main;
+            if (cam == null) return;
+            bloque ??= new MaterialPropertyBlock();
+            Color c = materialBarrera.HasProperty(ColorBase) ? materialBarrera.GetColor(ColorBase) : materialBarrera.color;
+            float baseAlfa = Mathf.Max(0.0001f, c.a);
+            for (int i = 0; i < cortinas.Count; i++)
+            {
+                var k = cortinas[i];
+                bool fuera = (cam.transform.position.x - k.x) * k.haciaDentro < 0.3f;   // del lado de fuera (o casi pegada)
+                float meta = fuera ? Mathf.Clamp01(alfaConCamaraFuera / baseAlfa) : 1f;
+                k.alfa = Mathf.MoveTowards(k.alfa, meta, Time.deltaTime * 4f);
+                cortinas[i] = k;
+                bloque.SetColor(ColorBase, new Color(c.r, c.g, c.b, c.a * k.alfa));
+                k.r.SetPropertyBlock(bloque);
+            }
+        }
+
+        /// <summary>Opacidad relativa (0-1) de cada cortina: 1 = la del material. Para las pruebas.</summary>
+        public float AlfaCortina(int i) => i >= 0 && i < cortinas.Count ? cortinas[i].alfa : 1f;
 
         // El primer suelo (capa Entorno) de arriba abajo en esa X, saltando el techo de los límites y el de la caverna.
         static float Suelo(float x)
