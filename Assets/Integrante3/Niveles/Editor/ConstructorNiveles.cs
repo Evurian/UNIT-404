@@ -511,6 +511,10 @@ namespace Unit404.Integrante3.Herramientas
                 .OrderBy(g => g.distance).Select(g => (float?)g.point.y).FirstOrDefault() ?? 0f;
             puerta.position = new Vector3(ArenaInicioX + 2f, yPuerta + 1f, 0f);
             caida.arenaDoor = puerta;
+            // encierro: mientras el jefe pelea no se puede salir de la arena (como el PuertaArena del Integrante 2)
+            var encierro = new GameObject("EncierroArena").AddComponent<Unit404.Integrante3.Jefes.EncierroArena>();
+            encierro.jefe = GameObject.FindWithTag("Jefe").GetComponent<Unit404.Integrante3.Jefes.JefeBase>();
+            encierro.materialBarrera = MaterialBarrera();
             pausa.fallScreen = caida;
 
             CanvasGroup grupo = null;
@@ -2321,6 +2325,26 @@ namespace Unit404.Integrante3.Herramientas
             Vector3 q = Vector3.Cross(t, e1);
             float v = Vector3.Dot(d, q) * inv; if (v < 0f || u + v > 1f) return -1f;
             return Vector3.Dot(e2, q) * inv;
+        }
+
+        // Cortina del encierro de la arena: dorada y translúcida (el mismo tono que la del Integrante 2), sin luz ni sombras.
+        static Material MaterialBarrera()
+        {
+            const string carpeta = "Assets/Integrante3/Niveles/Materiales", ruta = carpeta + "/M_Barrera_Arena.mat";
+            if (!AssetDatabase.IsValidFolder(carpeta)) AssetDatabase.CreateFolder("Assets/Integrante3/Niveles", "Materiales");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Unlit")); AssetDatabase.CreateAsset(m, ruta); }
+            m.SetColor("_BaseColor", new Color(1f, 0.8f, 0.35f, 0.18f));
+            m.SetFloat("_Surface", 1f);                                   // transparente, mezcla alfa
+            m.SetFloat("_Blend", 0f);
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.SetFloat("_Cull", 0f);                                      // se ve desde los dos lados
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         // Brillo suave y redondo (aditivo) para los ojos: textura radial generada una vez.

@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-8718944377636470216
+--- !u!114 &-5498692308117130363
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -53,10 +53,10 @@ MonoBehaviour:
   m_Name: incas_dia
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.VolumeProfile
   components:
-  - {fileID: 4165469963112811180}
-  - {fileID: -8718944377636470216}
-  - {fileID: 5441480290810245735}
---- !u!114 &4165469963112811180
+  - {fileID: 2424664764871935992}
+  - {fileID: -5498692308117130363}
+  - {fileID: 3038178781971254379}
+--- !u!114 &2424664764871935992
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -106,7 +106,7 @@ MonoBehaviour:
   dirtIntensity:
     m_OverrideState: 1
     m_Value: 0
---- !u!114 &5441480290810245735
+--- !u!114 &3038178781971254379
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
