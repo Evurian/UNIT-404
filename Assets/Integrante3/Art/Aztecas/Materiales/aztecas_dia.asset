@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-7254590259607048380
+--- !u!114 &-8148874332879070060
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -41,10 +41,10 @@ MonoBehaviour:
   m_Name: aztecas_dia
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.VolumeProfile
   components:
-  - {fileID: 8960881679940119557}
-  - {fileID: 655031174197751928}
-  - {fileID: -7254590259607048380}
---- !u!114 &655031174197751928
+  - {fileID: 6531981567598171445}
+  - {fileID: 2833323834120801252}
+  - {fileID: -8148874332879070060}
+--- !u!114 &2833323834120801252
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -84,7 +84,7 @@ MonoBehaviour:
   maxNits:
     m_OverrideState: 1
     m_Value: 1000
---- !u!114 &8960881679940119557
+--- !u!114 &6531981567598171445
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}

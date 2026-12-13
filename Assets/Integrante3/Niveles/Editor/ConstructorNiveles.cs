@@ -457,6 +457,7 @@ namespace Unit404.Integrante3.Herramientas
             VidaAmbiente(nombre.Substring(nombre.IndexOf('_') + 1));
             DetallesSuelo(nombre.Substring(nombre.IndexOf('_') + 1));
             SombrasContacto();
+            ParedesTransparentes();
             Interfaz(nivel, nombre);
 
             System.IO.Directory.CreateDirectory(Carpeta);
@@ -877,8 +878,59 @@ namespace Unit404.Integrante3.Herramientas
             var go = new GameObject("Limites_" + nombre);
             go.transform.SetParent(padre, false);
             go.transform.position = (min + max) / 2f;
-            go.layer = Capa("Entorno");
+            go.layer = CapaIgnoreRaycast;   // frena al robot, pero no a la cámara 3D: un muro invisible no debe acercarla a él
             go.AddComponent<BoxCollider>().size = max - min;
+        }
+
+        const int CapaIgnoreRaycast = 2;
+        // Piezas de la caverna de Camazotz que se aclaran cuando tapan al robot (TransparenciaCamara) en vez de acercar la cámara.
+        static readonly string[] Transparentables = { "Muro_Caverna_", "Muro_Frente_Caverna_", "Techo_Caverna", "Estalactita_", "Estalagmita_" };
+
+        // Los muros de la caverna pasan a la capa que la cámara ignora (siguen frenando al robot) y se vuelven translúcidos
+        // al tapar al robot. Cada material opaco tiene un gemelo transparente guardado como asset.
+        static void ParedesTransparentes()
+        {
+            var nivel = GameObject.Find("Nivel");
+            if (nivel == null) return;
+            bool Es(string n) => Transparentables.Any(p => n.StartsWith(p) || n.StartsWith("Kit_" + p));
+            var piezas = new System.Collections.Generic.List<TransparenciaCamara.Pieza>();
+            var gemelos = new System.Collections.Generic.Dictionary<Material, Material>();
+            foreach (var t in nivel.GetComponentsInChildren<Transform>(true))
+            {
+                if (!Es(t.name)) continue;
+                if (t.GetComponent<Collider>() != null) t.gameObject.layer = CapaIgnoreRaycast;
+                var r = t.GetComponent<Renderer>();
+                if (r == null || !r.enabled || r is ParticleSystemRenderer) continue;
+                var opacos = r.sharedMaterials;
+                piezas.Add(new TransparenciaCamara.Pieza { render = r, opacos = opacos, transparentes = opacos.Select(m => Gemelo(m, gemelos)).ToArray() });
+            }
+            if (piezas.Count == 0) return;
+            var tc = new GameObject("TransparenciaCamara").AddComponent<TransparenciaCamara>();
+            tc.piezas = piezas.ToArray();
+        }
+
+        static Material Gemelo(Material opaco, System.Collections.Generic.Dictionary<Material, Material> hechos)
+        {
+            if (opaco == null) return null;
+            if (hechos.TryGetValue(opaco, out var hecho)) return hecho;
+            const string carpeta = "Assets/Integrante3/Niveles/Materiales/Transparentes";
+            if (!AssetDatabase.IsValidFolder("Assets/Integrante3/Niveles/Materiales")) AssetDatabase.CreateFolder("Assets/Integrante3/Niveles", "Materiales");
+            if (!AssetDatabase.IsValidFolder(carpeta)) AssetDatabase.CreateFolder("Assets/Integrante3/Niveles/Materiales", "Transparentes");
+            string nombre = AssetDatabase.Contains(opaco) ? opaco.name : "Bloque_" + ColorUtility.ToHtmlStringRGB(opaco.color);
+            string ruta = carpeta + "/" + nombre + "_T.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+            if (m == null) { m = new Material(opaco); AssetDatabase.CreateAsset(m, ruta); }
+            else m.CopyPropertiesFromMaterial(opaco);
+            m.SetFloat("_Surface", 1f);                                   // transparente, mezcla alfa
+            m.SetFloat("_Blend", 0f);
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(m);
+            hechos[opaco] = m;
+            return m;
         }
 
         // ======================= Arte: kits de Blender (skill unit404-niveles-blender) =======================
@@ -1951,6 +2003,14 @@ namespace Unit404.Integrante3.Herramientas
             return ps;
         }
 
+        // Anillos y flecha de los empujes de los jefes (OndaEmpuje): sin textura, el color lo dan los vértices de la línea.
+        static Material MaterialOnda()
+        {
+            const string carpeta = "Assets/Integrante3/Niveles/Materiales";
+            if (!AssetDatabase.IsValidFolder(carpeta)) AssetDatabase.CreateFolder("Assets/Integrante3/Niveles", "Materiales");
+            return MaterialParticulas(carpeta + "/M_Onda_Empuje.mat", null, false);
+        }
+
         static Material MaterialViento()
         {
             MaterialBrillo();   // genera la textura radial suave si falta
@@ -2760,6 +2820,7 @@ namespace Unit404.Integrante3.Herramientas
         {
             var j = go.AddComponent<T>();
             j.arenaInicioX = ArenaInicioX; j.arenaFinX = ArenaFinX; j.arenaMedioZ = ArenaFondo / 2f;
+            j.materialOnda = MaterialOnda();
             var anim = go.GetComponentInChildren<Animator>() ?? go.transform.Find("Modelo")?.gameObject.AddComponent<Animator>();
             if (anim != null)
             {
