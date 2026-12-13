@@ -1436,7 +1436,12 @@ namespace Unit404.Integrante3.Herramientas
             void Dentro(float ax, float az, float bx, float bz)
             {
                 if (bx - ax < 0.3f || bz - az < 0.3f) return;
-                if (!conMeseta) { Terreno(raiz, "Terreno_Dentro_" + (++n), new Vector3(ax, y, az), new Vector3(bx, y, bz), mt); return; }
+                if (!conMeseta)
+                {
+                    Terreno(raiz, "Terreno_Dentro_" + (++n), new Vector3(ax, y, az), new Vector3(bx, y, bz), mt);
+                    PeligroFuera(raiz, n, ax, az, bx, bz, y);
+                    return;
+                }
                 var bloque = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 bloque.name = "Meseta_" + (++n);
                 bloque.transform.SetParent(raiz, false);
@@ -1446,6 +1451,7 @@ namespace Unit404.Integrante3.Herramientas
                 bloque.transform.localScale = new Vector3(bx - ax, arriba - amb.suelo, bz - az);
                 bloque.GetComponent<MeshRenderer>().sharedMaterial = roca;
                 Terreno(raiz, "Meseta_Hierba_" + n, new Vector3(ax, amb.meseta + 0.1f, az), new Vector3(bx, amb.meseta + 0.1f, bz), hierba);
+                PeligroFuera(raiz, n, ax, az, bx, bz, amb.meseta + 0.1f);
             }
             var pozos = GameObject.Find("Nivel").GetComponentsInChildren<Collider>()
                 .Where(c => !c.isTrigger && c.bounds.max.y < (conMeseta ? amb.meseta : amb.suelo) - 0.1f).Select(c => c.bounds).ToList();
@@ -1603,6 +1609,61 @@ namespace Unit404.Integrante3.Herramientas
             go.GetComponent<ParticleSystemRenderer>().sharedMaterial = mat;
             go.SetActive(false);
             return go;
+        }
+
+        // El terreno a los lados del camino se atravesaba sin más. Ahora, bajo su superficie, una zona de daño por permanencia
+        // (tag Contaminacion, el contrato del Integrante 1): rozarlo no pasa nada, quedarse dentro quita vida. Solo donde hay
+        // ese terreno: la boca de los pozos (el cenote del glifo) y los abismos quedan libres. Capa Ignore Raycast: no tapa
+        // la vista de los Observadores ni frena la cámara.
+        static void PeligroFuera(Transform padre, int n, float ax, float az, float bx, float bz, float superficie)
+        {
+            const float encima = 0.3f, debajo = 2.5f, celda = 1f;
+            // nada donde el robot puede estar de pie a esa altura (el camino del Archivo va a ras del terreno, chinampas...):
+            // celdas de 1 m libres de suelos sólidos cuya cara de arriba quede dentro de la zona o justo encima
+            Physics.SyncTransforms();
+            var suelos = GameObject.Find("Nivel").GetComponentsInChildren<Collider>()
+                .Where(c => !c.isTrigger && c.bounds.max.y >= superficie - debajo && c.bounds.max.y <= superficie + encima + 0.5f)
+                .Select(c => c.bounds).ToArray();
+            int nx = Mathf.Max(1, Mathf.RoundToInt((bx - ax) / celda)), nz = Mathf.Max(1, Mathf.RoundToInt((bz - az) / celda));
+            float dx = (bx - ax) / nx, dz = (bz - az) / nz;
+            bool Libre(int i, int k)
+            {
+                float x0 = ax + i * dx, z0 = az + k * dz;
+                return !suelos.Any(b => b.max.x > x0 && b.min.x < x0 + dx && b.max.z > z0 && b.min.z < z0 + dz);
+            }
+            // tiras por filas, y filas iguales seguidas en un solo rectángulo
+            // fuera de Paisaje (que es sólo decorado, sin colliders): su propia raíz bajo el nivel
+            var nivel = GameObject.Find("Nivel").transform;
+            var raizPeligro = nivel.Find("PeligroFuera");
+            if (raizPeligro == null) { raizPeligro = new GameObject("PeligroFuera").transform; raizPeligro.SetParent(nivel, false); }
+            padre = raizPeligro;
+            var abiertos = new System.Collections.Generic.Dictionary<(int, int), int>();   // (i0, i1) -> fila donde empieza
+            int m = 0;
+            void Cerrar((int i0, int i1) tira, int k0, int k1)
+            {
+                var go = new GameObject("Peligro_Fuera_" + n + "_" + (++m)) { layer = CapaIgnoreRaycast };
+                go.transform.SetParent(padre, false);
+                float x0 = ax + tira.i0 * dx, x1 = ax + tira.i1 * dx, z0 = az + k0 * dz, z1 = az + k1 * dz;
+                go.transform.position = new Vector3((x0 + x1) / 2f, superficie + (encima - debajo) / 2f, (z0 + z1) / 2f);
+                PonerTag(go, "Contaminacion");
+                var caja = go.AddComponent<BoxCollider>();
+                caja.isTrigger = true;
+                caja.size = new Vector3(x1 - x0, encima + debajo, z1 - z0);
+            }
+            for (int k = 0; k <= nz; k++)
+            {
+                var fila = new System.Collections.Generic.HashSet<(int, int)>();
+                if (k < nz)
+                    for (int i = 0; i < nx;)
+                    {
+                        if (!Libre(i, k)) { i++; continue; }
+                        int i0 = i;
+                        while (i < nx && Libre(i, k)) i++;
+                        fila.Add((i0, i));
+                    }
+                foreach (var t in abiertos.Keys.Where(t => !fila.Contains(t)).ToList()) { Cerrar(t, abiertos[t], k); abiertos.Remove(t); }
+                foreach (var t in fila) if (!abiertos.ContainsKey(t)) abiertos[t] = k;
+            }
         }
 
         static void Terreno(Transform padre, string nombre, Vector3 min, Vector3 max, Material mat)
