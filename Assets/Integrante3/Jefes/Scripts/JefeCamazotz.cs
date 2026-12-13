@@ -274,8 +274,9 @@ namespace Unit404.Integrante3.Jefes
             {
                 // 4a. le dio: remonta en curva hacia delante, planeando con el impulso
                 Animar(TieneEstado("Planeo") ? "Planeo" : "Vuelo_Idle", 0.3f);
-                Vector3 r0 = transform.position, r1 = r0 + dir * 3f, r2 = r0 + dir * 5f;
-                r2.y = suelo + Random.Range(alturaMinima, alturaMaxima);
+                // sube enseguida (r1 ya a la altura final): pasa por encima del robot, no a través de él
+                Vector3 r0 = transform.position, r1 = r0 + dir * 3f, r2 = DentroDeArena(r0 + dir * 5f, 1f);
+                r2.y = r1.y = suelo + Random.Range(alturaMinima, alturaMaxima);
                 yield return Recorrer(t => Bezier(r0, r1, r2, t), LargoBezier(r0, r1, r2), velocidadVuelo * 1.4f);
             }
             else
