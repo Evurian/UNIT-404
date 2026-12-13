@@ -114,16 +114,21 @@ namespace Unit404.Integrante3.Herramientas
                 luz.color = new Color(1f, 0.78f, 0.55f);
             }
             float[] zs = { -5.5f, -1.5f, 2.5f, 6f, -3.5f, 0.5f, 4.5f, -6f, 1.5f, -2.5f };
+            // estalactitas y estalagmitas de roca volcánica con vetas de lava (EstalagmitasLava): irregulares y grandes,
+            // destacan en la oscuridad de la caverna
+            int entorno = Capa("Entorno");
             for (int i = 0; i < 10; i++)   // estalactitas por todo el techo, de varios largos (bien arriba: no tapan la cámara)
             {
-                float largo = i % 3 == 0 ? 4f : 3f;
-                Etiquetado(r, "Estalactita_" + (i + 1), "Obstaculo", PrimitiveType.Cube, new Vector3(125f + i * 3.4f, CuevaAlto - largo / 2f, zs[i] * CuevaFondo / 16f), new Vector3(0.8f, largo, 0.8f), false, Piedra);
+                float largo = 3.5f + (i * 7 % 5) * 0.5f, ancho = 1.3f + (i % 3) * 0.2f;
+                EstalagmitasLava.Crear(r, "Estalactita_" + (i + 1), new Vector3(125f + i * 3.4f, CuevaAlto, zs[i] * CuevaFondo / 16f), ancho, largo, true, i, "Obstaculo", entorno);
             }
-            for (int i = 0; i < 8; i++)   // estalagmitas junto a las paredes (la misma pieza girada)
+            // estalagmitas junto a las paredes, entre las grietas de los murciélagos (S: x 127, 139, 151; N: 130, 142, 154)
+            float[] xs = { 124.5f, 126f, 133f, 136f, 145f, 148f, 157f, 157.5f };
+            float[] altos = { 4f, 5f, 5.5f, 3.6f, 3.5f, 6f, 6.5f, 4.5f }, anchos = { 2f, 2.2f, 2.6f, 1.8f, 1.8f, 2.6f, 2.8f, 2.2f };
+            for (int i = 0; i < xs.Length; i++)
             {
-                float alto = 1.5f + (i % 3) * 0.6f, z = (i % 2 == 0 ? -1f : 1f) * (CuevaFondo / 2f - 1f - (i % 3) * 0.6f);
-                var e = Solido(r, "Estalagmita_" + (i + 1), 124f + i * 4.6f, alto / 2f, 0.8f, alto, Piedra, z, 0.8f);
-                e.transform.rotation = Quaternion.Euler(180f, 0f, 0f);
+                float z = (i % 2 == 0 ? -1f : 1f) * (CuevaFondo / 2f - 0.6f - anchos[i] * 0.45f);
+                EstalagmitasLava.Crear(r, "Estalagmita_" + (i + 1), new Vector3(xs[i], 0f, z), anchos[i], altos[i], false, i + 2, null, entorno);
             }
             Etiquetado(r, "Checkpoint_2", "Checkpoint", PrimitiveType.Cube, new Vector3(124f, 2f, 0f), new Vector3(1f, 4f, CuevaFondo), true);
             var cmz = Comportamiento<JefeCamazotz>(Jefe(r, "Camazotz", "Camazotz/Modelos/Camazotz.fbx", new Vector3(148f, 0f, 0f), 3f), "Camazotz/Animacion/AC_Camazotz.controller");
@@ -1518,6 +1523,36 @@ namespace Unit404.Integrante3.Herramientas
             a.ambienteNoche = Color.Lerp(new Color(0.03f, 0.03f, 0.04f), acento, 0.08f);
             a.brumaNoche = Color.Lerp(new Color(0.01f, 0.01f, 0.015f), acento, 0.06f);
             a.brumaNocheDensidad = 0.02f;
+
+            // la oscuridad que pide un jefe (Camazotz en su fase 2): postproceso propio y el suelo de la arena deja de brillar
+            if (cultura == "Mayas")
+            {
+                var osc = new GameObject("PostProceso_Oscuridad").AddComponent<UnityEngine.Rendering.Volume>();
+                osc.isGlobal = true; osc.weight = 0f; osc.priority = 2f; osc.sharedProfile = PerfilOscuridad(cultura);
+                a.volumenOscuridad = osc;
+                string losa = cultura.ToLowerInvariant() + "_arena_platform";
+                a.brilloSuelo = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
+                    .Where(r => r.sharedMaterial != null && r.sharedMaterial.name == losa && r.bounds.center.x > ArenaInicioX && r.bounds.center.x < ArenaFinX).ToArray();
+            }
+        }
+
+        // Caverna apagada: mucha menos exposición, algo desaturada y con la viñeta cerrada. Lo que brilla (ojos, vetas de lava,
+        // brasas) sigue viéndose gracias al bloom de la noche.
+        static UnityEngine.Rendering.VolumeProfile PerfilOscuridad(string cultura)
+        {
+            string ruta = Arte + cultura + "/Materiales/" + cultura.ToLowerInvariant() + "_oscuridad.asset";
+            AssetDatabase.DeleteAsset(ruta);
+            var p = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>();
+            AssetDatabase.CreateAsset(p, ruta);
+            var color = p.Add<UnityEngine.Rendering.Universal.ColorAdjustments>(true);
+            color.postExposure.Override(-1.4f);
+            color.saturation.Override(-10f);   // la lava y los ojos siguen siendo rojos
+            var vin = p.Add<UnityEngine.Rendering.Universal.Vignette>(true);
+            vin.intensity.Override(0.55f);
+            vin.smoothness.Override(0.5f);
+            foreach (var c in p.components) AssetDatabase.AddObjectToAsset(c, p);
+            EditorUtility.SetDirty(p);
+            return p;
         }
 
         static UnityEngine.Rendering.VolumeProfile Perfil(string cultura, bool deNoche)
