@@ -15,7 +15,7 @@ Jefes 1 a 4 (Tiamat, Apofis, Cronos, Chiyou), Observadores y enemigos de los niv
 | Observadores (campo de visión) y barra de anomalía | `Scripts/Observador/Observador.cs`, `ObservadorVisual.cs`, `Anomalia.cs` | 5.4 |
 | Enemigos humanos (lanceros, arqueros, sacerdotes) | `Scripts/Enemigos/EnemigoHumano.cs` | 5.5, 7.2 |
 | Ritual de invocación y criaturas | `Scripts/Ritual/Ritual.cs`, `RitualSacerdote.cs`, `CriaturaInvocada.cs` | 4, 5.4 |
-| Retrato animado de Ada en el HUD | `Scripts/Ada/RetratoAda.cs`, `AnimacionAda.cs`, `Resources/Ada/` | 6 |
+| Retrato animado y voz de Ada | `Scripts/Ada/RetratoAda.cs`, `AnimacionAda.cs`, `VozAda.cs`, `Resources/Ada/` | 6 |
 | Escena de prueba y HUD de prueba | `Scenes/Test_Integrante2.unity`, `Scripts/Prueba/HudPruebaIntegrante2.cs` | — |
 
 Prefabs en `Prefabs/` (`Tiamat`, `Apofis`, `Cronos`, `Chiyou`, proyectiles, olas, columnas, antorcha) y `Prefabs/Observadores/` (un personaje por tipo, en versión hombre y mujer). Modelos en `Modelos/<Jefe>/` y `Modelos/Observadores/`.
@@ -106,6 +106,8 @@ Golpes al jugador: los proyectiles y las estocadas usan triggers con tag `Enemig
   - Cuando cambia el texto `PanelAda/Mensaje` (lo pone `LevelNarrator` con `HudExtrasView.SetAdaMessage`): te mira, asiente al ritmo de la frase, mueve la boca según las vocales, da un pequeño salto y se enciende el aura. La frase dura entre 1,6 y 7 s según su largo; también dice la que ya está al empezar el nivel.
   - Usa `Time.unscaledDeltaTime`: sigue animada con el juego en pausa.
 - Si falta el atlas, se muestra el retrato fijo `Resources/Ada/ada_retrato.png`.
+- **Voz:** las 43 frases de Ada del juego (inicio, pistas y fin de los niveles 1-4, cinemáticas de los 8 niveles, introducción) tienen audio en `Resources/Ada/Voz/` con su índice `indice.txt`. `VozAda` se crea sola, dura toda la partida y vigila los textos TextMeshPro de cada escena: cuando uno pasa a una frase que empieza con "Ada:" y tiene audio, la dice (también en pausa). Con voz, la boca y el aura del retrato siguen el volumen del audio. `VozAda.Volumen` ajusta su volumen.
+  - La clave es el texto sin "Ada:", sin etiquetas y en minúsculas. **Si se cambia el texto de una frase hay que regenerar su audio**; `VozAdaTests.CadaFraseDeAdaDelJuego_TieneSuVoz` avisa cuál falta. Mientras tanto, esa frase se muestra igual, sin voz.
 
 ## 8. Cómo integrar o regenerar los niveles 1-4
 
@@ -131,6 +133,7 @@ Las pruebas que entran en Play fijan el paso de tiempo a 1/60 s (`TiempoDePrueba
 | Tiamat | Procedural, con partes de un modelo de mujer descargado gratis (licencia por confirmar) |
 | Cronos | Base generada con IA y barda de hoplita procedural |
 | Chiyou | Cabeza, manos y pies generados con IA (Tripo); cuerpo de una escultura descargada (licencia por confirmar); hacha "Fantasy Axe" de TurboSquid (gratis) |
+| Voz de Ada | Sintetizada con Piper TTS (programa libre, sin conexión), voz `es_ES-sharvard-medium`, hablante F, entrenada con el corpus Sharvard (Aubanel et al., Universidad de Edimburgo, CC BY 3.0: hay que citarlo), con un filtro propio (brillo, coro y sala) |
 | Ada (retrato del HUD) | Cara del mismo modelo de mujer descargado que Tiamat (licencia por confirmar), con retoques propios por código en Blender (piel con grietas de kintsugi, ojos ámbar, pelo plateado, túnica, diadema, anillo de glifos) |
 | Observadores y enemigos | Cuerpos de TurboSquid 1425443 "FreeM&F" (Royalty Free, permite juegos; falta confirmar que no sea de uso "Editorial") con vestuario procedural por cultura |
 

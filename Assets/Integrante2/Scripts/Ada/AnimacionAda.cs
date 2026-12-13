@@ -10,8 +10,9 @@ using UnityEngine.UI;
 //   se balancea (movimiento continuo, sin cambiar de cuadro). Parpadea al azar y cada 6-12 s echa un vistazo
 //   a UNIT-404 en la pantalla (o a otro lado) y vuelve a mirarte.
 // - Cuando habla (cambia el texto "Mensaje" del panel, que pone LevelNarrator con SetAdaMessage): te mira,
-//   asiente al ritmo de la frase, mueve la boca segun las vocales, da un pequeno salto y se enciende un aura
-//   ambar detras de ella.
+//   asiente al ritmo de la frase, mueve la boca, da un pequeno salto y se enciende un aura ambar detras de
+//   ella. Si la frase tiene voz (VozAda), la boca y el aura siguen el volumen del audio y dura lo que dura el
+//   audio; si no, la boca sigue las vocales del texto.
 // No toca el codigo ni el prefab del HUD: solo lee el texto del panel.
 [RequireComponent(typeof(RawImage))]
 public class AnimacionAda : MonoBehaviour
@@ -127,6 +128,7 @@ public class AnimacionAda : MonoBehaviour
 
     float tiempo, yaw, pitch, velYaw, velPitch;
     string frase = "";
+    VozAda.Frase voz;
     float hablaTotal, hablaResta, salto;
     float proximoParpadeo = 2f, parpadeo = -1f;
     float proximoVistazo = 6f, vistazo;
@@ -140,6 +142,7 @@ public class AnimacionAda : MonoBehaviour
     public Vector2 Desplazamiento => rt != null ? rt.anchoredPosition : Vector2.zero;
     public float AlfaBrillo => brillo != null ? brillo.color.a : 0f;
     public TMP_Text Mensaje => mensaje;
+    public bool ConVoz => voz != null;
 
     void Awake()
     {
@@ -219,7 +222,8 @@ public class AnimacionAda : MonoBehaviour
     public void Hablar(string texto)
     {
         frase = Pronunciado(texto);
-        hablaTotal = hablaResta = DuracionHabla(texto);
+        voz = VozAda.Buscar(texto);
+        hablaTotal = hablaResta = voz != null ? voz.Duracion + 0.15f : DuracionHabla(texto);
         salto = 1f;
         vistazo = 0f;
     }
@@ -280,8 +284,16 @@ public class AnimacionAda : MonoBehaviour
         }
         else if (Hablando)
         {
-            int letra = (int)(hablado * LetrasPorSegundo);
-            e = letra < frase.Length ? BocaPara(frase[letra]) : Estado.Abierta;
+            if (voz != null)
+            {
+                float n = voz.Nivel(hablado);
+                e = n > 0.62f ? Estado.BocaB : n > 0.25f ? Estado.BocaA : Estado.Abierta;
+            }
+            else
+            {
+                int letra = (int)(hablado * LetrasPorSegundo);
+                e = letra < frase.Length ? BocaPara(frase[letra]) : Estado.Abierta;
+            }
         }
 
         EstadoActual = e;
@@ -309,7 +321,9 @@ public class AnimacionAda : MonoBehaviour
         transform.localScale = new Vector3(escala, escala, 1f);
         if (brillo != null)
         {
-            float a = Hablando ? 0.38f + 0.14f * Mathf.Sin(tiempo * 7f) : 0.10f + 0.05f * Mathf.Sin(tiempo * 1.6f);
+            float a = !Hablando ? 0.10f + 0.05f * Mathf.Sin(tiempo * 1.6f)
+                    : voz != null ? 0.28f + 0.3f * voz.Nivel(hablaTotal - hablaResta)
+                    : 0.38f + 0.14f * Mathf.Sin(tiempo * 7f);
             a = Mathf.Clamp01(a + 0.5f * salto);
             brillo.color = new Color(ColorBrillo.r, ColorBrillo.g, ColorBrillo.b, a);
         }
