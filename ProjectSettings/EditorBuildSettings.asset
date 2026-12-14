@@ -12,6 +12,9 @@ EditorBuildSettings:
     path: Assets/Integrante4/Scenes/Carga.unity
     guid: 4fc89fe02ebcfbfc493e72d56d267e40
   - enabled: 1
+    path: Assets/Integrante1/Scenes/Mapa.unity
+    guid: bf6c80ff7901e644682e515c07d5ebf9
+  - enabled: 1
     path: Assets/Integrante4/Scenes/Introduccion.unity
     guid: 3682c145fd2dcf251934ddac7791b306
   - enabled: 1

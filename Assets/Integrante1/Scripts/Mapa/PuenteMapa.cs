@@ -8,8 +8,7 @@ using UnityEngine.UI;
 //  - "Continuar" en Inicio abre el Mapa en lugar del siguiente nivel.
 //  - Un nivel rejugado desde el Mapa vuelve al Mapa al pulsar Continuar en su resumen (sin transicion de cultura).
 //  - Jugar un nivel por primera vez sigue la historia como siempre.
-// Todo queda inactivo mientras "Mapa" no este en la lista de escenas del build: hasta que el grupo lo apruebe,
-// el juego se comporta exactamente como antes.
+// "Mapa" forma parte del build (SceneFlow.BuildOrder); si se quitara de la lista, todo esto queda inactivo.
 public static class PuenteMapa
 {
     public const string MapScene = "Mapa";
@@ -28,6 +27,13 @@ public static class PuenteMapa
         ReplayLevel = 0;
         SceneManager.sceneLoaded -= OnSceneLoaded;
         SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    // La primera escena del juego (Inicio) no siempre pasa por sceneLoaded: se conecta tambien aqui.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void FirstScene()
+    {
+        if (MapAvailable && SceneManager.GetActiveScene().name == SceneFlow.Start) RouteContinueToMap();
     }
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -65,8 +71,11 @@ public static class PuenteMapa
         // Se apagan las llamadas puestas en el inspector (StartMenu.Continue) y se abre el Mapa.
         for (int i = 0; i < button.onClick.GetPersistentEventCount(); i++)
             button.onClick.SetPersistentListenerState(i, UnityEventCallState.Off);
-        button.onClick.AddListener(() => SceneLoader.Go(MapScene));
+        button.onClick.RemoveListener(OpenMap);     // una sola vez aunque se llame dos veces
+        button.onClick.AddListener(OpenMap);
     }
+
+    static void OpenMap() => SceneLoader.Go(MapScene);
 
     static void ReturnToMapAfterLevel()
     {

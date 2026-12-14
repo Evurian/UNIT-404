@@ -8,6 +8,7 @@ namespace Unit404.Integrante4.Core
     {
         public const string Start = "Inicio";
         public const string Loading = "Carga";
+        public const string Map = "Mapa";       // selector de niveles del Integrante 1 (lo abre "Continuar")
 
         // Story order; the last scene returns to Start. A culture transition plays before every level (T34, T44).
         public static readonly string[] Story =
@@ -24,7 +25,7 @@ namespace Unit404.Integrante4.Core
             "Despedida", "Creditos", "Cierre",
         };
 
-        // Build list: Start first (it opens the game), then the loading scene, then the story.
+        // Build list: Start first (it opens the game), then the loading scene, the level map and the story.
         public static readonly string[] BuildOrder = BuildList();
 
         public static string Next(string current)
@@ -49,10 +50,11 @@ namespace Unit404.Integrante4.Core
 
         static string[] BuildList()
         {
-            var list = new string[Story.Length + 1];
+            var list = new string[Story.Length + 2];
             list[0] = Start;
             list[1] = Loading;
-            Array.Copy(Story, 1, list, 2, Story.Length - 1);
+            list[2] = Map;
+            Array.Copy(Story, 1, list, 3, Story.Length - 1);
             return list;
         }
     }

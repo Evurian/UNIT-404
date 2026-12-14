@@ -4,9 +4,8 @@ using UnityEngine;
 
 // Fase 4: activa o quita la escena Mapa en la lista de escenas del build.
 // Con Mapa activo, PuenteMapa conecta "Continuar" y las rejugadas con el Mapa; sin el, el juego queda como antes.
-// Ojo: el test de Integrante 4 BuildSettings_StartAtInicioAndHoldEveryFlowSceneInOrder exige que la lista activa
-// sea exactamente SceneFlow.BuildOrder, y su menu "Conectar escenas" vuelve a desactivar Mapa. Hasta que el grupo
-// acuerde anadir Mapa a SceneFlow, esto sirve para probar el flujo y se puede quitar con el segundo menu.
+// Mapa ya esta en SceneFlow.BuildOrder, asi que "Conectar escenas" (Integrante 4) lo deja activado. Quitarlo con
+// el segundo menu sirve solo para probar el juego sin el (la prueba BuildSettings_... fallaria mientras tanto).
 public static class MapaEnBuild
 {
     [MenuItem("UNIT-404/Mapa: activar en el build")]
