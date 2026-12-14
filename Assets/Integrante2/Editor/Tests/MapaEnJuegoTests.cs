@@ -44,17 +44,36 @@ public class MapaEnJuegoTests
     }
 
     [UnityTest]
-    public IEnumerator LaIntroduccion_DePartidaNueva_TerminaEnElMapa()
+    public IEnumerator LaCamara_SeDeslizaHastaLosNivelesBloqueados()
     {
-        EditorSceneManager.OpenScene("Assets/Integrante4/Scenes/Inicio.unity");
+        UnityEditor.SessionState.SetInt("respaldo.nivel", PlayerPrefs.GetInt(Clave, -1));
+        PlayerPrefs.SetInt(Clave, 1);
+        EditorSceneManager.OpenScene("Assets/Integrante1/Scenes/Mapa.unity");
         yield return new EnterPlayMode();
-        SceneManager.LoadScene("Introduccion");      // como llega desde "Jugar": cargada durante el juego
-        yield return null;
-        yield return null;
-        var historia = Object.FindFirstObjectByType<StoryScene>();
-        Assert.IsNotNull(historia);
-        Assert.AreEqual(SceneFlow.Map, historia.nextScene);
+        TiempoDePrueba.Fijar();
+        for (int i = 0; i < 420; i++) yield return null;     // deja terminar la animacion de desbloqueo
+
+        var mapa = Object.FindFirstObjectByType<MapaNiveles>();
+        int robot = mapa.Selected;
+        float antes = Camera.main.transform.position.x;
+        for (int i = 0; i < 12; i++) mapa.Move(+1);
+        for (int i = 0; i < 300; i++) yield return null;
+        Assert.AreEqual(robot, mapa.Selected, "el robot no entra en niveles bloqueados");
+        Assert.AreEqual(8, mapa.Watching, "la camara llega al ultimo nivel");
+        Assert.Greater(Camera.main.transform.position.x, antes + 10f, "la camara se deslizo");
+
+        string carpeta = System.Environment.GetEnvironmentVariable("U404_CAPTURA");
+        if (!string.IsNullOrEmpty(carpeta)) Foto(Path.Combine(carpeta, "mapa_bloqueados.png"));
+
+        for (int i = 0; i < 8 - robot; i++) mapa.Move(-1);
+        Assert.AreEqual(robot, mapa.Watching, "A devuelve la camara al robot");
+        Assert.AreEqual(robot, mapa.Selected);
+
+        TiempoDePrueba.Soltar();
         yield return new ExitPlayMode();
+        int guardado = UnityEditor.SessionState.GetInt("respaldo.nivel", -1);
+        if (guardado < 0) PlayerPrefs.DeleteKey(Clave); else PlayerPrefs.SetInt(Clave, guardado);
+        PlayerPrefs.Save();
     }
 
     // La vista de la camara del mapa con todos sus paneles encima, a 1920 x 1080.

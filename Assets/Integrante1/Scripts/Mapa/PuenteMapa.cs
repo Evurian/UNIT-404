@@ -7,7 +7,6 @@ using UnityEngine.UI;
 // Fase 4 del selector de niveles: conecta el Mapa con el flujo de Integrante 4 sin modificar sus archivos.
 //  - "Continuar" en Inicio abre el Mapa en lugar del siguiente nivel.
 //  - Un nivel rejugado desde el Mapa vuelve al Mapa al pulsar Continuar en su resumen (sin transicion de cultura).
-//  - "Jugar" (partida nueva) muestra la introduccion y despues el Mapa, con solo el nivel 1 abierto.
 //  - Jugar un nivel por primera vez sigue la historia como siempre.
 // "Mapa" forma parte del build (SceneFlow.BuildOrder); si se quitara de la lista, todo esto queda inactivo.
 public static class PuenteMapa
@@ -44,7 +43,6 @@ public static class PuenteMapa
         if (!MapAvailable) return;
 
         if (scene.name == SceneFlow.Start) RouteContinueToMap();
-        else if (scene.name == Intro) RouteIntroToMap();
         else if (ReplayLevel > 0 && IsReplayScene(scene.name, ReplayLevel)) ReturnToMapAfterLevel();
     }
 
@@ -78,15 +76,6 @@ public static class PuenteMapa
     }
 
     static void OpenMap() => SceneLoader.Go(MapScene);
-
-    const string Intro = "Introduccion";
-
-    // La introduccion termina en el Mapa; desde alli Enter lleva a la transicion y al nivel 1.
-    static void RouteIntroToMap()
-    {
-        var story = Object.FindFirstObjectByType<StoryScene>();
-        if (story != null) story.nextScene = MapScene;
-    }
 
     static void ReturnToMapAfterLevel()
     {
