@@ -2996,12 +2996,18 @@ namespace Unit404.Integrante3.Herramientas
             t.escalaLetras = escalaLetras;
         }
 
+        // Curva de dificultad (de Tiamat a El Olvido): estos jefes solo reciben el 30 % del dano fuera de su ventana
+        // de castigo, asi que aguantan cerca del doble de lo que dice su vida.
+        static float VidaDe<T>() => typeof(T) == typeof(JefeCamazotz) ? 45f : typeof(T) == typeof(JefeTezcatlipoca) ? 48f
+                                  : typeof(T) == typeof(JefeSupay) ? 52f : 68f;
+
         // Pone el comportamiento del jefe, su controlador de animación y los límites de la arena.
         static T Comportamiento<T>(GameObject go, string controlador) where T : Unit404.Integrante3.Jefes.JefeBase
         {
             var j = go.AddComponent<T>();
             j.arenaInicioX = ArenaInicioX; j.arenaFinX = ArenaFinX; j.arenaMedioZ = ArenaFondo / 2f;
             j.materialOnda = MaterialOnda();
+            j.vidaMaxima = VidaDe<T>();
             var anim = go.GetComponentInChildren<Animator>() ?? go.transform.Find("Modelo")?.gameObject.AddComponent<Animator>();
             if (anim != null)
             {

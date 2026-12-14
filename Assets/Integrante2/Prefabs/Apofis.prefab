@@ -20170,7 +20170,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Apofis
   nombreJefe: Apofis
-  vidaMaxima: 70
+  vidaMaxima: 52
   fases:
   - nombre: 'Fase 1: ondas, mordida y veneno'
     empiezaConVida: 1

@@ -180,7 +180,7 @@ public class Apofis : JefeBase
     public void Configurar()
     {
         nombreJefe = "Apofis";
-        vidaMaxima = 70f;
+        vidaMaxima = 52f;
         pausaAlActivarse = 1.5f;
         tiempoCambioDeFase = 2f;
         inmunidadTrasAturdir = 1f;

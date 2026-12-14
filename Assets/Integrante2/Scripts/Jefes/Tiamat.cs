@@ -36,7 +36,7 @@ public class Tiamat : JefeBase
     public void Configurar()
     {
         nombreJefe = "Tiamat";
-        vidaMaxima = 60f;
+        vidaMaxima = 40f;
         pausaAlActivarse = 1.5f;
         tiempoCambioDeFase = 2f;
         colorExpuesto = new Color(0.3f, 0.9f, 1f);
@@ -50,7 +50,7 @@ public class Tiamat : JefeBase
 
         var chorro = gameObject.AddComponent<AtaqueProyectil>();
         chorro.nombre = "Chorro de agua";
-        chorro.tiempoAnuncio = 0.8f;
+        chorro.tiempoAnuncio = 1f;
         chorro.colorAnuncio = new Color(0.4f, 0.8f, 1f);
         chorro.ventanaCastigo = 2f;                 // apoya la cabeza en el borde
         chorro.velocidad = 14f;
@@ -64,7 +64,7 @@ public class Tiamat : JefeBase
 
         var coletazo = gameObject.AddComponent<AtaqueBarrido>();
         coletazo.nombre = "Coletazo";
-        coletazo.tiempoAnuncio = 1.2f;              // levanta la cola
+        coletazo.tiempoAnuncio = 1.4f;              // levanta la cola
         coletazo.colorAnuncio = new Color(1f, 0.85f, 0.2f);
         coletazo.ventanaCastigo = 0.5f;
         coletazo.alcance = 35f;
@@ -91,9 +91,9 @@ public class Tiamat : JefeBase
         fases = new[]
         {
             new FaseJefe { nombre = "Fase 1: chorros y coletazo", empiezaConVida = 1f,
-                           ataques = new AtaqueBase[] { chorro, coletazo }, pausaEntreAtaques = 1.2f },
+                           ataques = new AtaqueBase[] { chorro, coletazo }, pausaEntreAtaques = 1.5f },
             new FaseJefe { nombre = "Fase 2: esferas desde el borde", empiezaConVida = 0.5f,
-                           ataques = new AtaqueBase[] { esferas, chorro, coletazo }, pausaEntreAtaques = 0.8f },
+                           ataques = new AtaqueBase[] { esferas, chorro, coletazo }, pausaEntreAtaques = 1.1f },
         };
     }
 

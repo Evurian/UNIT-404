@@ -97,7 +97,7 @@ public class BarraVidaJefeTests
         yield return Esperar(() => barra.Jefe.Estado != EstadoJefe.Inactivo, 2f);
         yield return Cuadros(2);
 
-        barra.Jefe.TakeDamage(6f);                      // 6 de 60
+        barra.Jefe.TakeDamage(barra.Jefe.vidaMaxima * 0.1f);
         yield return Cuadros(2);
         Assert.AreEqual(0.9f, barra.FraccionMostrada, 0.001f, "la vida baja al momento");
         Assert.Greater(barra.FraccionRastro, 0.95f, "la franja clara se queda un momento");
@@ -177,7 +177,7 @@ public class BarraVidaJefeTests
         Assert.AreEqual("Fase 1", barra.TextoFase, "fase como en los niveles 5-8");
         Assert.AreEqual(1f, vista.fill.fillAmount, 0.001f);
 
-        barra.Jefe.TakeDamage(6f);                      // 6 de 60
+        barra.Jefe.TakeDamage(barra.Jefe.vidaMaxima * 0.1f);
         yield return Cuadros(2);
         Assert.AreEqual(0.9f, vista.fill.fillAmount, 0.001f, "la vida baja en la barra comun");
 

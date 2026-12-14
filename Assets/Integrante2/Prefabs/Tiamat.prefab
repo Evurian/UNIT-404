@@ -5041,14 +5041,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Tiamat
   nombreJefe: Tiamat
-  vidaMaxima: 60
+  vidaMaxima: 40
   fases:
   - nombre: 'Fase 1: chorros y coletazo'
     empiezaConVida: 1
     ataques:
     - {fileID: 6186069657597153857}
     - {fileID: 6796310780422059478}
-    pausaEntreAtaques: 1.2
+    pausaEntreAtaques: 1.5
     ordenAleatorio: 0
   - nombre: 'Fase 2: esferas desde el borde'
     empiezaConVida: 0.5
@@ -5056,7 +5056,7 @@ MonoBehaviour:
     - {fileID: 7303847872285153409}
     - {fileID: 6186069657597153857}
     - {fileID: 6796310780422059478}
-    pausaEntreAtaques: 0.8
+    pausaEntreAtaques: 1.1
     ordenAleatorio: 0
   empezarAlIniciar: 0
   soloRecibeDanoEnCastigo: 0
@@ -5091,7 +5091,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AtaqueProyectil
   nombre: Chorro de agua
-  tiempoAnuncio: 0.8
+  tiempoAnuncio: 1
   colorAnuncio: {r: 0.4, g: 0.8, b: 1, a: 1}
   sonidoAnuncio: {fileID: 0}
   arma: {fileID: 0}
@@ -5126,7 +5126,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AtaqueBarrido
   nombre: Coletazo
-  tiempoAnuncio: 1.2
+  tiempoAnuncio: 1.4
   colorAnuncio: {r: 1, g: 0.85, b: 0.2, a: 1}
   sonidoAnuncio: {fileID: 0}
   arma: {fileID: 0}
