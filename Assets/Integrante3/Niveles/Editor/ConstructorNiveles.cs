@@ -1533,6 +1533,10 @@ namespace Unit404.Integrante3.Herramientas
             a.solDia = sol.color; a.solDiaIntensidad = sol.intensity;
             a.contraluzDia = contra.color; a.contraluzDiaIntensidad = contra.intensity;
             a.ambienteDia = RenderSettings.ambientLight; a.brumaDia = RenderSettings.fogColor; a.brumaDiaDensidad = RenderSettings.fogDensity;
+            var sonoro = a.gameObject.AddComponent<AmbienteSonoro>();
+            sonoro.ambiente = a;
+            sonoro.recorrido = AssetDatabase.LoadAssetAtPath<AudioClip>(AudioAmbiente + AmbienteDe(cultura) + ".wav");
+            sonoro.arena = AssetDatabase.LoadAssetAtPath<AudioClip>(AudioAmbiente + "amb_arena_jefe.wav");
             a.solNoche = Color.Lerp(new Color(0.5f, 0.55f, 0.75f), acento, 0.15f);
             a.contraluzNoche = acento;
             a.contraluzNocheIntensidad = 1.6f;
@@ -2926,6 +2930,7 @@ namespace Unit404.Integrante3.Herramientas
             go.layer = Capa("Jefe");
             var col = go.AddComponent<CapsuleCollider>();
             col.height = alto; col.radius = alto * 0.25f; col.center = Vector3.up * alto / 2f;
+            PonerSonidosJefe(go);
 
             var modelo = AssetDatabase.LoadAssetAtPath<GameObject>(Jefes + fbx);
             if (modelo == null) { Debug.LogWarning("Jefe sin modelo: " + fbx); return go; }
@@ -2939,6 +2944,27 @@ namespace Unit404.Integrante3.Herramientas
             inst.transform.position += Vector3.up * (pies.y - (b.min.y - pies.y) * s - pies.y);
             return go;
         }
+
+        public const string AudioJefes = "Assets/Integrante3/Audio/Jefes";
+        public const string AudioAmbiente = "Assets/Integrante3/Audio/Ambiente/";
+
+        // Sonidos de los jefes (Audio/Jefes, generados con Audio/Herramientas~/generar_sonidos.py): cada jefe lleva todos,
+        // porque El Olvido usa también los de los otros guardianes en sus formas.
+        static void PonerSonidosJefe(GameObject jefe)
+        {
+            jefe.AddComponent<AudioSource>().playOnAwake = false;
+            var s = jefe.AddComponent<Unit404.Integrante3.Jefes.SonidosJefe>();
+            s.clips = AssetDatabase.FindAssets("t:AudioClip", new[] { AudioJefes })
+                .Select(g => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g)))
+                .Where(c => c != null).OrderBy(c => c.name).ToArray();
+            if (s.clips.Length == 0) Debug.LogWarning("Sin sonidos de jefe en " + AudioJefes + " (ejecuta generar_sonidos.py)");
+        }
+
+        // Bucle de ambiente del recorrido de cada cultura (el de la arena es el mismo en los cuatro).
+        public static string AmbienteDe(string cultura) => cultura switch
+        {
+            "Mayas" => "amb_5_mayas", "Aztecas" => "amb_6_aztecas", "Incas" => "amb_7_incas", _ => "amb_8_archivo",
+        };
 
         // Segundo modelo dentro del mismo jefe (el jaguar de Tezcatlipoca, las formas de El Olvido), con los pies en el suelo.
         static GameObject ModeloExtra(Transform jefe, string nombre, string fbx, float alto)

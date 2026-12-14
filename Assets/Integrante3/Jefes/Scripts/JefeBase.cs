@@ -98,6 +98,7 @@ namespace Unit404.Integrante3.Jefes
             if (!Activo && EnArena(jugador.position))
             {
                 Activo = true;
+                Sonar("jefe_aparece");
                 combate = StartCoroutine(Combate());
             }
             // Un jefe que no vuela vuelve al suelo si se ha quedado en el aire (p. ej. aturdido a mitad de un salto).
@@ -161,10 +162,12 @@ namespace Unit404.Integrante3.Jefes
             Vida = Mathf.Max(0f, Vida - cantidad);
             OnVidaCambiada?.Invoke(Vida, vidaMaxima);
             if (Vida <= 0f) { StartCoroutine(Morir()); return; }
+            Sonar("jefe_dano", Vulnerable ? 1f : 0.6f);
             int nueva = FaseSegunVida(Vida, vidaMaxima);
             if (nueva > Fase)
             {
                 Fase = nueva;
+                Sonar("jefe_cambio_fase");
                 OnFaseCambiada?.Invoke(Fase);
                 AlCambiarFase(Fase);
             }
@@ -192,6 +195,7 @@ namespace Unit404.Integrante3.Jefes
             Vulnerable = false;
             if (combate != null) StopCoroutine(combate);
             AlMorir();
+            Sonar("jefe_muerte");
             Animar("Muerte");
             GameEvents.RaiseBossDefeated();
             yield return Esperar(3f);
@@ -233,6 +237,7 @@ namespace Unit404.Integrante3.Jefes
         protected IEnumerator VentanaDeCastigo(float segundos, string estado = null)
         {
             if (estado != null) Animar(estado);
+            if (estado == "Aturdido") Sonar("jefe_aturdido");
             Vulnerable = true;
             yield return Esperar(segundos);
             Vulnerable = false;
@@ -348,7 +353,27 @@ namespace Unit404.Integrante3.Jefes
 
         /// <summary>Aviso de un empuje: anillo en el suelo con el alcance que se llena durante `segundos` (la carga).</summary>
         protected void AvisoEmpuje(Vector3 centro, float radio, float segundos)
-            => OndaEmpuje.Aviso(centro, radio, segundos / Mathf.Max(0.01f, LocalTime.Scale(centro)), colorOnda, materialOnda);
+        {
+            OndaEmpuje.Aviso(centro, radio, segundos / Mathf.Max(0.01f, LocalTime.Scale(centro)), colorOnda, materialOnda);
+            Sonar("jefe_aviso", 0.7f);
+        }
+
+        SonidosJefe sonidos;
+        bool sonidosBuscados;
+
+        /// <summary>Reproduce un sonido de Audio/Jefes por su nombre (si el jefe tiene SonidosJefe; si no, nada).</summary>
+        protected void Sonar(string nombre, float volumen = 1f, float retardo = 0f)
+        {
+            if (!sonidosBuscados) { sonidos = GetComponent<SonidosJefe>(); sonidosBuscados = true; }
+            if (sonidos != null) sonidos.Reproducir(nombre, volumen, retardo);
+        }
+
+        /// <summary>Enciende un bucle de Audio/Jefes (null lo apaga con fundido).</summary>
+        protected void SonarBucle(string nombre, float volumen = 1f)
+        {
+            if (!sonidosBuscados) { sonidos = GetComponent<SonidosJefe>(); sonidosBuscados = true; }
+            if (sonidos != null) sonidos.Bucle(nombre, volumen);
+        }
 
         /// <summary>Peligro del escenario: marca la zona `aviso` segundos y luego la vuelve dañina `duracion` segundos.</summary>
         protected AreaPeligro Peligro(Vector3 centro, Vector3 tamano, float aviso, float duracion, Color color)

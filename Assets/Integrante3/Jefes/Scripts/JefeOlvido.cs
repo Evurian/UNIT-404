@@ -140,6 +140,7 @@ namespace Unit404.Integrante3.Jefes
             Mostrar(f.modelo, f.animador, f.prefijo);
             var tinta = f.modelo.GetComponent<TintaOlvido>();
             if (tinta != null) tinta.Formar(0.6f);
+            Sonar("olvido_tinta_ola", 0.6f);                     // la tinta toma la forma del guardián
             Animar("Reposo"); Animar("Idle");                      // los estados que el controlador no tiene se ignoran
             yield return Esperar(0.6f);
         }
@@ -148,6 +149,7 @@ namespace Unit404.Integrante3.Jefes
         {
             if (actual != masa) { yield return Derretir(actual); Mostrar(masa, animadorMasa, "OLV_Masa_"); }
             Animar("Abrir");
+            Sonar("olvido_latido");
             yield return VentanaDeCastigo(ventanaNucleo);
             Animar("Hundirse");
             yield return Esperar(0.5f);
@@ -158,7 +160,7 @@ namespace Unit404.Integrante3.Jefes
         {
             if (modelo == null || modelo == masa) yield break;
             var tinta = modelo.GetComponent<TintaOlvido>();
-            if (tinta != null) { tinta.Derretir(0.6f); yield return Esperar(0.6f); }
+            if (tinta != null) { Sonar("olvido_borrado", 0.5f); tinta.Derretir(0.6f); yield return Esperar(0.6f); }
         }
 
         void Mostrar(GameObject modelo, Animator anim, string pref)
@@ -181,16 +183,19 @@ namespace Unit404.Integrante3.Jefes
         IEnumerator AtaqueDe(string guardian, float r)
         {
             MirarJugador();
+            Sonar("olvido_grito", 0.8f);
             Vector3 boca = transform.position + Vector3.up * 1.8f * Escala;
             switch (guardian)
             {
                 case "Tiamat":         // chorros de agua en línea
                     Animar("Ataque"); Animar("Chorro");
                     yield return Esperar(0.5f / r);
+                    Sonar("olvido_geiser", 0.7f);
                     for (int i = 0; i < 4; i++) { Vestir(Proyectil(boca, (PosJugador + Vector3.up * 0.5f - boca).normalized * 13f * r, 0.5f * tamanoAtaques, Tinta), TintaAtaques.Tipo.Chorro, ColorTiamat); yield return Esperar(0.25f / r); }
                     break;
                 case "Apofis":         // veneno en arco
                     Animar("Ataque"); Animar("Veneno");
+                    Sonar("supay_amaru");                                   // siseo de serpiente
                     yield return Esperar(0.5f / r);
                     for (int i = 0; i < 3; i++)
                     {
@@ -206,6 +211,7 @@ namespace Unit404.Integrante3.Jefes
                     if (hacia.sqrMagnitude < 0.01f) hacia = transform.forward;
                     Vector3 salida = transform.position + hacia.normalized * 1.5f * Escala;
                     salida.y = SueloBajo(salida);
+                    Sonar("olvido_tinta_ola");
                     if (efectos != null)
                         efectos.Ola(salida, hacia, Mathf.Min(arenaMedioZ * 2f, 14f), Mathf.Clamp(hacia.magnitude + 8f, 12f, 30f), 10f * r, ColorCronos);
                     else
@@ -221,6 +227,7 @@ namespace Unit404.Integrante3.Jefes
                         Vector3 robot = PosJugador; robot.y = transform.position.y;
                         Vector3 golpe = EnLaArena(Vector3.MoveTowards(transform.position, robot, 7f));   // la arena entera, no solo el Libro
                         golpe.y = SueloBajo(golpe);
+                        Sonar("tezca_garras");
                         yield return CargaAerea(golpe, 11f * r);
                     }
                     yield return Esperar(0.3f / r);
@@ -230,10 +237,12 @@ namespace Unit404.Integrante3.Jefes
                     Animar("Picada");
                     yield return CargaAerea(transform.position + Vector3.up * 3f * Escala, 8f * r);
                     yield return Esperar(0.4f / r);
+                    Sonar("camazotz_picada");
                     Vector3 picada = EnLaArena(PosJugador);
                     picada.y = SueloBajo(picada);
                     yield return CargaAerea(picada, 15f * r);
                     Animar("Chillido");
+                    Sonar("camazotz_chillido");
                     AvisoEmpuje(transform.position, Alcance(9f), 0.35f / r);
                     yield return Esperar(0.35f / r);
                     Empujar(transform.position, Alcance(9f), 12f);
@@ -245,6 +254,7 @@ namespace Unit404.Integrante3.Jefes
                     {
                         MirarJugador(); Animar("RayoHumo");
                         yield return Esperar(0.5f / r);
+                        Sonar("tezca_rayo_humo");
                         Vestir(Proyectil(boca, (PosJugador + Vector3.up * 0.5f - boca).normalized * VelocidadRayoTezcatlipoca, 0.4f, ColorTezcatlipoca), TintaAtaques.Tipo.Humo, ColorTezcatlipoca);
                         yield return Esperar(0.35f / r);
                     }
@@ -258,6 +268,7 @@ namespace Unit404.Integrante3.Jefes
                         p.y = SueloBajo(p);
                         Peligro(p + Vector3.up * 0.05f, new Vector3(2.5f, 0.1f, 2.5f) * tamanoAtaques, 0.9f / r, 0.5f, new Color(1f, 0.35f, 0.05f));
                         Vestir(Proyectil(p + Vector3.up * 12f, Vector3.down * 13f, 0.9f * tamanoAtaques, ColorSupay), TintaAtaques.Tipo.Roca, ColorSupay);
+                        Sonar("supay_roca", 0.8f, 12f / 13f);
                         yield return Esperar(0.35f / r);
                     }
                     break;
@@ -273,13 +284,16 @@ namespace Unit404.Integrante3.Jefes
             if (actual != formaReal || centro.magnitude > 0.5f) yield return VolverAlCentro();
             MirarJugador();
             Animar("Golpe");                                         // golpea el Libro y la tinta brota bajo el robot
+            Sonar("olvido_grito");
             Vector3 bajo = PosJugador; bajo.y = SueloBajo(bajo);
+            Sonar("olvido_geiser");
             if (efectos != null) efectos.Geiser(bajo, 1.3f * tamanoAtaques, 0.9f, 0.5f, ColorNucleo);
             else Peligro(bajo + Vector3.up, new Vector3(2.6f, 2f, 2.6f) * tamanoAtaques, 0.9f, 0.5f, new Color(0.25f, 0.1f, 0.45f));
             yield return Esperar(1.4f);
 
             Animar("Lanzar_Paginas");
             yield return Esperar(0.6f);
+            Sonar("olvido_paginas");
             for (int i = 0; i < 10; i++)
             {
                 float a = i * Mathf.PI * 2f / 10f;
@@ -294,9 +308,12 @@ namespace Unit404.Integrante3.Jefes
             yield return Tormenta();
 
             Animar("Pulso");
+            Sonar("olvido_rugido", 0.9f);
             float pulso = Alcance(8f);
             AvisoEmpuje(transform.position, pulso, 0.8f);
             yield return Esperar(0.8f);
+            Sonar("olvido_latido");
+            Sonar("olvido_borrado", 1f, 0.15f);                         // la interfaz se borra
             borrado = Mathf.Min(1f, borrado + pasoBorrado);   // BorradoInterfaz quita las piezas de una en una
             OnBorrarInterfaz?.Invoke(borrado);
             if (presencia != null) presencia.Pulso();
@@ -312,6 +329,7 @@ namespace Unit404.Integrante3.Jefes
         {
             MirarJugador();
             Animar("Lanzar_Paginas");
+            Sonar("olvido_grito");                                   // alza los brazos y llama a la tormenta
             yield return Esperar(0.5f);
             for (int tanda = 0; tanda < tandasRayos; tanda++)
             {
@@ -328,6 +346,7 @@ namespace Unit404.Integrante3.Jefes
                     p.y = SueloBajo(p);
                     float radioR = radioRayo * tamanoAtaques;
                     RayosLanzados++;
+                    Sonar("olvido_rayo", i == 0 ? 1f : 0.6f, avisoRayo);   // suena cuando cae, tras el aviso
                     if (efectos != null) efectos.RayoDelCielo(p, radioR, avisoRayo, ColorRayo, materialOnda);
                     else Peligro(p + Vector3.up * 1.5f, new Vector3(radioR * 2f, 3f, radioR * 2f), avisoRayo, 0.25f, ColorRayo);
                     yield return Esperar(0.25f);
@@ -353,6 +372,7 @@ namespace Unit404.Integrante3.Jefes
                 Vector3 desde = new Vector3(transform.position.x + lado * 2.5f, 0f, 0f);
                 desde.y = SueloBajo(desde + Vector3.up * 10f);
                 float alcance = Mathf.Abs(borde - desde.x);
+                Sonar(i == 0 ? "olvido_marea" : "olvido_tinta_ola");
                 if (efectos != null) efectos.Ola(desde, Vector3.right * lado, AnchoMarea, alcance, 7.5f, ColorNucleo);
                 else Peligro(desde + Vector3.right * lado * alcance / 2f, new Vector3(alcance, 1f, AnchoMarea), 0.8f, 0.6f, ColorNucleo);
                 yield return Esperar(1.3f);
@@ -414,6 +434,9 @@ namespace Unit404.Integrante3.Jefes
             transform.SetPositionAndRotation(posicionInicial, rotacionInicial);
             Mostrar(formaReal, animadorForma, "OLV_Forma_");
             Animar("Reposo");
+            Sonar("olvido_rugido");                                  // surge la forma real
+            SonarBucle("olvido_presencia", 0.7f);                  // y mientras está, respira y late
+            Sonar("olvido_latido", 1f, SubidaFormaReal);
             AlejarCamara(true);                                      // la forma real es enorme: la cámara se aleja un poco
             var t = formaReal.GetComponent<TintaOlvido>();
             if (t != null) { t.Fijar(1f); t.Formar(SubidaFormaReal); }
@@ -431,8 +454,13 @@ namespace Unit404.Integrante3.Jefes
 
         const float SubidaFormaReal = 1.6f;
 
+        protected override void AlCambiarFase(int fase) => Sonar("olvido_rugido", 0.8f);
+
+        protected override IEnumerator AlEmpezar() { Sonar("olvido_rugido"); yield break; }
+
         void Restaurar()
         {
+            SonarBucle(null);
             indice = 0;
             hundido = false;
             if (formaReal != null) formaReal.transform.localPosition = baseFormaReal;
@@ -450,6 +478,7 @@ namespace Unit404.Integrante3.Jefes
 
         protected override void AlMorir()
         {
+            SonarBucle(null);
             borrado = 0f;
             OnBorrarInterfaz?.Invoke(0f);                          // al vencerlo la interfaz vuelve
             AlejarCamara(false);

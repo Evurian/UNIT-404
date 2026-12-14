@@ -70,6 +70,7 @@ namespace Unit404.Integrante3.Jefes
             MirarJugador();
             Animar("Embestida");
             yield return Esperar(0.5f);                              // anuncio: baja la cabeza
+            Sonar("supay_embestida");
             Vector3 dir = new Vector3(PosJugador.x - transform.position.x, 0f, PosJugador.z - transform.position.z).normalized;
             yield return Carga(DentroDeArena(transform.position + dir * 10f), 11f);
             Animar("Reposo");
@@ -89,6 +90,7 @@ namespace Unit404.Integrante3.Jefes
                 Vector3 v = (objetivo - desde) / t - 0.5f * Physics.gravity * t;   // tiro parabólico que llega en t segundos
                 var bola = Proyectil(desde, v, 0.7f, Fuego, true);
                 if (fuego != null) fuego.BolaDeFuego(bola.transform, 0.7f);
+                Sonar("supay_bola_fuego", 0.8f);
                 yield return Esperar(0.35f);
             }
         }
@@ -104,12 +106,14 @@ namespace Unit404.Integrante3.Jefes
             if (lado == 0f) lado = 1f;
             Empujar(transform.position, alcance, 12f, new Vector3(0f, 0.25f, lado));    // hacia el borde: el abismo
             if (fuego != null) fuego.Rafaga(new Vector3(0f, 0f, lado), alcance);
+            Sonar("supay_rafaga");
             yield return Esperar(0.6f);
         }
 
         IEnumerator Hundimiento()
         {
             Animar("Coletazo");
+            Sonar("supay_temblor");
             float x = Random.value < 0.5f ? arenaInicioX + 10f : arenaFinX - 10f;
             Peligro(new Vector3(x, suelo + 0.1f, 0f), new Vector3(14f, 0.3f, arenaMedioZ * 2f), 1.5f, 4f, new Color(0.6f, 0.15f, 0.05f));
             if (fuego != null) fuego.Brasas(new Vector3(x, suelo + 0.1f, 0f), new Vector3(14f, 0.3f, arenaMedioZ * 2f), 5.5f);
@@ -126,6 +130,7 @@ namespace Unit404.Integrante3.Jefes
                 Peligro(p + Vector3.up * 0.05f, new Vector3(2.5f, 0.1f, 2.5f), 1f, 0.6f, Fuego);
                 var roca = Proyectil(p + Vector3.up * 14f, Vector3.down * 13f, 1f, Fuego);
                 if (fuego != null) fuego.RocaArdiente(roca.transform, 1f);
+                Sonar("supay_roca", 0.8f, 14f / 13f);                   // cae 14 m a 13 m/s: suena al llegar al suelo
                 yield return Esperar(0.4f);
             }
         }
@@ -144,6 +149,7 @@ namespace Unit404.Integrante3.Jefes
                 var amaru = Instantiate(prefabAmaru).GetComponent<AmaruSupay>();
                 amaru.velocidad = 2.6f + fase * 0.4f;
                 amaru.Emerger(p, PosJugador - p);
+                Sonar("supay_amaru", 0.8f, i * 0.15f);
             }
             Tocado(true);
             yield return VentanaDeCastigo(exposicion, "Reposo");    // el tocado brilla: expuesto
@@ -159,6 +165,7 @@ namespace Unit404.Integrante3.Jefes
         IEnumerator Crecer()
         {
             if (fuego != null) fuego.Estallido(duracionCrecer);
+            Sonar("supay_crecer");
             Vector3 desde = transform.localScale, hasta = escalaInicial * escalaFase3;
             for (float t = 0f; t < duracionCrecer; t += Time.deltaTime)
             {
