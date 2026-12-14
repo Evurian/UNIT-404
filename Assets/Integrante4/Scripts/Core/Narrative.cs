@@ -88,10 +88,10 @@ namespace Unit404.Integrante4.Core
         public static readonly string[] Credits =
         {
             "UNIT-404",
-            "Integrante 1 — Jugador, eventos y sistemas base",
-            "Integrante 2 — Jefes y combate",
-            "Integrante 3 — Niveles 5 a 8",
-            "Integrante 4 — Niveles 1 a 4, interfaz y audio",
+            "Edysson Darwin Quispe Marca\n<size=70%>Integrante 1 — Jugador, chips e integración</size>",
+            "Victor Gonzalo Maldonado Vilca\n<size=70%>Integrante 2 — Jefes 1 a 4, enemigos y rituales</size>",
+            "Benjamin Mamani Cespedes\n<size=70%>Integrante 3 — Jefes y niveles 5 a 8</size>",
+            "Victor Narciso Mamani Anahua\n<size=70%>Integrante 4 — Niveles 1 a 4, interfaz, pantallas y audio</size>",
         };
 
         public static readonly string[] Farewell =
