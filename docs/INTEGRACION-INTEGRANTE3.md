@@ -106,8 +106,8 @@ Las cuatro arenas (x 120-160) miden 16 m de ancho (`ArenaFondo`), el doble que e
 
 | Jefe | Carpeta | Clips |
 |---|---|---|
-| Camazotz | `Jefes/Camazotz` | Reposo, Vuelo_Idle, Aturdido, Planeo, Giro_Izq, Giro_Der (bucle); Picada, Chillido, Invocar |
-| Tezcatlipoca | `Jefes/Tezcatlipoca` | Guerrero: Reposo, Recarga (bucle); RayoHumo, Garras, ColocarEspejo, Transformacion. Jaguar: Reposo, Correr (bucle); Embestida, Zarpazo |
+| Camazotz | `Jefes/Camazotz` | Reposo, Vuelo_Idle, Aturdido, Planeo, Giro_Izq, Giro_Der (bucle); Picada, Chillido, Invocar, Muerte |
+| Tezcatlipoca | `Jefes/Tezcatlipoca` | Guerrero: Reposo, Recarga (bucle); RayoHumo, Garras, ColocarEspejo, Transformacion, Muerte. Jaguar: Reposo, Correr (bucle); Embestida, Zarpazo, Muerte |
 | Supay | `Jefes/Supay` | Reposo, Caminar (bucle); Embestida, Golpe, Coletazo, Llamarada, Dano, Muerte |
 | El Olvido | `Jefes/El_Olvido` | Masa: Reposo (bucle), Abrir, Ataque, Dano, Hundirse, Surgir. Forma real: Reposo (bucle), Golpe, Lanzar_Paginas, Pulso, Dano, Muerte |
 
@@ -182,3 +182,21 @@ El GDD pide para el Archivo "fragmentos de cada escenario anterior, a medio borr
 
 Cada fragmento flota entero por encima de las estanterías (sin taparlas) sobre una isla de roca arrancada (`Eco_Base_<cultura>`, malla generada) con el color de la tierra de su cultura y siete trozos sueltos que caen (`Eco_Trozo_*`), con el mismo shader en modo roca (`_Vetas`) para que también se borren por los bordes. Materiales `eco_base_*.mat`; sin colliders ni sombras. Los fragmentos no se inclinan y la tapa de la isla es la planta real del suelo de la tira (la franja más ancha de sus 4 m más bajos), así que calza con él. La segunda fila de estanterías del Archivo se hunde 6 m (`ArchivoMidBaja`) para que los ecos se vean desde el camino.
 
+## 7. Sonido de los niveles 5-8
+
+Todo el audio de los niveles 5-8 es propio y está sintetizado por código, como el de los Integrantes 1 y 4. No hay grabaciones.
+
+- **Generador:** `Assets/Integrante3/Audio/Herramientas~/generar_sonidos.py` (Python con numpy y scipy). Combina ondas, ruido filtrado, envolventes, distorsión, reducción de bits, eco y reverberación. Escribe los WAV (44,1 kHz, 16 bits, mono) en `Audio/Jefes/` y `Audio/Ambiente/`, junto con `Audio/INDICE.md` y `Herramientas~/escuchar.html`, que sirve para oírlos todos en el navegador. Para regenerar uno: `python generar_sonidos.py <nombre>`. Cada sonido tiene su propia semilla, así que los demás no cambian.
+- **Jefes:**
+  - `SonidosJefe` (en `Jefes/Scripts`) reproduce un clip por su nombre.
+  - El constructor se lo pone a cada jefe con todos los clips de `Audio/Jefes`, porque El Olvido también usa los de los otros guardianes.
+  - Desde el código del jefe se llama `JefeBase.Sonar("nombre", volumen, retardo)`.
+  - Los sonidos comunes son aparecer, daño, cambio de fase, aturdido, aviso de empuje y muerte. Cada ataque tiene además el suyo.
+  - Los bucles continuos, como la presencia de la forma real de El Olvido, usan `JefeBase.SonarBucle`.
+- **Ambiente:**
+  - `AmbienteSonoro` (en `Niveles/Scripts`) va en el objeto `AmbienteArena` y tiene dos bucles de 12 s: uno para el recorrido de cada cultura y otro para la tensión de la arena.
+  - Pasa de uno a otro con la noche de la arena (`AmbienteArena.Noche`). Al vencer al jefe vuelve el bucle del recorrido.
+- **Tests:**
+  - `SonidosTests`: cada nombre que piden los scripts existe, y cada jefe y cada nivel tienen sus sonidos.
+  - `MuerteJefesTests` (PlayMode): los jefes se quedan en su pose de muerte, y Camazotz cae del aire.
+  - `VibracionCamazotzTests` (PlayMode): Camazotz no cambia de rumbo ni de alabeo de un fotograma a otro.
