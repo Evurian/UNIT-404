@@ -49,10 +49,8 @@ namespace Unit404.Integrante3
                 material.color = colorPiedra;
                 material.SetFloat("_Smoothness", 0.1f);
             }
-            var roca = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Destroy(roca.GetComponent<Collider>());
+            var roca = Disenos.Roca(p.transform, 0.5f, colorPiedra, 6).gameObject;   // facetada, no una bola lisa
             roca.name = "Piedra";
-            roca.transform.SetParent(p.transform, false);
             roca.transform.localScale = new Vector3(tamano, tamano * 0.8f, tamano * 0.9f);
             roca.transform.localRotation = Random.rotation;
             var r = roca.GetComponent<Renderer>();

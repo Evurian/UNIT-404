@@ -35,6 +35,9 @@ namespace Unit404.Integrante3.Jefes
             rend = GetComponent<Renderer>();
         }
 
+        // En Start: ya tiene el tamano y el color que le puso Crear.
+        void Start() => Disenos.Peligro(gameObject, color, () => col != null && col.enabled);
+
         void Update()
         {
             t += LocalTime.Delta(transform.position);

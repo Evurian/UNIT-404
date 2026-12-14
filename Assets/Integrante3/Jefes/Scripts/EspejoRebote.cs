@@ -22,6 +22,7 @@ namespace Unit404.Integrante3.Jefes
             go.GetComponent<Renderer>().material.color = new Color(0.08f, 0.05f, 0.12f);
             var e = go.AddComponent<EspejoRebote>();
             e.duenio = duenio;
+            Disenos.Espejo(go);
             return e;
         }
 

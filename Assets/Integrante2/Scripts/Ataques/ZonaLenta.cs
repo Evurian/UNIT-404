@@ -33,6 +33,7 @@ public class ZonaLenta : MonoBehaviour
         z.frenado = frenado;
         z.duracion = duracion;
         z.Dueno = dueno;
+        Disenos.ZonaTiempo(go, radio);
         Destroy(go, duracion);
         return z;
     }

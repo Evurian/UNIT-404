@@ -89,6 +89,7 @@ namespace Unit404.Integrante3.Jefes
             r.sharedMaterial = materialBarrera;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
+            Disenos.Sellos(go.transform, cortina.transform.localPosition, cortina.transform.localScale, new Color(1f, 0.8f, 0.35f));
             cortinas.Add((r, cortina.transform.position.x, haciaDentro, 1f));
         }
 

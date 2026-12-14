@@ -38,13 +38,20 @@ public class AtaqueArea : AtaqueBase
         {
             GameObject go = CrearIndicador(c);
             go.GetComponent<Renderer>().material = MaterialPrueba.Transparente(colorAviso);
+            // Aspecto de cada jefe: arena que cae (Apofis) o hachazo (Chiyou); la esfera queda oculta.
+            if (jefe is Chiyou) Disenos.Hachazo(go, radio);
+            else if (jefe is Apofis) Disenos.ArenaDelTecho(go, radio);
             indicadores.Add(go);
         }
 
         yield return jefe.Esperar(tiempoAviso);
 
         foreach (GameObject go in indicadores)
-            if (go != null) go.GetComponent<Renderer>().material.color = colorActivo;
+        {
+            if (go == null) continue;
+            go.GetComponent<Renderer>().material.color = colorActivo;
+            if (go.TryGetComponent(out Disenos.Area diseno)) diseno.Golpear();
+        }
 
         bool golpeo = false;
         float t = 0f;

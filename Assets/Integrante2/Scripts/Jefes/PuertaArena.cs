@@ -107,7 +107,8 @@ public class PuertaArena : MonoBehaviour
         cortina.transform.localPosition = new Vector3(cara, 0f, 0f);
         cortina.transform.localScale = new Vector3(grosorCortina, b.size.y, Mathf.Max(b.size.z, 2f));
         var r = cortina.GetComponent<Renderer>();
-        r.material = MaterialPrueba.Transparente(colorBarrera);
+        r.material = MaterialPrueba.Transparente(new Color(colorBarrera.r, colorBarrera.g, colorBarrera.b, colorBarrera.a * 0.6f));
+        Disenos.Sellos(go.transform, cortina.transform.localPosition, cortina.transform.localScale, colorBarrera);
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 

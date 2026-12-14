@@ -89,6 +89,7 @@ public class Chiyou : JefeBase
             Niebla.transform.localScale = Vector3.one * radioNiebla * 2f;
             // Sprites/Default no descarta caras traseras: tambien se ve desde dentro.
             Niebla.GetComponent<Renderer>().material = MaterialPrueba.Transparente(colorNiebla);
+            Disenos.Niebla(Niebla, radioNiebla, colorNiebla);   // bancos de vapor en lugar de la esfera lisa
         }
         else
         {

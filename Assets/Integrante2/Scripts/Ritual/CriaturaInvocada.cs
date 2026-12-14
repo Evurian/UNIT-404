@@ -82,6 +82,14 @@ public class CriaturaInvocada : MonoBehaviour
     // Igual que los fragmentos de LevelSceneBuilder: esfera verde de 0,6 m, trigger con tag Fragmento.
     public static GameObject CrearFragmento(Vector3 posicion)
     {
+        // Con el mismo aspecto que los fragmentos del nivel, si hay alguno a la vista.
+        foreach (GameObject modelo in GameObject.FindGameObjectsWithTag(Tags.Fragmento))
+        {
+            if (modelo.name.StartsWith("Fragmento_Criatura")) continue;
+            GameObject copia = Instantiate(modelo, posicion, modelo.transform.rotation);
+            copia.name = "Fragmento_Criatura";
+            return copia;
+        }
         GameObject g = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         g.name = "Fragmento_Criatura";
         g.tag = Tags.Fragmento;

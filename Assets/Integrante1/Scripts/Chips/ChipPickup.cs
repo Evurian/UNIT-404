@@ -23,6 +23,7 @@ public class ChipPickup : MonoBehaviour
         go.GetComponent<Renderer>().material.color = new Color(0.2f, 0.9f, 1f);
         var pickup = go.AddComponent<ChipPickup>();
         pickup.chip = id;
+        Disenos.Chip(go);
         return pickup;
     }
 }
