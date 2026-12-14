@@ -205,6 +205,26 @@ La escena `Carga` del Integrante 4 cambia la barra simple por una línea de tiem
 
 No hace falta regenerar la escena. Pruebas: `LineaTiempoCargaTests` (con `U404_CAPTURA=<carpeta>` también guarda una captura de cómo se ve).
 
+### Pantalla de cierre con estadísticas (GDD 11.8)
+
+En `Cierre`, Ada se despide con voz ("Ada: Gracias por recordar.", `ada_voz_75`). La frase se queda arriba y aparece una tarjeta con las estadísticas de la partida; cada número sube uno tras otro:
+
+| Fila | Valor |
+|---|---|
+| Puntaje total | suma del mejor puntaje de cada nivel, de 800 |
+| Sellos | de 24 |
+| Glifos | de 64 |
+| Guardianes vencidos | de 8 |
+| Logros | de los 9 de `AchievementRules.All` |
+| Rituales interrumpidos | sin máximo |
+| Tiempo de juego | en horas, minutos y segundos |
+
+Un total completo se pinta en ámbar. La primera tecla termina el conteo y la segunda vuelve al inicio; si nadie toca nada, vuelve solo a los 30 s.
+
+- **Tiempo de juego:** lo cuenta `ContadorTiempoJuego` (Integrante 1, se crea solo). Solo suma tiempo dentro de los niveles y con `Time.deltaTime`, así que la pausa no cuenta. Lo guarda en `SaveSystem.PlayTime` (`u404.tiempoJuego`) cada 15 s y al cambiar de escena. "Nueva partida" lo borra.
+- **Código:** la lógica está en `ClosingStats` (núcleo del Integrante 4) y la tarjeta en `ClosingStatsView`, que arma `StoryScene` al terminar la despedida.
+- **Pruebas:** `CierreEstadisticasTests`, que guarda y restaura el guardado que toca. Con `U404_CAPTURA` también guarda una captura.
+
 ## 11. Lo que queda
 
 - **Integrante 4:** que `LevelSceneBuilder.BuildAll()` llame a `RegenerarNiveles.Insertar()` después de `InsertarJugador.Run()`, para que regenerar los niveles no borre jefes, Observadores ni barra común.

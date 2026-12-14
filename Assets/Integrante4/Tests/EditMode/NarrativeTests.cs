@@ -72,7 +72,7 @@ namespace Unit404.Integrante4.Tests
         public void StoryScripts_CarryTheFarewellPhrases()
         {
             CollectionAssert.Contains(StoryScripts.Epilogue, "El siguiente capítulo lo escribes tú");
-            CollectionAssert.Contains(StoryScripts.Farewell, "Gracias por recordar");
+            CollectionAssert.Contains(StoryScripts.Farewell, "Ada: Gracias por recordar.");
             Assert.IsNotEmpty(StoryScripts.Intro);
             Assert.IsNotEmpty(StoryScripts.Credits);
         }

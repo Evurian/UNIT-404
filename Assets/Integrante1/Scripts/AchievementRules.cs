@@ -40,6 +40,10 @@ public static class AchievementRules
     public const string FullArchivist = "Archivista completo";
     public const string NextChapter = "El siguiente capítulo";
 
+    // Todos los logros del juego (para contar cuantos faltan en la pantalla de cierre).
+    public static readonly string[] All =
+        { FirstFlight, Flawless, Collector, Ghost, Switch, Administrator, GodHunter, FullArchivist, NextChapter };
+
     public const int GlyphsPerLevel = 8;
     public const int Levels = 8;
     public const int RitualsForSwitch = 5;

@@ -96,7 +96,7 @@ namespace Unit404.Integrante4.Core
 
         public static readonly string[] Farewell =
         {
-            "Gracias por recordar",
+            "Ada: Gracias por recordar.",
         };
     }
 }

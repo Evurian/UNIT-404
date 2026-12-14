@@ -74,3 +74,4 @@ toma la forma de los guardianes que venciste. al cambiar de forma, la tinta se a
 ¡camazotz! esquiva su picada: si falla, choca contra el suelo y queda aturdido.	ada_voz_73	4.61	196933883011342034493241521684332100000242099625642023715504741354231586764116445303223432210
 ¡enjambres! salen de las grietas; apártate y espera su picada.	ada_voz_74	3.59	372399766742335997869773146770354221016129920740666530187632322403541110
 tenochtitlan, sobre el lago. sigue la calzada hasta las chinampas y cuidado con las canoas.	ada_voz_69	5.23	097713141159964344548966675223310000001455397907833388386431456212355653064223015558565035442114344321110
+gracias por recordar.	ada_voz_75	1.35	1899433763018437127325543210

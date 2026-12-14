@@ -20,6 +20,7 @@ public static class SaveSystem
     const string KeyRitualsInterrupted = Prefix + "ritualesInterrumpidos";
     const string KeyBosses = Prefix + "guardianes";
     const string KeyMapSeen = Prefix + "mapaVisto";
+    const string KeyPlayTime = Prefix + "tiempoJuego";
 
     static string KeySeals(int level) => Prefix + "sellos.N" + level;
     static string KeyGlyphs(int level) => Prefix + "glifos.N" + level;
@@ -147,6 +148,30 @@ public static class SaveSystem
         PlayerPrefs.Save();
     }
 
+    // Segundos jugados dentro de los niveles en toda la partida (los cuenta ContadorTiempoJuego; la pausa no cuenta).
+    public static float PlayTime => PlayerPrefs.GetFloat(KeyPlayTime, 0f);
+
+    public static void AddPlayTime(float seconds)
+    {
+        if (seconds <= 0f) return;
+        PlayerPrefs.SetFloat(KeyPlayTime, PlayTime + seconds);
+    }
+
+    // Guardianes vencidos (de 0 a 8).
+    public static int BossesDefeated()
+    {
+        int n = 0;
+        for (int i = 1; i <= MaxLevels; i++) if (IsBossDefeated(i)) n++;
+        return n;
+    }
+
+    public static int TotalScore()
+    {
+        int total = 0;
+        for (int i = 1; i <= MaxLevels; i++) total += BestScore(i);
+        return total;
+    }
+
     public static int TotalGlyphs()
     {
         int total = 0;
@@ -207,6 +232,7 @@ public static class SaveSystem
         PlayerPrefs.DeleteKey(KeyRitualsInterrupted);
         PlayerPrefs.DeleteKey(KeyBosses);
         PlayerPrefs.DeleteKey(KeyMapSeen);
+        PlayerPrefs.DeleteKey(KeyPlayTime);
         for (int i = 1; i <= MaxLevels; i++)
         {
             PlayerPrefs.DeleteKey(KeyGlyphs(i));
