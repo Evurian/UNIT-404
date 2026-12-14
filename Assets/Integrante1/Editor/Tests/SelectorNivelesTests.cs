@@ -281,13 +281,13 @@ public class SelectorNivelesTests
         Assert.IsFalse(cursor.IsReplay);
         Assert.IsFalse(cursor.MoveNext(), "el 2 sigue bloqueado");
 
-        SaveSystem.CompleteLevel(1, 40f, 3, 500);   // primera vez: 3 de 8 glifos
+        SaveSystem.CompleteLevel(1, 15f, 3, 500);   // primera vez: 3 de 8 glifos
         var records = SaveSystem.GetAllRecords();
         cursor = new LevelMapCursor(records);
         Assert.AreEqual(2, cursor.Selected, "al volver, el robot espera en el nivel nuevo");
         Assert.AreEqual(LevelNodeState.Disponible, LevelMapRules.StateOf(records[1]));
         Assert.AreEqual(5, records[0].GlyphsMissing, "el mapa dice cuantos glifos faltan en el 1");
-        Assert.AreEqual(40f, SaveSystem.FuelCarryInto(2));
+        Assert.AreEqual(15f, SaveSystem.FuelCarryInto(2));
 
         Assert.IsTrue(cursor.MovePrevious());
         Assert.IsTrue(cursor.IsReplay, "el 1 ya completado se rejuega");
@@ -299,7 +299,7 @@ public class SelectorNivelesTests
         records = SaveSystem.GetAllRecords();
         Assert.AreEqual(7, records[0].glyphs, "sube el record de glifos");
         Assert.AreEqual(500, records[0].score, "el mejor puntaje se mantiene");
-        Assert.AreEqual(40f, SaveSystem.FuelCarryInto(2), "el combustible del 2 no cambia");
+        Assert.AreEqual(15f, SaveSystem.FuelCarryInto(2), "el combustible del 2 no cambia");
         Assert.AreEqual(1, SaveSystem.LastCompletedLevel, "rejugar no adelanta ni atrasa la historia");
         Assert.AreEqual(2, LevelMapRules.StartLevel(records));
 
