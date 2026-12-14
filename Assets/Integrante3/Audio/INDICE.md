@@ -9,7 +9,7 @@ Generados con `Herramientas~/generar_sonidos.py` (sintesis por codigo, sin graba
 | `Jefes/jefe_aparece.wav` | Comun: el jefe entra en la arena (retumbo grave que crece). | 4.0 s |
 | `Jefes/jefe_cambio_fase.wav` | Comun: subida glitch y golpe al pasar de fase. | 3.1 s |
 | `Jefes/jefe_dano.wav` | Comun: el jefe recibe un golpe. | 0.4 s |
-| `Jefes/jefe_aturdido.wav` | Comun: el jefe queda aturdido (tres notas que bajan y tiemblan). | 1.2 s |
+| `Jefes/jefe_aturdido.wav` | Comun: el jefe queda aturdido por la Onda de eco (quejido grave). | 1.9 s |
 | `Jefes/jefe_aviso.wav` | Comun: aviso antes de un ataque fuerte (dos pitidos). | 0.6 s |
 | `Jefes/jefe_muerte.wav` | Comun: derrota del jefe (cae de tono, se rompe en bits y tartamudea). | 5.5 s |
 | `Jefes/camazotz_chillido.wav` | Camazotz: chillido de murcielago gigante. | 1.8 s |

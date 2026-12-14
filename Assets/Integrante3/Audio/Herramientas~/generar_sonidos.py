@@ -236,11 +236,11 @@ def jefe_dano():
 
 
 def jefe_aturdido():
-    piezas = []
-    for i, f in enumerate((660, 520, 400)):
-        n = n_(0.4)
-        piezas.append((i * 0.28, osc(f * (1 + 0.04 * osc(7, n)), n, "triangulo") * env(n, 0.01, 3)))
-    return eco(colocar(piezas), 0.12, 0.3, 3)
+    """Aturdido por la Onda de eco: quejido grave y ronco que se apaga, sin notas musicales (nada de "mareo" de RPG)."""
+    n = n_(1.1)
+    quejido = rugido(1.1, 1.6) * linea(n, (0, 0), (0.08, 1), (0.5, 0.6), (1, 0))
+    aire = pb(ruido(n), linea(n, (0, 900), (1, 250))) * linea(n, (0, 0), (0.05, 1), (1, 0)) * 0.3
+    return reverb(mezcla(quejido, aire), 0.8, 0.2)
 
 
 def jefe_aviso():
@@ -603,7 +603,7 @@ SONIDOS = {
     "jefe_aparece": (jefe_aparece, "Jefes", "Comun: el jefe entra en la arena (retumbo grave que crece)."),
     "jefe_cambio_fase": (jefe_cambio_fase, "Jefes", "Comun: subida glitch y golpe al pasar de fase."),
     "jefe_dano": (jefe_dano, "Jefes", "Comun: el jefe recibe un golpe."),
-    "jefe_aturdido": (jefe_aturdido, "Jefes", "Comun: el jefe queda aturdido (tres notas que bajan y tiemblan)."),
+    "jefe_aturdido": (jefe_aturdido, "Jefes", "Comun: el jefe queda aturdido por la Onda de eco (quejido grave)."),
     "jefe_aviso": (jefe_aviso, "Jefes", "Comun: aviso antes de un ataque fuerte (dos pitidos)."),
     "jefe_muerte": (jefe_muerte, "Jefes", "Comun: derrota del jefe (cae de tono, se rompe en bits y tartamudea)."),
     "camazotz_chillido": (camazotz_chillido, "Jefes", "Camazotz: chillido de murcielago gigante."),

@@ -185,6 +185,7 @@ namespace Unit404.Integrante3.Jefes
 
         IEnumerator AturdidoYSeguir(float segundos)
         {
+            Sonar("jefe_aturdido");                                // la Onda de eco lo aturde (al estrellarse Camazotz grita él solo)
             yield return VentanaDeCastigo(segundos, "Aturdido");
             combate = StartCoroutine(Combate());
         }
@@ -237,7 +238,6 @@ namespace Unit404.Integrante3.Jefes
         protected IEnumerator VentanaDeCastigo(float segundos, string estado = null)
         {
             if (estado != null) Animar(estado);
-            if (estado == "Aturdido") Sonar("jefe_aturdido");
             Vulnerable = true;
             yield return Esperar(segundos);
             Vulnerable = false;
