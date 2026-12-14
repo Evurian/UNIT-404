@@ -288,7 +288,7 @@ public class RitualTests
     }
 }
 
-// Las escenas guardadas de los niveles 1-4 (sin entrar en Play).
+// Las escenas guardadas de los niveles.
 public class RitualNivelesTests
 {
 
@@ -302,6 +302,39 @@ public class RitualNivelesTests
         if (nivel <= 2)
             Assert.IsTrue(candidatos.All(e => e.tipo == TipoEnemigo.Sacerdote), "en los niveles 1 y 2 lo dirigen los sacerdotes");
         Assert.IsTrue(candidatos.All(e => e.transform.position.x < CrearObservadores.InicioArena), "ninguno en la arena del jefe");
+    }
+
+    // Niveles 5 y 7 (solo arqueros): el ritual empieza, termina y aparece una criatura que persigue.
+    [UnityTest]
+    public IEnumerator NivelConSoloArqueros_ElRitualInvocaUnaCriatura([Values(5, 7)] int nivel)
+    {
+        EditorSceneManager.OpenScene(EditorBuildSettingsRuta(nivel), OpenSceneMode.Single);
+        yield return new EnterPlayMode();
+        int limite = Time.frameCount + 60;
+        while (Ritual.Sacerdotes.Count == 0 && Time.frameCount < limite) yield return null;
+        Assert.IsNotEmpty(Ritual.Sacerdotes, "alguien dirige el ritual al cargar el nivel");
+
+        RitualSacerdote s = Ritual.Sacerdotes[0];
+        GameObject jugador = GameObject.FindGameObjectWithTag(Tags.Player);
+        jugador.transform.position = s.transform.position + new Vector3(-4f, 1f, 0f);
+        Anomalia.Reiniciar();
+        Anomalia.Sumar(Anomalia.Maximo);
+
+        RitualSacerdote canta = Ritual.EnCurso;
+        Assert.IsNotNull(canta, "al llenarse la barra alguien canta");
+        canta.Avanzar(canta.duracion);
+        Assert.IsNotNull(canta.UltimaCriatura, "aparece la criatura");
+        Assert.AreEqual(TipoEnemigo.Lancero, canta.UltimaCriatura.tipo, "persigue cuerpo a cuerpo");
+        Assert.IsTrue(canta.UltimaCriatura.cazador);
+
+        yield return new ExitPlayMode();
+    }
+
+    [Test]
+    public void Niveles5a7_TienenQuienDirijaElRitual([Values(5, 6, 7)] int nivel)
+    {
+        string ruta = EditorBuildSettingsRuta(nivel);
+        Assert.IsNotEmpty(Ritual.Candidatos(EditorSceneManager.OpenScene(ruta, OpenSceneMode.Single)), "en " + ruta + " alguien dirige el ritual");
     }
 
     static string EditorBuildSettingsRuta(int nivel)

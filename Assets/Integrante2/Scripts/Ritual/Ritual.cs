@@ -14,7 +14,8 @@ using UnityEngine.SceneManagement;
 //
 // Quien dirige el ritual: al cargar un nivel, si la escena no trae ningun RitualSacerdote, se le pone a los
 // enemigos de tipo Sacerdote (niveles 1 y 2). En los niveles sin sacerdotes (3 y 4) ofician los lanceros
-// (hoplitas: "ofrenda en el altar y canto del coro"; alabarderos: "ofrenda de tambores y estandartes").
+// (hoplitas: "ofrenda en el altar y canto del coro"; alabarderos: "ofrenda de tambores y estandartes"). Si
+// tampoco hay lanceros (niveles 5 y 7: atlatl y honda) ofician los arqueros.
 // Asi no hace falta tocar las escenas de nivel.
 public static class Ritual
 {
@@ -67,7 +68,7 @@ public static class Ritual
         return mejor;
     }
 
-    // Enemigos de la escena que dirigen el ritual: los sacerdotes; si no hay, los lanceros.
+    // Enemigos de la escena que dirigen el ritual: los sacerdotes; si no hay, los lanceros; si no, los arqueros.
     public static List<EnemigoHumano> Candidatos(Scene escena)
     {
         var enemigos = escena.GetRootGameObjects()
@@ -75,7 +76,9 @@ public static class Ritual
                              .Where(e => !e.cazador)
                              .ToList();
         var sacerdotesDelNivel = enemigos.Where(e => e.tipo == TipoEnemigo.Sacerdote).ToList();
-        return sacerdotesDelNivel.Count > 0 ? sacerdotesDelNivel : enemigos.Where(e => e.tipo == TipoEnemigo.Lancero).ToList();
+        if (sacerdotesDelNivel.Count > 0) return sacerdotesDelNivel;
+        var lanceros = enemigos.Where(e => e.tipo == TipoEnemigo.Lancero).ToList();
+        return lanceros.Count > 0 ? lanceros : enemigos;
     }
 
     // Pone RitualSacerdote a los candidatos si la escena no trae ninguno puesto a mano. Devuelve cuantos hay.
