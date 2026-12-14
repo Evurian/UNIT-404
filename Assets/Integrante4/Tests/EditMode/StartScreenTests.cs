@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 namespace Unit404.Integrante4.Tests
 {
-    // ODD S43 / S44, T43: Inicio keeps the menu on the left, aligned, over a rotation of the four cultures.
+    // ODD S43 / S44, T43: Inicio keeps the menu on the left, aligned, over a rotation of the eight cultures.
     public class StartScreenTests
     {
         [Test]
@@ -22,15 +22,16 @@ namespace Unit404.Integrante4.Tests
         }
 
         [Test]
-        public void Inicio_RotatesTheFourCulturesInOrder()
+        public void Inicio_RotatesTheEightCulturesInOrder()
         {
             EditorSceneManager.OpenScene("Assets/Integrante4/Scenes/Inicio.unity");
             var cycle = Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None).Single(m => m.GetType().Name == "BackgroundCycle");
             var slides = (Sprite[])cycle.GetType().GetField("slides").GetValue(cycle);
-            CollectionAssert.AreEqual(new[] { "Fondo_Mesopotamia", "Fondo_Egipto", "Fondo_Grecia", "Fondo_China" }, slides.Select(s => s.name).ToArray());
+            CollectionAssert.AreEqual(new[] { "Fondo_Mesopotamia", "Fondo_Egipto", "Fondo_Grecia", "Fondo_China",
+                                              "Fondo_Mayas", "Fondo_Aztecas", "Fondo_Incas", "Fondo_Archivo" }, slides.Select(s => s.name).ToArray());
             foreach (string field in new[] { "front", "back", "caption" })
                 Assert.IsNotNull(cycle.GetType().GetField(field).GetValue(cycle), field);
-            Assert.AreEqual(4, ((Image[])cycle.GetType().GetField("dots").GetValue(cycle)).Length);
+            Assert.AreEqual(8, ((Image[])cycle.GetType().GetField("dots").GetValue(cycle)).Length);
         }
 
         [Test]

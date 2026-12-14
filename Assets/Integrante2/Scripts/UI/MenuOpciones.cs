@@ -82,7 +82,7 @@ public class MenuOpciones : MonoBehaviour
             s.anchoredPosition += paso;
             // El rotulo de la cultura y sus puntos bajan para que "Salir" no los tape.
             Bajar(Buscar("CulturaActual"));
-            for (int i = 1; i <= 4; i++) Bajar(Buscar("Punto_" + i));
+            for (int i = 1; i <= 8; i++) Bajar(Buscar("Punto_" + i));
         }
         PauseMenu pausa = FindFirstObjectByType<PauseMenu>(FindObjectsInactive.Include);
         if (pausa != null && pausa.panel != null)

@@ -58,10 +58,10 @@ public static class FlowSceneBuilder
     static readonly Color Amber = new Color32(0xFF, 0x9A, 0x2E, 0xFF);
     static readonly Color Shade = new Color(0.04f, 0.03f, 0.02f, 0.86f);
 
-    // Inicio (ODD S43/S44, T43): the four cultures rotate behind a left column; everything in the column shares
+    // Inicio (ODD S43/S44, T43): the eight cultures rotate behind a left column; everything in the column shares
     // one left edge (MenuLeft) so title, rule, subtitle, buttons and the culture caption line up.
     const float MenuLeft = -820f; // 140 px from the left edge of the 1920 x 1080 reference
-    static readonly string[] CultureArt = { "Mesopotamia", "Egipto", "Grecia", "China" };
+    static readonly string[] CultureArt = { "Mesopotamia", "Egipto", "Grecia", "China", "Mayas", "Aztecas", "Incas", "Archivo" };
 
     public static void BuildStart()
     {
@@ -78,8 +78,8 @@ public static class FlowSceneBuilder
         cycle.front = StageLayer(stage, "Fondo", cycle.slides[0], 1f);
         cycle.back = StageLayer(stage, "FondoSiguiente", cycle.slides[1], 0f);
         cycle.names = CultureArt;
-        cycle.accents = new Color[4];
-        for (int i = 0; i < 4; i++) ColorUtility.TryParseHtmlString(CulturePalette.AccentHex(i + 1), out cycle.accents[i]);
+        cycle.accents = new Color[CultureArt.Length];
+        for (int i = 0; i < CultureArt.Length; i++) ColorUtility.TryParseHtmlString(CulturePalette.AccentHex(i + 1), out cycle.accents[i]);
 
         RectTransform v = Rect("Vineta", canvas.transform, Vector2.zero, Vector2.zero);
         v.anchorMin = Vector2.zero; v.anchorMax = Vector2.one; v.offsetMin = v.offsetMax = Vector2.zero;
@@ -110,8 +110,8 @@ public static class FlowSceneBuilder
             cycle.accents[0], TextAlignmentOptions.Left, false, body: true);
         caption.characterSpacing = 16f;
         cycle.caption = caption;
-        cycle.dots = new Image[4];
-        for (int i = 0; i < 4; i++)
+        cycle.dots = new Image[CultureArt.Length];
+        for (int i = 0; i < CultureArt.Length; i++)
         {
             var dot = Rect("Punto_" + (i + 1), canvas.transform, new Vector2(MenuLeft + 9f + i * 30f, -458f), new Vector2(18f, 18f)).gameObject.AddComponent<Image>();
             dot.sprite = UiSkin.Core; dot.raycastTarget = false;

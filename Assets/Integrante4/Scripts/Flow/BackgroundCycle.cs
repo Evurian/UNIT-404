@@ -3,8 +3,8 @@ using Unit404.Integrante4.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Inicio background (ODD S44, T43): Mesopotamia -> Egipto -> Grecia -> China, cross-fading, with the culture named
-// and a dot per culture lit in its accent colour.
+// Inicio background (ODD S44, T43): the eight levels in order (Mesopotamia ... Archivo), cross-fading, with the
+// culture named and a dot per culture lit in its accent colour.
 public class BackgroundCycle : MonoBehaviour
 {
     public Image front;
