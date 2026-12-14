@@ -13,6 +13,7 @@ using UnityEngine.UI;
 public class MenuOpciones : MonoBehaviour
 {
     public const string NombreBoton = "BotonOpciones";
+    const float BajadaRotulo = 56f;
 
     static MenuOpciones instancia;
     public static MenuOpciones Instancia => instancia;
@@ -79,6 +80,9 @@ public class MenuOpciones : MonoBehaviour
             Vector2 paso = s.anchoredPosition - c.anchoredPosition;
             Boton(creditos, s.anchoredPosition, null);
             s.anchoredPosition += paso;
+            // El rotulo de la cultura y sus puntos bajan para que "Salir" no los tape.
+            Bajar(Buscar("CulturaActual"));
+            for (int i = 1; i <= 4; i++) Bajar(Buscar("Punto_" + i));
         }
         PauseMenu pausa = FindFirstObjectByType<PauseMenu>(FindObjectsInactive.Include);
         if (pausa != null && pausa.panel != null)
@@ -95,6 +99,11 @@ public class MenuOpciones : MonoBehaviour
                 Mover(inicio, y0 - 3 * paso);
             }
         }
+    }
+
+    static void Bajar(Transform t)
+    {
+        if (t != null) ((RectTransform)t).anchoredPosition += new Vector2(0f, -BajadaRotulo);
     }
 
     static void Mover(Transform t, float y)

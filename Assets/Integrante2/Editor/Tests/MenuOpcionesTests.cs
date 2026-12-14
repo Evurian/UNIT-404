@@ -88,6 +88,10 @@ public class MenuOpcionesJuegoTests
 
         var creditos = (RectTransform)GameObject.Find("BotonCreditos").transform;
         var opciones = (RectTransform)GameObject.Find(MenuOpciones.NombreBoton).transform;
+        var salirAbajo = (RectTransform)GameObject.Find("BotonSalir").transform;
+        var rotulo = (RectTransform)GameObject.Find("CulturaActual").transform;
+        Assert.Less(rotulo.anchoredPosition.y + rotulo.rect.height / 2f,
+            salirAbajo.anchoredPosition.y - salirAbajo.rect.height / 2f + 1f, "Salir no tapa el rotulo de la cultura");
         var salir = (RectTransform)GameObject.Find("BotonSalir").transform;
         Assert.AreEqual("Opciones", opciones.GetComponentInChildren<TMP_Text>().text);
         Assert.Less(opciones.anchoredPosition.y, creditos.anchoredPosition.y);

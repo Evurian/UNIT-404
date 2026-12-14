@@ -28,6 +28,8 @@ public static partial class LevelSceneBuilder
         InsertarJugador.Run();
         BuildCinematics();
         FlowSceneBuilder.BuildFlowScenes();
+        // Bosses 1-4, Observadores and the shared boss bar (Integrante 2): without this they are lost on rebuild.
+        RegenerarNiveles.Insertar();
         AssetDatabase.SaveAssets();
     }
 

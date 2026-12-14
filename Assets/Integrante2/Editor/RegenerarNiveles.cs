@@ -7,8 +7,8 @@ using UnityEngine.SceneManagement;
 
 // Menu: UNIT-404 > Integrante 2 > Regenerar niveles (con jefes y Observadores)
 // LevelSceneBuilder.BuildAll (Integrante 4) rehace las escenas NivelN desde cero: deja los marcadores de los
-// jefes y las capsulas grises de los Observadores. Este menu lo corre y despues vuelve a poner los jefes
-// (InsertarJefes) y los personajes de los Observadores (CrearObservadores), para no perderlos.
+// jefes y las capsulas grises de los Observadores, y al final llama a Insertar() para volver a poner los jefes
+// (InsertarJefes) y los personajes de los Observadores (CrearObservadores). Este menu lo corre pidiendo permiso.
 //   Unity.exe -batchmode -quit -projectPath <proyecto> -executeMethod RegenerarNiveles.Todo
 // Ademas, al guardar una escena NivelN avisa en la consola si le faltan jefe u Observadores con personaje.
 [InitializeOnLoad]
@@ -37,11 +37,10 @@ public static class RegenerarNiveles
     // Tambien para batchmode (-executeMethod RegenerarNiveles.Todo).
     public static void Todo()
     {
-        LevelSceneBuilder.BuildAll();
-        Insertar();
+        LevelSceneBuilder.BuildAll();      // ya termina llamando a Insertar()
     }
 
-    // Solo la parte del Integrante 2 (para llamarla al final de BuildAll o despues de regenerar a mano).
+    // Solo la parte del Integrante 2 (la llama BuildAll al final; sirve tambien despues de regenerar a mano).
     public static void Insertar()
     {
         InsertarJefes.Run();

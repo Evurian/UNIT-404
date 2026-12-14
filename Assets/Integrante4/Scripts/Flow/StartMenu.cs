@@ -1,3 +1,4 @@
+using TMPro;
 using Unit404.Integrante4.Core;
 using UnityEngine;
 
@@ -10,6 +11,15 @@ public class StartMenu : MonoBehaviour
     void Start()
     {
         if (continueButton != null) continueButton.SetActive(SaveSystem.HasProgress);
+        AnimarLogo();
+    }
+
+    // Efecto de error del logo (GDD 11.1) sobre el titulo que ya esta en la escena.
+    void AnimarLogo()
+    {
+        foreach (TMP_Text texto in FindObjectsByType<TMP_Text>(FindObjectsSortMode.None))
+            if (texto.name == "Titulo" && texto.GetComponent<LogoGlitch>() == null)
+                texto.gameObject.AddComponent<LogoGlitch>();
     }
 
     public void Play()
