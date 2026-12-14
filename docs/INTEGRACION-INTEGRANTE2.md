@@ -193,6 +193,18 @@ Camazotz, Tezcatlipoca, Supay y El Olvido (del Integrante 3) también suenan, co
 
 Pruebas: `SonidosJefes58Tests`: cada `Animar` de los 4 jefes tiene su sonido, y en juego la música pasa por las 3 fases.
 
+### Pantalla de carga con línea de tiempo (GDD 11.3)
+
+La escena `Carga` del Integrante 4 cambia la barra simple por una línea de tiempo (`LoadingTimelineView`, que arma `LoadingScreen` al empezar; la lógica está en `LoadingTimeline`, en el núcleo del Integrante 4):
+
+- Bajo el título, la cultura y su época ("Antiguo Egipto · hacia 1300 a. C.").
+- Ocho puntos, uno por cultura, con su nombre y su época. Los niveles ya terminados van en su color y el que se carga late.
+- Un pequeño UNIT-404 va del punto anterior al que se carga, según el progreso de `LoadSceneAsync`.
+- Abajo, un consejo de juego o un dato de esa cultura, que cambia en cada carga.
+- Una sombra desde el borde inferior para que se lea sobre cualquier fondo.
+
+No hace falta regenerar la escena. Pruebas: `LineaTiempoCargaTests` (con `U404_CAPTURA=<carpeta>` también guarda una captura de cómo se ve).
+
 ## 11. Lo que queda
 
 - **Integrante 4:** que `LevelSceneBuilder.BuildAll()` llame a `RegenerarNiveles.Insertar()` después de `InsertarJugador.Run()`, para que regenerar los niveles no borre jefes, Observadores ni barra común.
