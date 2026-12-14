@@ -162,6 +162,19 @@ Cada jefe de los niveles 1-4 tiene su música de pelea, también **compuesta y s
 
 `MusicaJefe` (la crea `JefeBase` en la raíz de la escena) hace sonar las dos pistas a la vez y sincronizadas: entra con fundido al empezar la pelea, cruza a la de fase 2 en 2,5 s al cambiar de fase y se va al vencer al jefe o al reaparecer el jugador. Volumen en `JefeBase.volumenMusica` (0,4, por debajo de los efectos). Un jefe sin pistas con su clave (los del Integrante 3) no tiene música. Pruebas: `MusicaJefeTests`.
 
+### Música de fondo (menú, transiciones, niveles y créditos)
+
+También compuesta y sintetizada por código (`Proyecto_IDSE/Musica/scripts/fondo.py`, con los instrumentos de la música de jefes y otros nuevos: celesta, ocarina, flauta de barro, quena, zampoña, charango, tambor de hendidura, sonaja y caracol). 18 bucles de 40-53 s, mono a 32 kHz, en `Resources/MusicaI2/` (importados en *streaming*, Vorbis 0,5, sin normalizar).
+
+| Pista | Dónde suena | Qué es |
+|---|---|---|
+| `tema_menu_0` | Inicio sin progreso e Introducción | Tema principal (Re eolio, 80 BPM) con celesta y arpa: la nave-archivo |
+| `tema_menu_1`..`8` | Inicio y Mapa (según la última cultura alcanzada, GDD 11.1) y la transición a cada cultura | El mismo tema con el instrumento de cada cultura: lira, ney, aulos, erhu, ocarina, flauta de barro, quena, celesta del Archivo |
+| `nivel_1`..`8` | Cada nivel | Fondo tranquilo en el modo de su cultura, con su textura (polvo, río, mar, selva, lago, viento, páginas); en la arena lo reemplaza la música del jefe |
+| `tema_creditos` | Despedida, Créditos y Cierre (GDD 11.8) | El tema pasa de cultura en cultura, dos compases cada una, en el orden del viaje |
+
+`MusicaFondo` (se crea sola al arrancar, como `VozAda`) elige la pista por el nombre de la escena con un fundido de 1,5 s; la pantalla de carga sigue con lo que sonaba y las escenas que no son del juego quedan en silencio. Se calla mientras suena la música de un jefe (`MusicaJefe.AlgunaSonando`) y baja a 0,55 mientras Ada habla. Volumen: `volumen` 0,32 y `MusicaFondo.Volumen` para un futuro menú de Opciones. Los jefes 5-8 no tienen música propia, así que en sus arenas sigue la del nivel. Pruebas: `MusicaFondoTests`.
+
 ## 11. Lo que queda
 
 - **Integrante 4:** que `LevelSceneBuilder.BuildAll()` llame a `RegenerarNiveles.Insertar()` después de `InsertarJugador.Run()`, para que regenerar los niveles no borre jefes, Observadores ni barra común.

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Musica de la pelea de un jefe (niveles 1-4). Dos pistas del mismo largo y tempo
@@ -29,6 +30,16 @@ public class MusicaJefe : MonoBehaviour
     public AudioSource FuenteFase1 => uno;
     public AudioSource FuenteFase2 => dos;
     public float VolumenActual => Mathf.Sqrt(Cuadrado(uno) + Cuadrado(dos));
+
+    // Las que existen ahora; MusicaFondo se calla mientras alguna suena.
+    static readonly HashSet<MusicaJefe> todas = new HashSet<MusicaJefe>();
+    public static bool AlgunaSonando
+    {
+        get { foreach (MusicaJefe m in todas) if (m != null && m.sonando) return true; return false; }
+    }
+
+    void OnEnable() => todas.Add(this);
+    void OnDisable() => todas.Remove(this);
 
     static float Cuadrado(AudioSource s) => s != null ? s.volume * s.volume : 0f;
 

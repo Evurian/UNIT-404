@@ -107,6 +107,7 @@ public class VozAda : MonoBehaviour
 
     public Frase Actual { get; private set; }
     public AudioSource Fuente => fuente;
+    public bool Hablando => fuente != null && fuente.isPlaying;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Iniciar() => Asegurar();
