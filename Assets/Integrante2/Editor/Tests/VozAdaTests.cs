@@ -30,6 +30,21 @@ public class VozAdaTests
                 if (VozAda.EsDeAda(l)) yield return l;
         foreach (string l in StoryScripts.Intro)
             if (VozAda.EsDeAda(l)) yield return l;
+
+        // Niveles 5-8 (Integrante 3): por reflexion, para que esta prueba compile aunque su rama no este unida.
+        System.Type d = System.Type.GetType("Unit404.Integrante3.DialogosAda, Assembly-CSharp");
+        if (d == null) yield break;
+        for (int n = 5; n <= 8; n++)
+        {
+            yield return (string)d.GetMethod("Inicio").Invoke(null, new object[] { n });
+            yield return (string)d.GetMethod("Derrota").Invoke(null, new object[] { n });
+            yield return (string)d.GetMethod("Fin").Invoke(null, new object[] { n });
+            for (int i = 1; i <= 3; i++)
+            {
+                yield return (string)d.GetMethod("Pista").Invoke(null, new object[] { n, i });
+                yield return (string)d.GetMethod("Jefe").Invoke(null, new object[] { n, i });
+            }
+        }
     }
 
     [Test]
@@ -70,7 +85,7 @@ public class VozAdaTests
             Assert.GreaterOrEqual(clip.length + 0.05f, f.Duracion, f.Archivo + ": el audio dura lo que dice el indice");
             Assert.Greater(f.Envolvente.Length, 0);
         }
-        Assert.Greater(n, 30);
+        Assert.Greater(n, 60, "incluye las frases de los niveles 5-8");
         Assert.IsEmpty(faltan, "frases sin voz (regenerar con Ada/voz/scripts/genera.py):\n" + string.Join("\n", faltan));
     }
 
