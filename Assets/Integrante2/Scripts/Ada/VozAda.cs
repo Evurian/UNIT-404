@@ -131,6 +131,7 @@ public class VozAda : MonoBehaviour
         fuente.playOnAwake = false;
         fuente.spatialBlend = 0f;                  // voz en la cabeza, no en el mundo
         fuente.ignoreListenerPause = true;         // tambien en el menu de pausa
+        fuente.ignoreListenerVolume = true;        // la regula Volumenes.Voz, no el volumen de efectos
         SceneManager.sceneLoaded += AlCargar;
         BuscarTextos();
     }

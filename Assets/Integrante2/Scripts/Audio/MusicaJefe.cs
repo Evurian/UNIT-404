@@ -65,6 +65,7 @@ public class MusicaJefe : MonoBehaviour
         s.spatialBlend = 0f;
         s.dopplerLevel = 0f;
         s.priority = 32;          // por encima de los efectos: que no se corte si hay muchos
+        s.ignoreListenerVolume = true;   // la regula Volumenes.Musica, no el volumen de efectos
         s.volume = 0f;
         return s;
     }
@@ -90,7 +91,7 @@ public class MusicaJefe : MonoBehaviour
         nivel = Mathf.MoveTowards(nivel, sonando ? 1f : 0f, dt / Mathf.Max(0.01f, fundido));
         mezcla = Mathf.MoveTowards(mezcla, fase2 && dos != null ? 1f : 0f, dt / Mathf.Max(0.01f, cruce));
 
-        float v = volumen * SonidosI2.Volumen * nivel;
+        float v = volumen * MusicaFondo.Volumen * nivel;
         uno.volume = v * Mathf.Cos(mezcla * Mathf.PI * 0.5f);
         if (dos != null)
         {

@@ -15,7 +15,7 @@ using UnityEngine.SceneManagement;
 public class MusicaFondo : MonoBehaviour
 {
     public const string Carpeta = "MusicaI2";
-    public static float Volumen = 1f;            // para un menu de Opciones (volumen de musica)
+    public static float Volumen = 1f;            // Volumenes.Musica (menu de Opciones)
 
     public float volumen = 0.32f;
     [Tooltip("Segundos del fundido al cambiar de pista.")]
@@ -73,6 +73,7 @@ public class MusicaFondo : MonoBehaviour
         s.dopplerLevel = 0f;
         s.priority = 40;
         s.ignoreListenerPause = true;           // tambien en el menu de pausa
+        s.ignoreListenerVolume = true;          // la regula Volumenes.Musica, no el volumen de efectos
         s.volume = 0f;
         return s;
     }
