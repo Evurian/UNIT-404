@@ -75,6 +75,7 @@ namespace Unit404.Integrante3.Jefes
                 espejos.RemoveAll(e => e == null);
                 Vector3 objetivo = aEspejos && espejos.Count > 0 ? espejos[i % espejos.Count].transform.position : PosJugador + Vector3.up * 0.5f;
                 var rayo = Proyectil(desde, (objetivo - desde).normalized * velocidadRayo, 0.5f, Humo);
+                Sonar("tezca_rayo_humo");
                 if (humo != null) humo.Rayo(rayo.transform);
                 UltimoRayoDesde = desde;
                 yield return Esperar(0.4f);
@@ -94,6 +95,7 @@ namespace Unit404.Integrante3.Jefes
             yield return Carga(destino, 10f);
             MirarJugador();
             ZarpazosHechos++;
+            Sonar("tezca_garras");
             if (humo != null) humo.Garras(transform.position + (Vector3.up * 1.3f + transform.forward * 1.2f) * Escala, transform.rotation);
             Vector3 d = PosJugador - transform.position; d.y = 0f;
             if (d.magnitude < brazo + 1.2f && Vector3.Dot(transform.forward, d.normalized) > 0.2f) EmpujarAlTocar();   // arco al frente
@@ -110,6 +112,7 @@ namespace Unit404.Integrante3.Jefes
                 Animar("Reposo");
                 yield return Esperar(0.5f);                          // anuncio: se agazapa
                 Animar("Embestida");
+                Sonar("tezca_rugido");
                 // hacia donde va a estar el robot, no hacia donde estaba
                 Vector3 objetivo = PosJugador;
                 var rb = jugador != null ? jugador.GetComponent<Rigidbody>() : null;
@@ -127,6 +130,7 @@ namespace Unit404.Integrante3.Jefes
                 Vector3 destino = DentroDeArena(llano + dir * 4f);         // lo atraviesa y frena un poco más allá
                 yield return Carga(destino, velocidadEmbestida);
                 Animar("Zarpazo");
+                Sonar("tezca_garras", 0.8f);
                 yield return Esperar(0.5f);
             }
             yield return Recarga("Reposo");                         // jadea tras las embestidas y su espejo humea
@@ -188,6 +192,7 @@ namespace Unit404.Integrante3.Jefes
         IEnumerator Transformar(bool aJaguar)
         {
             Animar("Transformacion");
+            if (aJaguar) Sonar("tezca_transformacion"); else Sonar("tezca_rayo_humo", 0.8f);
             if (humo != null) humo.Nube();
             yield return Esperar(0.6f);
             if (humo != null) humo.Nube();                          // la nube tapa el cambio de forma
@@ -221,6 +226,7 @@ namespace Unit404.Integrante3.Jefes
                 e.transform.rotation = Quaternion.Euler(90f, Random.Range(0f, 360f), 0f);
                 e.gameObject.AddComponent<Rigidbody>().isKinematic = true;
                 espejos.Add(e);
+                Sonar("tezca_espejo", 0.7f, puestos.Count * 0.12f);
             }
             yield return Esperar(0.5f);
         }
@@ -247,16 +253,17 @@ namespace Unit404.Integrante3.Jefes
             animator = aJaguar ? animadorJaguar : animadorGuerrero;
         }
 
-        void Limpiar()
+        void Limpiar(bool volverAGuerrero = true)
         {
             foreach (var e in espejos) if (e != null) Destroy(e.gameObject);
             espejos.Clear();
             if (humo != null) humo.Recargando(false);
             Acechando = false;
-            Forma(false);
+            if (volverAGuerrero) Forma(false);
         }
 
         protected override void AlReiniciar() => Limpiar();
-        protected override void AlMorir() { Limpiar(); }
+        // muere en la forma que tenga: el guerrero cae de rodillas (TZC_Muerte) y el jaguar de costado (JAG_Muerte)
+        protected override void AlMorir() { Limpiar(false); }
     }
 }
