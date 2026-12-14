@@ -52,6 +52,13 @@ namespace Unit404.Integrante3.Jefes
         public event Action<float, float> OnVidaCambiada;
         public event Action<int> OnFaseCambiada;
 
+        /// <summary>Aviso de lo que hace un jefe, para sus sonidos y su música (Integrante 2, SonidosJefes58): la acción
+        /// (el estado de Animar, o "_inicio", "_dano", "_fase2", "_proyectil", "_peligro", "_empuje"...), dónde ocurre y,
+        /// en los avisos, cuántos segundos faltan para el golpe. No cambia nada del combate.</summary>
+        public static event Action<JefeBase, string, Vector3, float> OnAccion;
+        protected void Avisar(string accion, Vector3? donde = null, float espera = 0f)
+            => OnAccion?.Invoke(this, accion, donde ?? transform.position, espera);
+
         protected Transform jugador;
         protected Vector3 posicionInicial;
         protected Quaternion rotacionInicial;
@@ -140,6 +147,7 @@ namespace Unit404.Integrante3.Jefes
 
         IEnumerator Combate()
         {
+            Avisar("_inicio");
             yield return AlEmpezar();
             while (!Derrotado)
             {
@@ -153,19 +161,25 @@ namespace Unit404.Integrante3.Jefes
         public virtual void TakeDamage(float cantidad) => Danar(Vulnerable ? cantidad : cantidad * danoFueraDeVentana);
 
         /// <summary>Daño que no depende de la ventana de castigo (p. ej. romper los espejos de Tezcatlipoca).</summary>
-        public void DanoDirecto(float cantidad) => Danar(cantidad);
+        public void DanoDirecto(float cantidad)
+        {
+            if (!Derrotado && Activo) Avisar("_dano_directo");
+            Danar(cantidad);
+        }
 
         void Danar(float cantidad)
         {
             if (Derrotado || !Activo) return;
             Vida = Mathf.Max(0f, Vida - cantidad);
             OnVidaCambiada?.Invoke(Vida, vidaMaxima);
+            if (Vida > 0f) Avisar("_dano");
             if (Vida <= 0f) { StartCoroutine(Morir()); return; }
             int nueva = FaseSegunVida(Vida, vidaMaxima);
             if (nueva > Fase)
             {
                 Fase = nueva;
                 OnFaseCambiada?.Invoke(Fase);
+                Avisar("_fase" + Fase);
                 AlCambiarFase(Fase);
             }
         }
@@ -208,6 +222,7 @@ namespace Unit404.Integrante3.Jefes
             Fase = 1;
             Activo = false;
             Vulnerable = false;
+            Avisar("_reinicio");
             transform.SetPositionAndRotation(posicionInicial, rotacionInicial);
             OnVidaCambiada?.Invoke(Vida, vidaMaxima);
             AlReiniciar();
@@ -219,6 +234,7 @@ namespace Unit404.Integrante3.Jefes
         /// <summary>Cruza a un clip del FBX por su nombre sin prefijo ("Picada" -> "CMZ_Picada").</summary>
         protected void Animar(string estado, float mezcla = 0.15f)
         {
+            Avisar(estado);
             if (animator == null || animator.runtimeAnimatorController == null) return;
             string nombre = Prefijo + estado;
             if (animator.HasState(0, Animator.StringToHash(nombre))) animator.CrossFadeInFixedTime(nombre, mezcla);
@@ -233,6 +249,7 @@ namespace Unit404.Integrante3.Jefes
         protected IEnumerator VentanaDeCastigo(float segundos, string estado = null)
         {
             if (estado != null) Animar(estado);
+            Avisar("_castigo");
             Vulnerable = true;
             yield return Esperar(segundos);
             Vulnerable = false;
@@ -318,6 +335,7 @@ namespace Unit404.Integrante3.Jefes
         protected void Golpear()
         {
             if (jugador == null) return;
+            Avisar("_toque", jugador.position);
             var g = new GameObject("Golpe_Jefe");
             g.transform.SetParent(transform, true);
             g.transform.position = jugador.position;
@@ -330,12 +348,16 @@ namespace Unit404.Integrante3.Jefes
 
         /// <summary>Proyectil: capa Proyectil con tag Enemigo; el Escudo espejo lo puede devolver.</summary>
         protected ProyectilJefe Proyectil(Vector3 desde, Vector3 velocidad, float tamano, Color color, bool gravedad = false, float danoReflejado = 3f)
-            => ProyectilJefe.Crear(desde, velocidad, tamano, color, gravedad, danoReflejado);
+        {
+            Avisar("_proyectil", desde);
+            return ProyectilJefe.Crear(desde, velocidad, tamano, color, gravedad, danoReflejado);
+        }
 
         /// <summary>Área: empuja al jugador si está a menos de `radio`.</summary>
         protected void Empujar(Vector3 centro, float radio, float fuerza, Vector3? direccion = null)
         {
             if (jugador == null) return;
+            Avisar("_empuje", centro);
             OndaEmpuje.Onda(centro, radio, colorOnda, materialOnda);   // se ve de dónde sale y hasta dónde llega
             Vector3 d = jugador.position - centro;
             if (d.magnitude > radio) return;
@@ -348,14 +370,23 @@ namespace Unit404.Integrante3.Jefes
 
         /// <summary>Aviso de un empuje: anillo en el suelo con el alcance que se llena durante `segundos` (la carga).</summary>
         protected void AvisoEmpuje(Vector3 centro, float radio, float segundos)
-            => OndaEmpuje.Aviso(centro, radio, segundos / Mathf.Max(0.01f, LocalTime.Scale(centro)), colorOnda, materialOnda);
+        {
+            Avisar("_avisoempuje", centro, segundos);
+            OndaEmpuje.Aviso(centro, radio, segundos / Mathf.Max(0.01f, LocalTime.Scale(centro)), colorOnda, materialOnda);
+        }
 
         /// <summary>Peligro del escenario: marca la zona `aviso` segundos y luego la vuelve dañina `duracion` segundos.</summary>
         protected AreaPeligro Peligro(Vector3 centro, Vector3 tamano, float aviso, float duracion, Color color)
-            => AreaPeligro.Crear(centro, tamano, aviso, duracion, color);
+        {
+            Avisar("_peligro", centro, aviso);
+            return AreaPeligro.Crear(centro, tamano, aviso, duracion, color);
+        }
 
         /// <summary>Invocación: criaturas que persiguen al jugador.</summary>
         protected EsbirroJefe Invocar(Vector3 pos, Color color, float velocidad = 3.5f, float vida = 2f)
-            => EsbirroJefe.Crear(pos, color, velocidad, vida);
+        {
+            Avisar("_invocar", pos);
+            return EsbirroJefe.Crear(pos, color, velocidad, vida);
+        }
     }
 }

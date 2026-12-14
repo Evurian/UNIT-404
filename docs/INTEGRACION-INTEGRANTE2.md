@@ -173,7 +173,25 @@ También compuesta y sintetizada por código (`Proyecto_IDSE/Musica/scripts/fond
 | `nivel_1`..`8` | Cada nivel | Fondo tranquilo en el modo de su cultura, con su textura (polvo, río, mar, selva, lago, viento, páginas); en la arena lo reemplaza la música del jefe |
 | `tema_creditos` | Despedida, Créditos y Cierre (GDD 11.8) | El tema pasa de cultura en cultura, dos compases cada una, en el orden del viaje |
 
-`MusicaFondo` (se crea sola al arrancar, como `VozAda`) elige la pista por el nombre de la escena con un fundido de 1,5 s; la pantalla de carga sigue con lo que sonaba y las escenas que no son del juego quedan en silencio. Se calla mientras suena la música de un jefe (`MusicaJefe.AlgunaSonando`) y baja a 0,55 mientras Ada habla. Volumen: `volumen` 0,32 y `MusicaFondo.Volumen` para un futuro menú de Opciones. Los jefes 5-8 no tienen música propia, así que en sus arenas sigue la del nivel. Pruebas: `MusicaFondoTests`.
+`MusicaFondo` (se crea sola al arrancar, como `VozAda`) elige la pista por el nombre de la escena con un fundido de 1,5 s; la pantalla de carga sigue con lo que sonaba y las escenas que no son del juego quedan en silencio. Se calla mientras suena la música de un jefe (`MusicaJefe.AlgunaSonando`) y baja a 0,55 mientras Ada habla. Volumen: `volumen` 0,32 y `MusicaFondo.Volumen` para un futuro menú de Opciones. Pruebas: `MusicaFondoTests`.
+
+### Sonidos y música de los jefes 5-8
+
+Camazotz, Tezcatlipoca, Supay y El Olvido (del Integrante 3) también suenan, con 74 efectos y 12 pistas **sintetizados por código** (`Proyecto_IDSE/Sonidos/scripts/sonidos58.py` y `Musica/scripts/musica58.py`), en `Resources/SonidosI2/`.
+
+- **Enganche:** `JefeBase` del Integrante 3 avisa cada acción con el evento estático `JefeBase.OnAccion(jefe, accion, donde, espera)`. La acción es el estado que anima (`Picada`, `RayoHumo`, `Llamarada`...) o un aviso de su base: `_inicio`, `_dano`, `_fase2`/`_fase3`, `_castigo`, `_toque`, `_proyectil`, `_invocar`, `_empuje`, `_avisoempuje`, `_peligro`, `_dano_directo`, `_reinicio`. El aviso no cambia nada del combate.
+- **Quién suena:** `SonidosJefes58` (se engancha solo al arrancar) pone un `AudioJefe58` a cada jefe 5-8 y toca `<jefe>_<acción>` (`camazotz_picada`, `supay_peligro_aviso` y, al caer, `supay_peligro_golpe`). Una acción sin clip no suena. Los quejidos de daño van separados al menos 0,35 s.
+- **Las formas de El Olvido** (chorro, veneno, coz, tajo, hachazo, embestida, picada, chillido, rayo de humo, llamarada) son los sonidos de cada guardián "en tinta": más graves, apagados y con una cola invertida.
+- **Música en tres fases:** `<jefe>_musica`, `_musica_fase2` y `_musica_fase3`, del mismo largo (34-46 s). `MusicaJefe` admite ahora una tercera pista (`Fase(n)`): las tres suenan sincronizadas y se cruzan al cambiar de fase.
+
+| Jefe | Fase 1 | Fase 2 | Fase 3 |
+|---|---|---|---|
+| Camazotz | La frigio, 112 BPM: tunkul, sonajas, ocarina | caverna a oscuras: latido, silbidos disonantes, gotas | enjambre: sonajas en trémolo, tunkul doble, chillidos |
+| Tezcatlipoca | Re pentatónico, 100 BPM: huehuetl, teponaztli, caracol, flauta | jaguar: tambores al doble, metal grave, ayoyotes | espejos: cristal en arpegio, campanas al revés |
+| Supay | Mi pentatónico, 96 BPM: bombo, charango, quena, zampoña | la plaza se hunde: tierra, coro grave | crece: taikos, metal, quena aguda |
+| El Olvido | El tema principal en celesta, con reloj y coro | el tema pasa por los instrumentos de cada guardián | forma real: coro grande, taikos, tema entero |
+
+Pruebas: `SonidosJefes58Tests`: cada `Animar` de los 4 jefes tiene su sonido, y en juego la música pasa por las 3 fases.
 
 ## 11. Lo que queda
 
