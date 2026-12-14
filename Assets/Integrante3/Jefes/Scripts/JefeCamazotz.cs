@@ -122,6 +122,7 @@ namespace Unit404.Integrante3.Jefes
         protected override IEnumerator AlEmpezar()
         {
             Animar("Vuelo_Idle");
+            Sonar("camazotz_aleteo");
             yield return Volar(transform.position + Vector3.up * alturaVuelo, 5f);
         }
 
@@ -209,16 +210,28 @@ namespace Unit404.Integrante3.Jefes
         }
 
         // Mira hacia donde vuela, cabecea al bajar (hasta 50°) y se inclina en las curvas (alabeo).
-        Vector3 ultimaDireccion;
+        // El rumbo sale de la velocidad suavizada, no del paso de un solo fotograma: al alcanzar su punto de rodeo o pegado a
+        // una pared el paso es diminuto y su dirección salta de un fotograma a otro, y el giro y el alabeo vibraban. Por
+        // debajo de `velocidadRumbo` m/s en planta mantiene el rumbo que llevaba.
+        Vector3 ultimaDireccion, velocidadSuave;
+        float giroSuave;
+        const float velocidadRumbo = 0.8f;
         void Orientar(Vector3 movimiento, float dt)
         {
-            if (dt <= 0f || movimiento.sqrMagnitude < 1e-6f) return;
-            Vector3 plano = new Vector3(movimiento.x, 0f, movimiento.z);
-            if (plano.sqrMagnitude < 1e-6f) plano = transform.forward;
-            float cabeceo = Mathf.Clamp(-Mathf.Atan2(movimiento.y, plano.magnitude) * Mathf.Rad2Deg, -25f, 50f);
+            if (dt <= 0f) return;
+            velocidadSuave = Vector3.Lerp(velocidadSuave, movimiento / dt, 1f - Mathf.Exp(-8f * dt));
+            Vector3 plano = new Vector3(velocidadSuave.x, 0f, velocidadSuave.z);
+            float rapidez = plano.magnitude;
+            if (rapidez < velocidadRumbo)
+            {
+                plano = transform.forward; plano.y = 0f;
+                if (plano.sqrMagnitude < 1e-6f) return;
+            }
+            float cabeceo = Mathf.Clamp(-Mathf.Atan2(velocidadSuave.y, Mathf.Max(rapidez, velocidadRumbo)) * Mathf.Rad2Deg, -25f, 50f);
             float giro = ultimaDireccion == Vector3.zero ? 0f : Vector3.SignedAngle(ultimaDireccion, plano, Vector3.up) / dt;
             ultimaDireccion = plano;
-            var objetivo = Quaternion.LookRotation(plano) * Quaternion.Euler(cabeceo, 0f, Mathf.Clamp(-giro * 0.7f, -30f, 30f));   // al rodear al robot se ladea unos 18°
+            giroSuave = Mathf.Lerp(giroSuave, giro, 1f - Mathf.Exp(-4f * dt));
+            var objetivo = Quaternion.LookRotation(plano) * Quaternion.Euler(cabeceo, 0f, Mathf.Clamp(-giroSuave * 0.7f, -30f, 30f));   // al rodear al robot se ladea unos 18°
             transform.rotation = Quaternion.Slerp(transform.rotation, objetivo, 6f * dt);
         }
 
@@ -227,6 +240,8 @@ namespace Unit404.Integrante3.Jefes
             Vector3 f = transform.forward; f.y = 0f;
             if (f.sqrMagnitude > 1e-4f) transform.rotation = Quaternion.LookRotation(f);
             ultimaDireccion = Vector3.zero;
+            velocidadSuave = Vector3.zero;
+            giroSuave = 0f;
         }
 
         static Vector3 Bezier(Vector3 a, Vector3 b, Vector3 c, float t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
@@ -271,12 +286,14 @@ namespace Unit404.Integrante3.Jefes
             Vector3 p1 = objetivo - dir * 1.5f; p1.y = objetivo.y + 0.3f;
             Vector3 p2 = DentroDeArena(objetivo + dir * Alcance(3f), 1f); p2.y = suelo;
             bool acerto = false;
+            Sonar("camazotz_picada");
             yield return Recorrer(t => Bezier(p0, p1, p2, t), LargoBezier(p0, p1, p2), velocidadPicada, true, t => acerto = t);
 
             if (acerto)
             {
                 // 4a. le dio: remonta en curva hacia delante, planeando con el impulso
                 Animar(TieneEstado("Planeo") ? "Planeo" : "Vuelo_Idle", 0.3f);
+                Sonar("camazotz_aleteo", 0.8f);
                 // sube enseguida (r1 ya a la altura final): pasa por encima del robot, no a través de él
                 Vector3 r0 = transform.position, r1 = r0 + dir * 3f * Escala, r2 = DentroDeArena(r0 + dir * 5f * Escala, 1f);
                 r2.y = r1.y = suelo + Random.Range(alturaMinima, alturaMaxima);
@@ -286,6 +303,7 @@ namespace Unit404.Integrante3.Jefes
             {
                 // 4b. falló: se estrella contra el suelo y queda aturdido (ventana de castigo), luego vuelve a despegar
                 Enderezar();
+                Sonar("camazotz_dolor");                            // se estrella contra el suelo: grito de dolor
                 yield return VentanaDeCastigo(aturdidoTrasFallo, "Aturdido");
                 Animar("Vuelo_Idle");
                 yield return Volar(transform.position + Vector3.up * Random.Range(alturaMinima, alturaMaxima), velocidadVuelo);
@@ -297,6 +315,7 @@ namespace Unit404.Integrante3.Jefes
             MirarJugador();
             Animar("Chillido");
             chillando = true;
+            Sonar("camazotz_chillido");
             float alcance = Alcance(10f);
             AvisoEmpuje(transform.position, alcance, 0.5f);
             yield return Flotar(0.5f);
@@ -319,6 +338,8 @@ namespace Unit404.Integrante3.Jefes
             MirarJugador();
             Animar("Chillido");
             chillando = true;
+            Sonar("camazotz_chillido");
+            Sonar("camazotz_enjambre", 0.9f, 0.6f);
             foreach (var g in elegidas) StartCoroutine(SalirDeGrieta(System.Array.IndexOf(grietas, g)));
             yield return Flotar(1f);
             chillando = false;
@@ -333,7 +354,8 @@ namespace Unit404.Integrante3.Jefes
             for (int k = 0; k < murcielagosPorGrieta && MurcielagoCamazotz.Vivos.Count < maximoMurcielagos; k++)
             {
                 var m = Instantiate(prefabMurcielago).GetComponent<MurcielagoCamazotz>();
-                m.Salir(grieta.position, grieta.forward, 1.2f + k * 0.3f);   // se lanzan escalonados, no todos a la vez
+                m.Salir(grieta.position, grieta.forward, 1.2f + k * 0.3f);
+                Sonar("camazotz_murcielago", 0.5f);   // se lanzan escalonados, no todos a la vez
                 yield return Esperar(0.15f);
             }
             yield return Esperar(0.4f);
@@ -415,6 +437,27 @@ namespace Unit404.Integrante3.Jefes
         }
 
         protected override void AlReiniciar() { Restaurar(); QuitarMurcielagos(); }
-        protected override void AlMorir() { Restaurar(); QuitarMurcielagos(); }
+        protected override void AlMorir() { Restaurar(); QuitarMurcielagos(); StartCoroutine(CaerAlSuelo()); }
+
+        /// <summary>Al morir en el aire cae a plomo (acelerando) hasta el suelo, enderezado; CMZ_Muerte se tumba en él.</summary>
+        IEnumerator CaerAlSuelo()
+        {
+            Enderezar();
+            ritmoAlas = 1f;
+            float v = 0f;
+            while (true)
+            {
+                float dt = Time.deltaTime;
+                float y = SueloEn(transform.position, 1f);
+                if (float.IsNaN(y)) y = suelo;
+                v += 18f * dt;
+                var p = transform.position;
+                p.y = Mathf.Max(y, p.y - v * dt);
+                transform.position = p;
+                if (p.y <= y + 0.001f) break;
+                yield return null;
+            }
+            if (v > 4f) Sonar("supay_roca", 0.6f);                 // golpe sordo contra el suelo
+        }
     }
 }
