@@ -16,10 +16,20 @@ public class StoryScene : MonoBehaviour
     public float statsSeconds = 30f;              // Cierre: how long the statistics stay before going back to Inicio
 
     public ClosingStatsView Stats { get; private set; }
+    public EpilogueBook Book { get; private set; }
     bool Farewell => script == Script.Farewell;
 
     IEnumerator Start()
     {
+        // GDD 11.8: the epilogue is the illustrated Book of Humanity, when its pages are in Resources/Epilogo.
+        if (script == Script.Epilogue && text != null && EpilogueBook.Available)
+        {
+            text.text = "";
+            Book = EpilogueBook.Create(text.canvas.transform, text.font);
+            yield return Book.Play(SkipPressed);
+            Finish();
+            yield break;
+        }
         string[] lines = Lines();
         for (int i = 0; i < lines.Length; i++)
         {

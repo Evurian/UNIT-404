@@ -225,6 +225,21 @@ Un total completo se pinta en ámbar. La primera tecla termina el conteo y la se
 - **Código:** la lógica está en `ClosingStats` (núcleo del Integrante 4) y la tarjeta en `ClosingStatsView`, que arma `StoryScene` al terminar la despedida.
 - **Pruebas:** `CierreEstadisticasTests`, que guarda y restaura el guardado que toca. Con `U404_CAPTURA` también guarda una captura.
 
+### Epílogo ilustrado (GDD 11.8)
+
+En `Despedida`, `StoryScene` abre el Libro de la Humanidad (`EpilogueBook`) en lugar de las tres líneas de texto. Dura unos 40 s y Espacio lo salta:
+
+1. **El libro se reconstruye:** 18 hojas sueltas entran volando y se asientan mientras el libro aparece, con el sonido `libro_reconstruye`.
+2. **Las siete culturas restauradas, página por página:**
+   - a la izquierda, la ilustración, el guardián vencido y la época;
+   - a la derecha, "Escrito recuperado", la cultura y lo que dejó a la humanidad (`EpiloguePages.Legacy`).
+   - Cada página pasa con el giro de la hoja y el sonido `libro_pagina`.
+3. **La última página queda en blanco** y "El siguiente capítulo lo escribes tú" se escribe sola con tinta dorada. Después vienen los créditos.
+
+**Ilustraciones:** son los fondos de cada nivel (`Art/Screens/Fondo_*.png`) pasados a tinta y aguada sobre pergamino. Las hace el menú *UNIT-404 → Integrante 4 → Ilustrar páginas del epílogo* (`EpilogueArtBuilder`) y quedan en `Resources/Epilogo/Pagina_1..7.png`. Si faltan, la escena vuelve a las líneas de texto de siempre. Los sonidos están sintetizados en `sonidos58.py`.
+
+**Pruebas:** `EpilogoIlustradoTests` recorre el libro entero a velocidad x6. Con `U404_CAPTURA` también guarda una captura.
+
 ## 11. Lo que queda
 
 - **Integrante 4:** que `LevelSceneBuilder.BuildAll()` llame a `RegenerarNiveles.Insertar()` después de `InsertarJugador.Run()`, para que regenerar los niveles no borre jefes, Observadores ni barra común.
