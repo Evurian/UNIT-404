@@ -43,6 +43,20 @@ public class MapaEnJuegoTests
         PlayerPrefs.Save();
     }
 
+    [UnityTest]
+    public IEnumerator LaIntroduccion_DePartidaNueva_TerminaEnElMapa()
+    {
+        EditorSceneManager.OpenScene("Assets/Integrante4/Scenes/Inicio.unity");
+        yield return new EnterPlayMode();
+        SceneManager.LoadScene("Introduccion");      // como llega desde "Jugar": cargada durante el juego
+        yield return null;
+        yield return null;
+        var historia = Object.FindFirstObjectByType<StoryScene>();
+        Assert.IsNotNull(historia);
+        Assert.AreEqual(SceneFlow.Map, historia.nextScene);
+        yield return new ExitPlayMode();
+    }
+
     // La vista de la camara del mapa con todos sus paneles encima, a 1920 x 1080.
     static void Foto(string ruta)
     {

@@ -180,7 +180,7 @@ public class Apofis : JefeBase
     public void Configurar()
     {
         nombreJefe = "Apofis";
-        vidaMaxima = 52f;
+        vidaMaxima = 42f;
         pausaAlActivarse = 1.5f;
         tiempoCambioDeFase = 2f;
         inmunidadTrasAturdir = 1f;
@@ -255,9 +255,9 @@ public class Apofis : JefeBase
         fases = new[]
         {
             new FaseJefe { nombre = "Fase 1: ondas, mordida y veneno", empiezaConVida = 1f,
-                           ataques = new AtaqueBase[] { ondas, mordida, veneno }, pausaEntreAtaques = 1.2f },
+                           ataques = new AtaqueBase[] { ondas, mordida, veneno }, pausaEntreAtaques = 1.7f },
             new FaseJefe { nombre = "Fase 2: oscuridad y arena", empiezaConVida = 0.5f,
-                           ataques = new AtaqueBase[] { arena, mordida, veneno, ondas }, pausaEntreAtaques = 0.9f },
+                           ataques = new AtaqueBase[] { arena, mordida, veneno, ondas }, pausaEntreAtaques = 1.3f },
         };
     }
 

@@ -16,7 +16,9 @@ namespace Unit404.Integrante3.Jefes
         [Header("Vida")]
         public float vidaMaxima = 60f;
         [Tooltip("Fracción del daño que entra fuera de la ventana de castigo.")]
-        [Range(0f, 1f)] public float danoFueraDeVentana = 0.3f;
+        [Range(0f, 1f)] public float danoFueraDeVentana = 0.45f;
+        [Tooltip("Segundos de respiro entre un ciclo de ataques y el siguiente.")]
+        public float descansoEntreTurnos = 1.3f;
 
         [Header("Arena")]
         public float arenaInicioX = 120f;
@@ -153,6 +155,7 @@ namespace Unit404.Integrante3.Jefes
             {
                 yield return Turno(Fase);
                 yield return null;
+                yield return Descanso(descansoEntreTurnos);
             }
         }
 
@@ -239,6 +242,9 @@ namespace Unit404.Integrante3.Jefes
             string nombre = Prefijo + estado;
             if (animator.HasState(0, Animator.StringToHash(nombre))) animator.CrossFadeInFixedTime(nombre, mezcla);
         }
+
+        /// <summary>Respiro entre rondas; el jefe que vuela lo pasa planeando.</summary>
+        protected virtual IEnumerator Descanso(float segundos) => Esperar(segundos);
 
         protected IEnumerator Esperar(float segundos)
         {

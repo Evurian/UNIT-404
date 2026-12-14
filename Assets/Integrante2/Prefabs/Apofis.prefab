@@ -20170,7 +20170,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Apofis
   nombreJefe: Apofis
-  vidaMaxima: 52
+  vidaMaxima: 42
   fases:
   - nombre: 'Fase 1: ondas, mordida y veneno'
     empiezaConVida: 1
@@ -20178,7 +20178,7 @@ MonoBehaviour:
     - {fileID: 366397648617530916}
     - {fileID: 5716503835681236878}
     - {fileID: 1074895255108030582}
-    pausaEntreAtaques: 1.2
+    pausaEntreAtaques: 1.7
     ordenAleatorio: 0
   - nombre: 'Fase 2: oscuridad y arena'
     empiezaConVida: 0.5
@@ -20187,7 +20187,7 @@ MonoBehaviour:
     - {fileID: 5716503835681236878}
     - {fileID: 1074895255108030582}
     - {fileID: 366397648617530916}
-    pausaEntreAtaques: 0.9
+    pausaEntreAtaques: 1.3
     ordenAleatorio: 0
   empezarAlIniciar: 0
   soloRecibeDanoEnCastigo: 0

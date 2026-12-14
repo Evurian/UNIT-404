@@ -7,8 +7,8 @@ using UnityEngine;
 public class CurvaDificultadTests
 {
     // Cuanto pesa cada punto de vida: 1 = todo el dano entra siempre. Menos de 1 = expuesto recibe el doble
-    // (Cronos) o el quebrado dobla el dano (Chiyou); mas de 1 = fuera de la ventana solo entra el 30 % (5-8).
-    static readonly float[] Peso = { 1f, 1f, 0.8f, 0.87f, 2f, 2.08f, 2.15f, 2f };
+    // (Cronos) o el quebrado dobla el dano (Chiyou); mas de 1 = fuera de la ventana solo entra el 45 % (5-8).
+    static readonly float[] Peso = { 1f, 1f, 0.8f, 0.87f, 1.63f, 1.7f, 1.75f, 1.66f };
 
     [Test]
     public void LaVidaEquivalenteSubeDeNivelEnNivel()

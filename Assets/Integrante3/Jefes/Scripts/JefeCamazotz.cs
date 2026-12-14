@@ -136,6 +136,8 @@ namespace Unit404.Integrante3.Jefes
             if (fase >= 2) yield return Picada();
         }
 
+        protected override IEnumerator Descanso(float segundos) => Planear(segundos);
+
         // ---------------- Vuelo ----------------
 
         /// <summary>Recorre la curva `punto(t)` (t de 0 a 1, `largo` metros) a `velocidad`, orientado hacia donde va y

@@ -83,7 +83,7 @@ public class Cronos : JefeBase
     public void Configurar()
     {
         nombreJefe = "Cronos";
-        vidaMaxima = 80f;
+        vidaMaxima = 64f;
         pausaAlActivarse = 1.5f;
         tiempoCambioDeFase = 2f;
         soloRecibeDanoEnCastigo = false;             // dano siempre...
@@ -122,9 +122,9 @@ public class Cronos : JefeBase
         fases = new[]
         {
             new FaseJefe { nombre = "Fase 1: coz y columnas", empiezaConVida = 1f,
-                           ataques = new AtaqueBase[] { barrido, columnas }, pausaEntreAtaques = 1.2f },
+                           ataques = new AtaqueBase[] { barrido, columnas }, pausaEntreAtaques = 1.7f },
             new FaseJefe { nombre = "Fase 2: el tiempo alterado", empiezaConVida = 0.5f,
-                           ataques = new AtaqueBase[] { zonas, barridoEco, columnasEco }, pausaEntreAtaques = 1f },
+                           ataques = new AtaqueBase[] { zonas, barridoEco, columnasEco }, pausaEntreAtaques = 1.4f },
         };
     }
 

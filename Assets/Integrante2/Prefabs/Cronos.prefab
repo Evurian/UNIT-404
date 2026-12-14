@@ -204,14 +204,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Cronos
   nombreJefe: Cronos
-  vidaMaxima: 80
+  vidaMaxima: 64
   fases:
   - nombre: 'Fase 1: coz y columnas'
     empiezaConVida: 1
     ataques:
     - {fileID: 59539994228512992}
     - {fileID: 8942751849791282891}
-    pausaEntreAtaques: 1.2
+    pausaEntreAtaques: 1.7
     ordenAleatorio: 0
   - nombre: 'Fase 2: el tiempo alterado'
     empiezaConVida: 0.5
@@ -219,7 +219,7 @@ MonoBehaviour:
     - {fileID: 2716742957014761309}
     - {fileID: 8510822587086122114}
     - {fileID: 4814679720603181282}
-    pausaEntreAtaques: 1
+    pausaEntreAtaques: 1.4
     ordenAleatorio: 0
   empezarAlIniciar: 0
   soloRecibeDanoEnCastigo: 0

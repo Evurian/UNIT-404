@@ -4856,8 +4856,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d560759dac0c9c54292332aa993aac84, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unit404.Integrante3.Jefes.JefeTezcatlipoca
-  vidaMaxima: 48
-  danoFueraDeVentana: 0.3
+  vidaMaxima: 46
+  danoFueraDeVentana: 0.45
   arenaInicioX: 120
   arenaFinX: 160
   arenaMedioZ: 13

@@ -142,7 +142,7 @@ public class Chiyou : JefeBase
     public void Configurar()
     {
         nombreJefe = "Chiyou";
-        vidaMaxima = 90f;
+        vidaMaxima = 72f;
         pausaAlActivarse = 1.5f;
         tiempoCambioDeFase = 2f;
         soloRecibeDanoEnCastigo = false;             // dano siempre; inmune solo en el cambio de fase
@@ -206,14 +206,14 @@ public class Chiyou : JefeBase
 
         fases = new[]
         {
-            new FaseJefe { nombre = "Fase 1: el hacha", empiezaConVida = 1f, pausaEntreAtaques = 1.2f,
+            new FaseJefe { nombre = "Fase 1: el hacha", empiezaConVida = 1f, pausaEntreAtaques = 1.7f,
                            ataques = new AtaqueBase[]
                            {
                                Combinacion("Embestida y tajo", 1f, estocada, tajo),
                                Combinacion("Hachazo y embestida", 1f, hachazo, estocada),
                                Combinacion("Tajo, hachazo y embestida", 1f, tajo, hachazo, estocada),
                            } },
-            new FaseJefe { nombre = "Fase 2: desde la niebla", empiezaConVida = 0.5f, pausaEntreAtaques = 1f,
+            new FaseJefe { nombre = "Fase 2: desde la niebla", empiezaConVida = 0.5f, pausaEntreAtaques = 1.4f,
                            ordenAleatorio = true,
                            ataques = new AtaqueBase[]
                            {

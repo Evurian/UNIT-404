@@ -36,7 +36,7 @@ public class Tiamat : JefeBase
     public void Configurar()
     {
         nombreJefe = "Tiamat";
-        vidaMaxima = 40f;
+        vidaMaxima = 32f;
         pausaAlActivarse = 1.5f;
         tiempoCambioDeFase = 2f;
         colorExpuesto = new Color(0.3f, 0.9f, 1f);
@@ -91,9 +91,9 @@ public class Tiamat : JefeBase
         fases = new[]
         {
             new FaseJefe { nombre = "Fase 1: chorros y coletazo", empiezaConVida = 1f,
-                           ataques = new AtaqueBase[] { chorro, coletazo }, pausaEntreAtaques = 1.5f },
+                           ataques = new AtaqueBase[] { chorro, coletazo }, pausaEntreAtaques = 2.1f },
             new FaseJefe { nombre = "Fase 2: esferas desde el borde", empiezaConVida = 0.5f,
-                           ataques = new AtaqueBase[] { esferas, chorro, coletazo }, pausaEntreAtaques = 1.1f },
+                           ataques = new AtaqueBase[] { esferas, chorro, coletazo }, pausaEntreAtaques = 1.6f },
         };
     }
 

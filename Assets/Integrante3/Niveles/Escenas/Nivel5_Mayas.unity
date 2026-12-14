@@ -98124,8 +98124,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 24aa1ba2199abc84aa8bf60f3f3f2d83, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unit404.Integrante3.Jefes.JefeCamazotz
-  vidaMaxima: 45
-  danoFueraDeVentana: 0.3
+  vidaMaxima: 44
+  danoFueraDeVentana: 0.45
   arenaInicioX: 120
   arenaFinX: 160
   arenaMedioZ: 15

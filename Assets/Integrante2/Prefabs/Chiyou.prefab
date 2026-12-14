@@ -207,7 +207,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Chiyou
   nombreJefe: Chiyou
-  vidaMaxima: 90
+  vidaMaxima: 72
   fases:
   - nombre: 'Fase 1: el hacha'
     empiezaConVida: 1
@@ -215,7 +215,7 @@ MonoBehaviour:
     - {fileID: 465889153150572424}
     - {fileID: 1711726808284797261}
     - {fileID: 3981658585059701524}
-    pausaEntreAtaques: 1.2
+    pausaEntreAtaques: 1.7
     ordenAleatorio: 0
   - nombre: 'Fase 2: desde la niebla'
     empiezaConVida: 0.5
@@ -223,7 +223,7 @@ MonoBehaviour:
     - {fileID: 3904958425364679429}
     - {fileID: 2663803450708191750}
     - {fileID: 4716001008919887142}
-    pausaEntreAtaques: 1
+    pausaEntreAtaques: 1.4
     ordenAleatorio: 1
   empezarAlIniciar: 0
   soloRecibeDanoEnCastigo: 0

@@ -121459,8 +121459,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6bacf8725fb92264f80f618cbe6c688a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unit404.Integrante3.Jefes.JefeOlvido
-  vidaMaxima: 68
-  danoFueraDeVentana: 0.3
+  vidaMaxima: 64
+  danoFueraDeVentana: 0.45
   arenaInicioX: 120
   arenaFinX: 160
   arenaMedioZ: 13
