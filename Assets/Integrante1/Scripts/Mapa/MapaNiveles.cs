@@ -83,6 +83,10 @@ public class MapaNiveles : MonoBehaviour
 
     public int Selected => cursor != null ? cursor.Selected : 0;
 
+    // Islas bloqueadas que la camara se adelanta a mirar; el robot se queda en el ultimo nivel abierto.
+    int peek;
+    public int Watching => Selected + peek;
+
     void Start()
     {
         block = new MaterialPropertyBlock();
@@ -132,12 +136,18 @@ public class MapaNiveles : MonoBehaviour
         if (message != null && message.text.Length > 0 && Time.time > messageUntil) message.text = "";
     }
 
-    void Move(int dir)
+    public void Move(int dir)
     {
+        if (cursor == null || busy) return;
+        if (dir < 0 && peek > 0) { peek--; return; }      // primero vuelve la camara
+        if (dir > 0 && peek > 0) { peek = Mathf.Min(peek + 1, records.Length - cursor.Selected); return; }
         bool moved = dir > 0 ? cursor.MoveNext() : cursor.MovePrevious();
         if (moved) { ApplyPanel(); return; }
         if (cursor.BlockedLevel > 0)
+        {
+            peek = 1;                                     // adelante solo hay bloqueados: se pueden mirar
             ShowMessage("Completa " + CulturePalette.CultureName(cursor.BlockedLevel - 1) + " primero");
+        }
     }
 
     // Boton del panel y tecla Enter.
@@ -284,7 +294,9 @@ public class MapaNiveles : MonoBehaviour
     void FollowRobot()
     {
         if (robot == null) return;
-        camX = Mathf.Lerp(camX, robot.position.x, 1f - Mathf.Exp(-cameraSmooth * Time.deltaTime));
+        float goal = robot.position.x;
+        if (peek > 0 && Watching <= islandHome.Length) goal = islandHome[Watching - 1].x;
+        camX = Mathf.Lerp(camX, goal, 1f - Mathf.Exp(-cameraSmooth * Time.deltaTime));
         PlaceCamera();
     }
 
